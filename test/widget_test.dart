@@ -1,0 +1,43 @@
+import 'package:cochelinea/api.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('parses departure and computes minutes', () {
+    final t = DateTime.now().toUtc().add(const Duration(minutes: 8, seconds: 30));
+    final d = Departure(lineCode: '10700', headsign: 'Zamora', time: t);
+    expect(d.minutes, 8);
+    expect(hexColor('323E28').toARGB32(), 0xFF323E28);
+  });
+
+  final base = DateTime.utc(2026, 12, 22, 18);
+  Departure at(String route, int minutes, {bool live = false}) => Departure(
+    routeId: route,
+    time: base.add(Duration(minutes: minutes)),
+    live: live,
+  );
+  List<(String?, int, bool)> summary(List<Departure> ds) => [
+    for (final d in ds) (d.routeId, d.time.difference(base).inMinutes, d.live),
+  ];
+
+  test('a live departure replaces its scheduled trip of the same route', () {
+    expect(summary(mergeDepartures([at('A', 12, live: true)], [at('A', 10), at('A', 60), at('B', 13)])), [
+      ('A', 12, true),
+      ('B', 13, false),
+      ('A', 60, false),
+    ]);
+  });
+
+  test('a late bus replaces its own past trip, not the next one', () {
+    expect(summary(mergeDepartures([at('A', 10, live: true)], [at('A', 0), at('A', 20)])), [
+      ('A', 10, true),
+      ('A', 20, false),
+    ]);
+  });
+
+  test('a slightly early bus replaces its trip; unrelated trips stay', () {
+    expect(summary(mergeDepartures([at('A', 8, live: true)], [at('A', 10), at('A', 40)])), [
+      ('A', 8, true),
+      ('A', 40, false),
+    ]);
+  });
+}

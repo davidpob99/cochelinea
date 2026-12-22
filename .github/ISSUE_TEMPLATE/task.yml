@@ -1,0 +1,11 @@
+name: Task
+description: Tarea técnica o de mantenimiento
+labels: [task]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripción
+      description: Qué hay que hacer y por qué.
+    validations:
+      required: true

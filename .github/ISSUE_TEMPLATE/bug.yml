@@ -1,0 +1,29 @@
+name: Bug
+description: Informa de un error
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripción
+      description: Qué ocurre y qué debería ocurrir.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducirlo
+      placeholder: |
+        1. Abrir...
+        2. Pulsar...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Entorno
+      placeholder: "Android 15, Pixel 8, app v1.0.0"
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Capturas o logs

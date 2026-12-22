@@ -1,0 +1,11 @@
+name: Feature
+description: Propón una nueva funcionalidad
+labels: [feature]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripción
+      description: Qué funcionalidad quieres y qué problema resuelve.
+    validations:
+      required: true
