@@ -65,9 +65,29 @@ class Departure {
 
   String get label {
     if (minutes < 60) return '$minutes min';
-    final t = time.toLocal();
-    return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    return hhmm(time);
   }
+}
+
+String _two(int n) => n.toString().padLeft(2, '0');
+
+/// Local wall-clock time.
+String hhmm(DateTime time) {
+  final t = time.toLocal();
+  return '${_two(t.hour)}:${_two(t.minute)}';
+}
+
+class Trip {
+  final String id;
+  final DateTime departure;
+  final DateTime? arrival;
+  Trip(Map j)
+    : id = j['iIdExpedicion'],
+      departure = DateTime.parse(j['dtHora']),
+      arrival = j['dtHoraLlegada'] == null ? null : DateTime.parse(j['dtHoraLlegada']);
+
+  static List<Trip> parse(List json) =>
+      [for (final j in json) Trip(j)]..sort((a, b) => a.departure.compareTo(b.departure));
 }
 
 class Api {
@@ -159,22 +179,53 @@ List<Departure> mergeDepartures(List<Departure> live, List<Departure> scheduled)
   return [...live, ...remaining]..sort((a, b) => a.time.compareTo(b.time));
 }
 
-/// Today's scheduled departures at a stop, built from timetable/trips plus one
-/// passing-times request per trip template (iIdPlantilla), cached for the day.
+/// Timetables, cached for the day. Departures at a stop are built from timetable/trips
+/// plus one passing-times request per trip template (iIdPlantilla).
 class Schedule {
   static String _date = '';
   static final _trips = <String, Future<List>>{};
   static final _patterns = <String, Future<List<(String, Duration)>>>{};
 
-  /// Departures from [since] on, which may lie in the past.
-  static Future<List<Departure>> departures(Catalog c, String stopId, {required DateTime since}) async {
-    final now = DateTime.now();
-    final date = '${now.year}-${_two(now.month)}-${_two(now.day)}';
+  static String _isoDate(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)}';
+
+  static String _today() {
+    final date = _isoDate(DateTime.now());
     if (date != _date) {
       _date = date;
       _trips.clear();
       _patterns.clear();
     }
+    return date;
+  }
+
+  static String? _operatorOf(Catalog c, String routeId) => c.lineById[c.routeById[routeId]?['line_id']]?['operator_id'];
+
+  static Future<List> _tripsOn(String operatorId, String routeId, String date) =>
+      _cached(_trips, '$date|$routeId', () => Buscyl.trips(operatorId, routeId, date));
+
+  /// All trips of a route on [day], by departure time.
+  static Future<List<Trip>> trips(String routeId, DateTime day) async {
+    final operatorId = _operatorOf(await Catalog.load(), routeId);
+    if (operatorId == null) return const [];
+    _today();
+    return Trip.parse(await _tripsOn(operatorId, routeId, _isoDate(day)));
+  }
+
+  /// Passing time at each stop of [trip], in order.
+  static Future<List<(Stop, DateTime)>> stopTimes(String routeId, Trip trip, DateTime day) async {
+    final c = await Catalog.load();
+    final operatorId = _operatorOf(c, routeId);
+    if (operatorId == null) return const [];
+    final offsets = await _cached(_patterns, trip.id, () => _offsets(operatorId, trip, _isoDate(day)));
+    return [
+      for (final (id, offset) in offsets)
+        if (c.stopById[id] case final stop?) (Stop(stop), trip.departure.add(offset)),
+    ];
+  }
+
+  /// Departures from [since] on, which may lie in the past.
+  static Future<List<Departure>> departures(Catalog c, String stopId, {required DateTime since}) async {
+    final date = _today();
     final found = <Departure>[];
     await Future.wait([
       for (final routeId in c.routesByStop[stopId] ?? const <String>{})
@@ -190,9 +241,9 @@ class Schedule {
     String date,
     DateTime since,
   ) async {
-    final operatorId = c.lineById[c.routeById[routeId]?['line_id']]?['operator_id'] as String?;
+    final operatorId = _operatorOf(c, routeId);
     if (operatorId == null) return const [];
-    final trips = await _cached(_trips, '$date|$routeId', () => Buscyl.trips(operatorId, routeId, date));
+    final trips = await _tripsOn(operatorId, routeId, date);
     final out = <Departure>[];
     for (final t in trips) {
       final dep = DateTime.parse(t['dtHora']);
@@ -200,9 +251,9 @@ class Schedule {
       if ((arr ?? dep.add(const Duration(hours: 6))).isBefore(since)) continue;
       var offsets = t['iIdPlantilla'] == null
           ? const <(String, Duration)>[]
-          : await _cached(_patterns, t['iIdPlantilla'], () => _offsets(operatorId, t, date));
+          : await _cached(_patterns, t['iIdPlantilla'], () => _offsets(operatorId, Trip(t), date));
       if (offsets.isEmpty || (arr != null && offsets.last.$2 != arr.difference(dep))) {
-        offsets = await _cached(_patterns, t['iIdExpedicion'], () => _offsets(operatorId, t, date));
+        offsets = await _cached(_patterns, t['iIdExpedicion'], () => _offsets(operatorId, Trip(t), date));
       }
       for (final (stop, offset) in offsets) {
         final time = dep.add(offset);
@@ -212,14 +263,11 @@ class Schedule {
     return out;
   }
 
-  static Future<List<(String, Duration)>> _offsets(String operatorId, Map trip, String date) async {
-    final dep = DateTime.parse(trip['dtHora']);
-    final times = await Buscyl.passingTimes(operatorId, trip['iIdExpedicion'], date);
+  static Future<List<(String, Duration)>> _offsets(String operatorId, Trip trip, String date) async {
+    final times = await Buscyl.passingTimes(operatorId, trip.id, date);
     times.sort((a, b) => (a['iOrden'] as num).compareTo(b['iOrden'] as num));
-    return [for (final p in times) (p['iIdParada'] as String, DateTime.parse(p['dtHora']).difference(dep))];
+    return [for (final p in times) (p['iIdParada'] as String, DateTime.parse(p['dtHora']).difference(trip.departure))];
   }
-
-  static String _two(int n) => n.toString().padLeft(2, '0');
 }
 
 /// Memoizes [fetch] under [key]; a failed fetch is forgotten so the next call retries.
