@@ -9,6 +9,16 @@ void main() {
     expect(hexColor('323E28').toARGB32(), 0xFF323E28);
   });
 
+  test('trips are sorted by departure and may lack an arrival', () {
+    final trips = Trip.parse([
+      {'iIdExpedicion': 'b', 'dtHora': '2027-01-11T15:00:00Z', 'dtHoraLlegada': null},
+      {'iIdExpedicion': 'a', 'dtHora': '2027-01-11T07:25:00Z', 'dtHoraLlegada': '2027-01-11T08:20:00Z'},
+    ]);
+    expect([for (final t in trips) t.id], ['a', 'b']);
+    expect(trips.first.arrival, DateTime.utc(2027, 1, 11, 8, 20));
+    expect(trips.last.arrival, null);
+  });
+
   final base = DateTime.utc(2026, 12, 22, 18);
   Departure at(String route, int minutes, {bool live = false}) => Departure(
     routeId: route,
