@@ -36,7 +36,7 @@ class DataSourcesScreen extends StatelessWidget {
           ],
         ),
         ..._source(
-          'Bus Burgos',
+          'SMYT',
           t(
             'City buses of Burgos: lines, stops, timetables and live times. Source: Burgos City Council. Data adapted for this app.',
           ),

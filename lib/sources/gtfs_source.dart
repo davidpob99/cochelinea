@@ -61,7 +61,7 @@ const auvasa = GtfsFeed(
 /// City buses of Burgos. Its live times are not GTFS Realtime: see BurgosSource.
 const burgos = GtfsFeed(
   id: 'burgos',
-  name: 'Bus Burgos',
+  name: 'SMYT',
   mode: TransportMode.bus,
   color: Color(0xFFD32F2F),
   staticBase: '$_data/burgos',
