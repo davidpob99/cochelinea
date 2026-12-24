@@ -68,8 +68,9 @@ const _es = {
   'Real time': 'Tiempo real',
   'Search line or stop': 'Busca una línea o parada',
   'No results.': 'Sin resultados.',
-  'Unofficial app, not affiliated with the Junta de Castilla y León. Data: Junta de Castilla y León (Buscyl).':
-      'App no oficial, sin relación con la Junta de Castilla y León. Datos: Junta de Castilla y León (Buscyl).',
+  'Unofficial app. It does not represent the Junta de Castilla y León or any other government entity. Data source: Buscyl, the official website of the Junta de Castilla y León (www.buscyl.es).':
+      'App no oficial. No representa a la Junta de Castilla y León ni a ninguna otra entidad gubernamental. Fuente de los datos: Buscyl, web oficial de la Junta de Castilla y León (www.buscyl.es).',
+  'Official data source: Buscyl': 'Fuente oficial de los datos: Buscyl',
   'This QR does not replace the official app.': 'Este QR no sustituye a la app oficial.',
   'Source code': 'Código fuente',
   'Report a problem': 'Informar de un problema',
