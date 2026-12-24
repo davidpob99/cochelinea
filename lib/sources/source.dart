@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import '../catalog.dart';
 import '../models.dart';
+import 'biki_source.dart';
 import 'burgos_source.dart';
 import 'buscyl_source.dart';
 import 'gtfs_source.dart';
@@ -37,20 +38,34 @@ abstract interface class TransitSource implements DataSource {
   Future<List<Alert>> alerts();
 }
 
+/// Stations of shared vehicles: no lines or timetables.
+abstract interface class StationSource implements DataSource {
+  /// All of them, with their current vehicles and docks.
+  Future<List<BikeStation>> stations();
+
+  Future<List<BikeStation>> searchStations(String q);
+}
+
 class Sources {
   static final buscyl = BuscylSource();
 
   /// Replaceable in tests.
-  static List<DataSource> all = [buscyl, GtfsSource(auvasa), BurgosSource()];
+  static List<DataSource> all = [buscyl, GtfsSource(auvasa), BurgosSource(), BikiSource()];
 
   static Iterable<TransitSource> get transit => all.whereType<TransitSource>();
 
-  /// Source owning a line, route or stop [id]; ids without a known prefix are Buscyl's.
-  static TransitSource of(String id) {
+  /// Source owning any [id]; ids without a known prefix are Buscyl's.
+  static DataSource owner(String id) {
     final colon = id.indexOf(':');
     final prefix = colon < 0 ? null : id.substring(0, colon);
-    return transit.firstWhere((s) => s.id == prefix, orElse: () => buscyl);
+    return all.firstWhere((s) => s.id == prefix, orElse: () => buscyl);
   }
+
+  /// Source owning a line, route or stop [id].
+  static TransitSource of(String id) => switch (owner(id)) {
+    final TransitSource s => s,
+    _ => buscyl,
+  };
 }
 
 /// Memoizes [fetch] under [key]; a failed fetch is forgotten so the next call retries.

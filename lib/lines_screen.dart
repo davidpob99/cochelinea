@@ -16,7 +16,7 @@ class LinesScreen extends StatefulWidget {
 
 class _LinesScreenState extends State<LinesScreen> {
   String? _province; // null = favorites
-  TransitSource? _source; // null = all
+  DataSource? _source; // null = all
   String? _operator; // company name; several operator ids can share one
   String _query = '';
   final _operators = Api.operators().then((ops) => {for (final o in ops) o.id: o.name});
@@ -81,7 +81,7 @@ class _LinesScreenState extends State<LinesScreen> {
     final source = sources.contains(_source) ? _source : null;
     final ofSource = [
       for (final l in all)
-        if (source == null || Sources.of(l.id) == source) l,
+        if (source == null || Sources.owner(l.id) == source) l,
     ];
     final names = {for (final l in ofSource) ?opName(l)}.toList()..sort();
     final lines = ofSource

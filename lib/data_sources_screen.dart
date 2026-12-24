@@ -42,6 +42,16 @@ class DataSourcesScreen extends StatelessWidget {
           ),
           [LinkTile(Icons.directions_bus_outlined, t('Official website'), 'https://movilidad.aytoburgos.es/')],
         ),
+        ..._source(
+          'BIKI',
+          t(
+            'Public bikes of Valladolid: stations, bikes and free docks in real time. Source: BIKI (AUVASA). Data adapted for this app.',
+          ),
+          [
+            LinkTile(Icons.directions_bike, t('Official website'), 'https://www.auvasa.es/biki/'),
+            LinkTile(Icons.copyright, t('License: CC BY 4.0'), 'https://creativecommons.org/licenses/by/4.0/'),
+          ],
+        ),
         ..._source(t('Map'), t('Map by OpenFreeMap, with data © OpenStreetMap contributors.'), [
           const LinkTile(Icons.map_outlined, 'OpenFreeMap', 'https://openfreemap.org'),
           const LinkTile(Icons.copyright, 'OpenStreetMap', 'https://www.openstreetmap.org/copyright'),

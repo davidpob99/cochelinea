@@ -56,6 +56,14 @@ const _es = {
   'Could not load departures': 'No se pudieron cargar las salidas',
   'Stops': 'Paradas',
   'Stop': 'Parada',
+  'Station': 'Estación',
+  'Bike stations': 'Estaciones de bicis',
+  'Standard bikes': 'Bicis normales',
+  'Electric bikes': 'Bicis eléctricas',
+  'Free docks': 'Huecos libres',
+  'Could not load station': 'No se pudo cargar la estación',
+  'Bikes cannot be taken from this station now.': 'Ahora no se pueden coger bicis en esta estación.',
+  'Bikes cannot be returned to this station now.': 'Ahora no se pueden dejar bicis en esta estación.',
   'Could not load lines': 'No se pudieron cargar las líneas',
   'Search line': 'Busca una línea',
   'All': 'Todas',
@@ -68,7 +76,7 @@ const _es = {
   'Zoom in to see stops': 'Acerca el mapa para ver paradas',
   'About': 'Acerca de',
   'Real time': 'Tiempo real',
-  'Search line or stop': 'Busca una línea o parada',
+  'Search line, stop or station': 'Busca una línea, parada o estación',
   'No results.': 'Sin resultados.',
   'Unofficial app. It does not represent the Junta de Castilla y León, AUVASA, Burgos City Council or any other public entity.':
       'App no oficial. No representa a la Junta de Castilla y León, a AUVASA, al Ayuntamiento de Burgos ni a ninguna otra entidad pública.',
@@ -79,8 +87,11 @@ const _es = {
       'Autobuses urbanos de Valladolid: líneas, paradas, horarios, tiempo real y avisos. Fuente: AUVASA. Datos adaptados para esta app.',
   'City buses of Burgos: lines, stops, timetables and live times. Source: Burgos City Council. Data adapted for this app.':
       'Autobuses urbanos de Burgos: líneas, paradas, horarios y tiempo real. Fuente: Ayuntamiento de Burgos. Datos adaptados para esta app.',
+  'Public bikes of Valladolid: stations, bikes and free docks in real time. Source: BIKI (AUVASA). Data adapted for this app.':
+      'Bicis públicas de Valladolid: estaciones, bicis y huecos libres en tiempo real. Fuente: BIKI (AUVASA). Datos adaptados para esta app.',
   'Official website': 'Web oficial',
   'Open data': 'Datos abiertos',
+  'License: CC BY 4.0': 'Licencia: CC BY 4.0',
   'License: CC BY 3.0 ES': 'Licencia: CC BY 3.0 ES',
   'Map by OpenFreeMap, with data © OpenStreetMap contributors.':
       'Mapa de OpenFreeMap, con datos © colaboradores de OpenStreetMap.',
