@@ -4,6 +4,8 @@ import 'dart:ui';
 import '../buscyl.dart';
 import '../catalog.dart';
 import '../models.dart';
+import 'gtfs_schedule.dart';
+import 'gtfs_source.dart';
 import 'source.dart';
 
 const _versionKeys = [
@@ -30,6 +32,18 @@ class BuscylSource implements TransitSource {
 
   @override
   Future<Catalog> catalog() => _cache.load();
+
+  // Buscyl only gives timetables by route and day: tool/build_buscyl.dart collects them.
+  static final _timetable = CatalogCache(
+    'buscyl_timetable',
+    format: 1,
+    version: () async => (await getJson('$dataBase/buscyl/version.json'))['version'],
+    download: () async => await getJson('$dataBase/buscyl/data.json', timeout: const Duration(seconds: 90)),
+    parse: (data) => GtfsSchedule(data['schedule']),
+  );
+
+  @override
+  Future<GtfsSchedule> timetable() => _timetable.load();
 
   @override
   Future<List<Place>> placesInBox(double minLon, double minLat, double maxLon, double maxLat) async => [

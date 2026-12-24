@@ -37,7 +37,7 @@ class GtfsFeed {
   });
 }
 
-const _data = String.fromEnvironment(
+const dataBase = String.fromEnvironment(
   'GTFS_BASE',
   defaultValue: 'https://raw.githubusercontent.com/davidpob99/cochelinea/data',
 );
@@ -53,7 +53,7 @@ const auvasa = GtfsFeed(
   name: 'AUVASA',
   mode: TransportMode.bus,
   color: Color(0xFF5AD2B8), // Light green of its brand; the dark one looks black on the map.
-  staticBase: '$_data/auvasa',
+  staticBase: '$dataBase/auvasa',
   tripUpdates: '$_auvasaLive/tripupdate',
   alerts: '$_auvasaLive/alert',
 );
@@ -64,7 +64,7 @@ const burgos = GtfsFeed(
   name: 'SMYT',
   mode: TransportMode.bus,
   color: Color(0xFFD32F2F),
-  staticBase: '$_data/burgos',
+  staticBase: '$dataBase/burgos',
 );
 
 Future<Uint8List> _get(String url, {Duration timeout = const Duration(seconds: 10)}) async {
@@ -112,6 +112,9 @@ class GtfsSource implements TransitSource {
       rethrow;
     }
   }
+
+  @override
+  Future<GtfsSchedule> timetable() async => (await catalog()).schedule;
 
   @override
   Future<List<Place>> placesInBox(double minLon, double minLat, double maxLon, double maxLat) async => [

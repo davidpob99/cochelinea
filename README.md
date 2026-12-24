@@ -20,6 +20,7 @@ Disponible para Android, iOS y web. En español e inglés.
 - **Mapa:** paradas de la zona visible, con botón para centrar el mapa en tu ubicación y filtro de buses y bicis.
 - **Tiempo real:** búsqueda de líneas y paradas, y próximas salidas de tus paradas favoritas. Si no hay estimaciones en tiempo real, se muestra el horario programado.
 - **Bicis:** bicis mecánicas, eléctricas y huecos libres de cada estación de BIKI, en el mapa y en favoritos.
+- **Cómo llegar:** rutas en autobús entre dos puntos, combinando transporte metropolitano y urbano, con transbordos y tramos a pie. Se calculan en el dispositivo con el horario programado.
 - **Líneas:** búsqueda y filtro por provincia y operador, con el recorrido, las paradas y el trazado de cada línea.
 - **Tarjeta:** muestra el número de tu tarjeta de transporte como código QR.
 - **Alertas:** líneas con el servicio suspendido, y desvíos y paradas suprimidas de AUVASA.
@@ -71,6 +72,13 @@ Compilación:
 flutter build apk --release   # Android (requiere Android 7.0 o superior)
 flutter build ipa             # iOS (requiere iOS 15.5 o superior)
 flutter build web --release   # Web
+```
+
+Horarios de Buscyl para «Cómo llegar» (su API solo los da por línea y día, hasta 30 días). [buscyl.yml](.github/workflows/buscyl.yml) los actualiza cada semana. También se puede hacer en local:
+
+```sh
+tool/publish_buscyl.sh                # recoge lo que falta y lo publica en la rama data
+tool/publish_buscyl.sh --no-collect   # vuelve a publicar lo ya recogido
 ```
 
 Comprobaciones:

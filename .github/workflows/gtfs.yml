@@ -50,6 +50,13 @@ jobs:
           }
           convert auvasa 47 http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile
           convert burgos 9 https://www.aytoburgos.es/GTFS/Google_transit.zip
+          # buscyl.yml publishes it: publishing here must not delete it.
+          # ls-remote tells "no data branch yet" from a failure, which stops here.
+          published=$(git ls-remote origin refs/heads/data)
+          if [ -n "$published" ]; then
+            git fetch -q --depth 1 origin data
+            if git cat-file -e FETCH_HEAD:buscyl 2>/dev/null; then git archive FETCH_HEAD buscyl | tar -x -C out; fi
+          fi
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -59,6 +66,7 @@ jobs:
 
           - `auvasa/`: Fuente: AUVASA (https://www.auvasa.es/empresa/datos-abiertos/), CC BY 3.0 ES. Datos transformados.
           - `burgos/`: Fuente: Ayuntamiento de Burgos (https://movilidad.aytoburgos.es/). Datos transformados.
+          - `buscyl/`: Fuente: Junta de Castilla y León (https://www.buscyl.es/). Datos transformados. Generados por `.github/workflows/buscyl.yml`.
           EOF
           cd out
           git init -q -b data

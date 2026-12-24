@@ -21,7 +21,7 @@ class DataSourcesScreen extends StatelessWidget {
         ..._source(
           'Buscyl',
           t(
-            'Metropolitan and regional buses: lines, stops, timetables and live times. Official website of the Junta de Castilla y León.',
+            'Metropolitan and regional buses: lines, stops, timetables and live times. Official website of the Junta de Castilla y León. Data adapted for this app.',
           ),
           [LinkTile(Icons.account_balance_outlined, t('Official website'), 'https://www.buscyl.es/')],
         ),

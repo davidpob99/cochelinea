@@ -83,8 +83,8 @@ const _es = {
   'Unofficial app. It does not represent the Junta de Castilla y León, AUVASA, Burgos City Council or any other public entity.':
       'App no oficial. No representa a la Junta de Castilla y León, a AUVASA, al Ayuntamiento de Burgos ni a ninguna otra entidad pública.',
   'Data sources': 'Orígenes de los datos',
-  'Metropolitan and regional buses: lines, stops, timetables and live times. Official website of the Junta de Castilla y León.':
-      'Autobuses metropolitanos y regionales: líneas, paradas, horarios y tiempo real. Web oficial de la Junta de Castilla y León.',
+  'Metropolitan and regional buses: lines, stops, timetables and live times. Official website of the Junta de Castilla y León. Data adapted for this app.':
+      'Autobuses metropolitanos y regionales: líneas, paradas, horarios y tiempo real. Web oficial de la Junta de Castilla y León. Datos adaptados para esta app.',
   'City buses of Valladolid: lines, stops, timetables, live times and alerts. Source: AUVASA. Data adapted for this app.':
       'Autobuses urbanos de Valladolid: líneas, paradas, horarios, tiempo real y avisos. Fuente: AUVASA. Datos adaptados para esta app.',
   'City buses of Burgos: lines, stops, timetables and live times. Source: Burgos City Council. Data adapted for this app.':
@@ -92,6 +92,35 @@ const _es = {
   'Public bikes of Valladolid: stations, bikes and free docks in real time. Source: BIKI (AUVASA). Data adapted for this app.':
       'Bicis públicas de Valladolid: estaciones, bicis y huecos libres en tiempo real. Fuente: BIKI (AUVASA). Datos adaptados para esta app.',
   'Official website': 'Web oficial',
+  'Directions': 'Cómo llegar',
+  'Directions to here': 'Cómo llegar hasta aquí',
+  'Directions from here': 'Cómo llegar desde aquí',
+  'From': 'Origen',
+  'Destination': 'Destino',
+  'Swap': 'Intercambiar',
+  'Leave now': 'Salir ahora',
+  'Choose a place': 'Elige un lugar',
+  'My location': 'Mi ubicación',
+  'Point on the map': 'Punto del mapa',
+  'Choose on the map': 'Elegir en el mapa',
+  'Use this point': 'Usar este punto',
+  'Search stop': 'Busca una parada',
+  'Looking for routes…': 'Buscando rutas…',
+  'Routes': 'Rutas',
+  'Direct': 'Directo',
+  '1 change': '1 transbordo',
+  'changes': 'transbordos',
+  'Arrival': 'Llegada',
+  'Walk to': 'Camina hasta',
+  'Walk to the destination': 'Camina hasta el destino',
+  'stops in between': 'paradas intermedias',
+  'No bus routes found.': 'No se han encontrado rutas en autobús.',
+  'There are no stops near the origin.': 'No hay paradas cerca del origen.',
+  'There are no stops near the destination.': 'No hay paradas cerca del destino.',
+  'Without timetable for that day:': 'Sin horario para ese día:',
+  'Your location is not available. Choose another place.': 'Tu ubicación no está disponible. Elige otro lugar.',
+  'Scheduled times, without delays. Walks are estimated in a straight line.':
+      'Horario programado, sin contar retrasos. Los tramos a pie son una estimación en línea recta.',
   'Open data': 'Datos abiertos',
   'License: CC BY 4.0': 'Licencia: CC BY 4.0',
   'License: CC BY 3.0 ES': 'Licencia: CC BY 3.0 ES',

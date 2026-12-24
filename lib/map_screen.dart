@@ -1,14 +1,16 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
 import 'api.dart';
 import 'catalog.dart';
 import 'i18n.dart';
+import 'location.dart';
 import 'map_filter.dart';
 import 'map_style.dart';
+import 'planner/place_picker.dart';
+import 'planner/planner_screen.dart';
 import 'sources/source.dart';
 import 'station_icon.dart';
 import 'station_sheet.dart';
@@ -89,14 +91,52 @@ class _MapScreenState extends State<MapScreen> {
 
   Future<void> _locate() async {
     try {
-      var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
-      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) return;
-      final p = await Geolocator.getCurrentPosition();
+      final p = await currentPosition();
+      if (p == null) return;
       await _map?.animateCamera(CameraUpdate.newLatLngZoom(LatLng(p.latitude, p.longitude), 15));
     } catch (e) {
       debugPrint('locate: $e');
     }
+  }
+
+  void _openPlanner({PlannerPlace? from, PlannerPlace? to}) => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => PlannerScreen(from: from, to: to),
+    ),
+  );
+
+  /// A point held on the map can be either end of a journey.
+  void _onPointHeld(LatLng point) {
+    final place = PlannerPlace.onMap(point);
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.location_pin),
+              title: Text(t('Directions to here')),
+              onTap: () {
+                Navigator.pop(sheet);
+                _openPlanner(to: place);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.trip_origin),
+              title: Text(t('Directions from here')),
+              onTap: () {
+                Navigator.pop(sheet);
+                _openPlanner(from: place);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _onCameraIdle() {
@@ -214,9 +254,10 @@ class _MapScreenState extends State<MapScreen> {
             onMapCreated: _onMapCreated,
             onStyleLoadedCallback: _onStyleLoaded,
             onCameraIdle: _onCameraIdle,
+            onMapLongClick: (_, point) => _onPointHeld(point),
           ),
         Positioned(
-          top: MediaQuery.paddingOf(context).top + 72,
+          top: MediaQuery.paddingOf(context).top + 136,
           left: 0,
           right: 0,
           child: ValueListenableBuilder(
@@ -232,6 +273,29 @@ class _MapScreenState extends State<MapScreen> {
           left: 12,
           top: MediaQuery.paddingOf(context).top + 12,
           child: const Material(color: Colors.white, shape: CircleBorder(), elevation: 2, child: SettingsButton()),
+        ),
+        Positioned(
+          left: 12,
+          right: 12,
+          top: MediaQuery.paddingOf(context).top + 72,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Material(
+                color: Colors.white,
+                elevation: 2,
+                borderRadius: BorderRadius.circular(28),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  minTileHeight: 52,
+                  leading: const Icon(Icons.directions, color: accent),
+                  title: Text(t('Directions')),
+                  onTap: _openPlanner,
+                ),
+              ),
+            ),
+          ),
         ),
         if (!_zoomedOut)
           Positioned(

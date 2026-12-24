@@ -9,45 +9,46 @@ class GtfsCatalog extends Catalog {
 }
 
 /// Trips that serve the same stops in the same order.
-class _Pattern {
+class TripPattern {
   final String routeId;
   final String? headsign;
   final List<String> stops;
   final List<int> sequences;
-  _Pattern(Map j)
+  TripPattern(Map j)
     : routeId = j['route'],
       headsign = j['headsign'],
       stops = (j['stops'] as List).cast(),
       sequences = (j['seqs'] as List).cast();
 }
 
-class _Trip {
+/// A trip of the timetable, on every day its service runs.
+class ScheduledTrip {
   final String id;
   final int service, start;
-  final _Pattern pattern;
+  final TripPattern pattern;
 
   /// Seconds from [start] to each stop.
   final List<int> offsets;
-  _Trip(this.id, this.service, this.start, this.pattern, this.offsets);
+  ScheduledTrip(this.id, this.service, this.start, this.pattern, this.offsets);
 }
 
 class GtfsSchedule {
   /// ISO date → instant GTFS times count from, in UTC seconds.
   final Map<String, int> days;
   final Map<String, Set<int>> _services;
-  final _tripById = <String, _Trip>{};
-  final _tripsByRoute = <String, List<_Trip>>{}, _tripsByStop = <String, List<_Trip>>{};
+  final _tripById = <String, ScheduledTrip>{};
+  final _tripsByRoute = <String, List<ScheduledTrip>>{}, _tripsByStop = <String, List<ScheduledTrip>>{};
 
   GtfsSchedule(Map data)
     : days = (data['days'] as Map).cast(),
       _services = {
         for (final e in (data['services'] as Map).entries) e.key as String: (e.value as List).cast<int>().toSet(),
       } {
-    final patterns = [for (final p in data['patterns']) _Pattern(p)];
+    final patterns = [for (final p in data['patterns']) TripPattern(p)];
     final profiles = [for (final [p, offsets] in data['profiles']) (patterns[p], (offsets as List).cast<int>())];
     for (final [id, service, profile, start] in data['trips']) {
       final (pattern, offsets) = profiles[profile];
-      final trip = _Trip(id, service, start, pattern, offsets);
+      final trip = ScheduledTrip(id, service, start, pattern, offsets);
       _tripById[trip.id] = trip;
       _tripsByRoute.putIfAbsent(pattern.routeId, () => []).add(trip);
       for (final stop in pattern.stops.toSet()) {
@@ -56,15 +57,17 @@ class GtfsSchedule {
     }
   }
 
-  DateTime _at(String date, _Trip t, int index) =>
+  DateTime _at(String date, ScheduledTrip t, int index) =>
       DateTime.fromMillisecondsSinceEpoch((days[date]! + t.start + t.offsets[index]) * 1000, isUtc: true);
 
-  bool _runs(_Trip t, String date) => _services[date]?.contains(t.service) ?? false;
+  Iterable<ScheduledTrip> get trips => _tripById.values;
+
+  bool runs(ScheduledTrip t, String date) => _services[date]?.contains(t.service) ?? false;
 
   DayTrips tripsOn(String routeId, String date) => DayTrips(
     [
-      for (final t in _tripsByRoute[routeId] ?? const <_Trip>[])
-        if (_runs(t, date)) Trip(id: t.id, departure: _at(date, t, 0), arrival: _at(date, t, t.offsets.length - 1)),
+      for (final t in _tripsByRoute[routeId] ?? const <ScheduledTrip>[])
+        if (runs(t, date)) Trip(id: t.id, departure: _at(date, t, 0), arrival: _at(date, t, t.offsets.length - 1)),
     ]..sort((a, b) => a.departure.compareTo(b.departure)),
     published: days.containsKey(date),
   );
@@ -82,8 +85,8 @@ class GtfsSchedule {
     final out = <Departure>[];
     for (final date in [isoDate(today.subtract(const Duration(days: 1))), isoDate(today)]) {
       if (!days.containsKey(date)) continue;
-      for (final t in _tripsByStop[stopId] ?? const <_Trip>[]) {
-        if (!_runs(t, date)) continue;
+      for (final t in _tripsByStop[stopId] ?? const <ScheduledTrip>[]) {
+        if (!runs(t, date)) continue;
         final live = delays[GtfsRealtime.key(t.id, date)] ?? delays[GtfsRealtime.key(t.id, '')];
         if (live?.cancelled ?? false) continue;
         final p = t.pattern;

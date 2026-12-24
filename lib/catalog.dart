@@ -98,8 +98,8 @@ typedef _Job<T> = ({
   T Function(Map) parse,
 });
 
-/// A source's catalog, stored locally and downloaded again when its version changes.
-class CatalogCache<T extends Catalog> {
+/// A source's catalog or timetable, stored locally and downloaded again when its version changes.
+class CatalogCache<T extends Object> {
   /// File name in the local store.
   final String name;
   final int format;
@@ -146,7 +146,7 @@ class CatalogCache<T extends Catalog> {
   }
 
   /// Returns the catalog and, when it was downloaded again, its JSON to store.
-  static Future<(T, String?)> _loadIn<T extends Catalog>(_Job<T> job) async {
+  static Future<(T, String?)> _loadIn<T extends Object>(_Job<T> job) async {
     Map? cached;
     try {
       cached = job.cached == null ? null : jsonDecode(job.cached!);
