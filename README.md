@@ -17,9 +17,9 @@ Disponible para Android, iOS y web. En español e inglés.
 
 ## Funciones
 
-- **Mapa:** paradas de la zona visible, con botón para centrar el mapa en tu ubicación.
+- **Mapa:** paradas de la zona visible, con botón para centrar el mapa en tu ubicación y filtro de buses y bicis.
 - **Tiempo real:** búsqueda de líneas y paradas, y próximas salidas de tus paradas favoritas. Si no hay estimaciones en tiempo real, se muestra el horario programado.
-- **Bicis:** bicis normales, eléctricas y huecos libres de cada estación de BIKI, en el mapa y en favoritos.
+- **Bicis:** bicis mecánicas, eléctricas y huecos libres de cada estación de BIKI, en el mapa y en favoritos.
 - **Líneas:** búsqueda y filtro por provincia y operador, con el recorrido, las paradas y el trazado de cada línea.
 - **Tarjeta:** muestra el número de tu tarjeta de transporte como código QR.
 - **Alertas:** líneas con el servicio suspendido, y desvíos y paradas suprimidas de AUVASA.

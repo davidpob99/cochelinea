@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cochelinea/map_filter.dart';
 import 'package:cochelinea/models.dart';
 import 'package:cochelinea/sources/biki_source.dart';
 import 'package:cochelinea/station_icon.dart';
@@ -8,12 +9,12 @@ import 'package:cochelinea/station_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-BikeStation station(int normal, int electric, int docks, {bool renting = true}) => BikeStation(
+BikeStation station(int mechanical, int electric, int docks, {bool renting = true}) => BikeStation(
   id: 'biki:1',
   name: 'Plaza',
   lat: 0,
   lon: 0,
-  normal: normal,
+  mechanical: mechanical,
   electric: electric,
   docks: docks,
   renting: renting,
@@ -31,7 +32,7 @@ void main() {
     expect(stations, hasLength(3));
     final s = stations.first;
     expect((s.id, s.name, s.code), ('biki:2', 'Fuente Dorada', '1'));
-    expect((s.normal, s.electric, s.docks), (10, 9, 8));
+    expect((s.mechanical, s.electric, s.docks), (10, 9, 8));
     expect((s.lat, s.lon), (41.65229, -4.72663));
     expect(s.renting && s.returning, isTrue);
   });
@@ -70,7 +71,7 @@ void main() {
     expect(source.stations(), throwsException);
   });
 
-  test('the ring is shared between normal bikes, electric bikes and free docks', () {
+  test('the ring is shared between mechanical bikes, electric bikes and free docks', () {
     expect(ringSteps(station(0, 0, 20)), (0, 0), reason: 'empty');
     expect(ringSteps(station(10, 5, 15)), (8, 4));
     expect(ringSteps(station(20, 10, 0)), (16, 8), reason: 'full');
@@ -78,6 +79,27 @@ void main() {
     expect(ringSteps(station(1, 1, 98)), (1, 1), reason: 'one bike shows');
     expect(ringSteps(station(99, 0, 1)), (23, 0), reason: 'one free dock shows');
     expect(ringSteps(station(50, 1, 0)), (23, 1));
+  });
+
+  testWidgets('the map filter offers bikes only where there are some', (tester) async {
+    final changes = <(String, bool)>[];
+    Widget filter({required bool hasBikes}) => MaterialApp(
+      home: Material(
+        child: MapFilter(
+          buses: true,
+          bikes: false,
+          hasBikes: hasBikes,
+          onBuses: (on) => changes.add(('buses', on)),
+          onBikes: (on) => changes.add(('bikes', on)),
+        ),
+      ),
+    );
+    await tester.pumpWidget(filter(hasBikes: false));
+    expect(find.byType(FilterChip), findsOneWidget);
+    await tester.pumpWidget(filter(hasBikes: true));
+    await tester.tap(find.byType(FilterChip).first);
+    await tester.tap(find.byType(FilterChip).last);
+    expect(changes, [('buses', false), ('bikes', true)]);
   });
 
   testWidgets('the ring is painted as a PNG', (tester) async {

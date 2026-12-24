@@ -79,13 +79,13 @@ List<BikeStation> parseStations(Map info, Map types, Map status, {required Strin
   for (final s in info['data']['stations']) {
     final now = statusOf[s['station_id']];
     if (now == null) continue;
-    var normalCount = 0, electricCount = 0;
+    var mechanicalCount = 0, electricCount = 0;
     for (final v in now['vehicle_types_available'] ?? const []) {
       final type = v['vehicle_type_id'], count = (v['count'] as num).toInt();
       if (electric.contains(type)) {
         electricCount += count;
       } else if (bikes.contains(type)) {
-        normalCount += count;
+        mechanicalCount += count;
       }
     }
     // The public number comes inside the name: "001 Fuente Dorada".
@@ -99,7 +99,7 @@ List<BikeStation> parseStations(Map info, Map types, Map status, {required Strin
         code: numbered?[1],
         lat: (s['lat'] as num).toDouble(),
         lon: (s['lon'] as num).toDouble(),
-        normal: normalCount,
+        mechanical: mechanicalCount,
         electric: electricCount,
         docks: (now['num_docks_available'] as num?)?.toInt() ?? 0,
         renting: installed && (now['is_renting'] ?? true),

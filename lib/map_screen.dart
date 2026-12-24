@@ -7,6 +7,7 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import 'api.dart';
 import 'catalog.dart';
 import 'i18n.dart';
+import 'map_filter.dart';
 import 'map_style.dart';
 import 'sources/source.dart';
 import 'station_icon.dart';
@@ -33,6 +34,7 @@ class _MapScreenState extends State<MapScreen> {
   Timer? _debounce;
   late final Timer _refresh;
   bool _styleReady = false;
+  bool _buses = true, _bikes = true, _bikesInView = false;
   bool _zoomedOut = true;
   bool _located = false;
   String? _style;
@@ -55,20 +57,7 @@ class _MapScreenState extends State<MapScreen> {
     await _map!.addSymbolLayer(
       'stations',
       'stations',
-      const SymbolLayerProperties(
-        iconImage: ['get', 'icon'],
-        iconSize: [
-          'interpolate',
-          ['linear'],
-          ['zoom'],
-          _minZoom,
-          0.6,
-          16,
-          1,
-        ],
-        iconAllowOverlap: true,
-        iconIgnorePlacement: true,
-      ),
+      const SymbolLayerProperties(iconImage: ['get', 'icon'], iconAllowOverlap: true, iconIgnorePlacement: true),
     );
     _styleReady = true;
     if (!_located) {
@@ -135,12 +124,31 @@ class _MapScreenState extends State<MapScreen> {
           _stations[place.id] = place;
       }
     }
-    await _show('stops', _stops.values, (s) => {'color': cssColor(Sources.of(s.id).color)});
+    setState(
+      () => _bikesInView = _stations.values.any(
+        (s) =>
+            s.lat >= b.southwest.latitude &&
+            s.lat <= b.northeast.latitude &&
+            s.lon >= b.southwest.longitude &&
+            s.lon <= b.northeast.longitude,
+      ),
+    );
+    await _draw();
+  }
+
+  /// Puts the places on the map, without the kinds the user has hidden.
+  Future<void> _draw() async {
+    if (!_styleReady) return;
+    await _show('stops', _buses ? _stops.values : const <Stop>[], (s) => {'color': cssColor(Sources.of(s.id).color)});
     if (!mounted) return;
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
     await Future.wait([for (final s in _stations.values) _addIcon(ringSteps(s), pixelRatio)]);
     if (!mounted || !_styleReady) return;
-    await _show('stations', _stations.values, (s) => {'icon': stationIconName(ringSteps(s))});
+    await _show(
+      'stations',
+      _bikes ? _stations.values : const <BikeStation>[],
+      (s) => {'icon': stationIconName(ringSteps(s))},
+    );
   }
 
   Future<void> _addIcon((int, int) steps, double pixelRatio) {
@@ -225,6 +233,25 @@ class _MapScreenState extends State<MapScreen> {
           top: MediaQuery.paddingOf(context).top + 12,
           child: const Material(color: Colors.white, shape: CircleBorder(), elevation: 2, child: SettingsButton()),
         ),
+        if (!_zoomedOut)
+          Positioned(
+            left: 72,
+            top: MediaQuery.paddingOf(context).top + 6,
+            height: 48,
+            child: MapFilter(
+              buses: _buses,
+              bikes: _bikes,
+              hasBikes: _bikesInView,
+              onBuses: (on) {
+                setState(() => _buses = on);
+                _draw();
+              },
+              onBikes: (on) {
+                setState(() => _bikes = on);
+                _draw();
+              },
+            ),
+          ),
         Positioned(
           right: 16,
           bottom: 120,

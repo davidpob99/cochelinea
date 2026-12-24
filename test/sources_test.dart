@@ -63,7 +63,15 @@ class _FakeBikes implements StationSource {
   Future<List<BikeStation>> stations() async => down
       ? throw Exception('bikes are down')
       : const [
-          BikeStation(id: 'bikes:1', name: 'Plaza Mayor', lat: 41.6, lon: -4.7, normal: 13, electric: 14, docks: 15),
+          BikeStation(
+            id: 'bikes:1',
+            name: 'Plaza Mayor',
+            lat: 41.6,
+            lon: -4.7,
+            mechanical: 13,
+            electric: 14,
+            docks: 15,
+          ),
         ];
 
   @override

@@ -70,7 +70,7 @@ class BikeStation extends Place {
   final String? code;
 
   /// Bikes ready to be taken, and free docks.
-  final int normal, electric, docks;
+  final int mechanical, electric, docks;
 
   /// Whether bikes can be taken and returned.
   final bool renting, returning;
@@ -80,7 +80,7 @@ class BikeStation extends Place {
     required super.lat,
     required super.lon,
     this.code,
-    required this.normal,
+    required this.mechanical,
     required this.electric,
     required this.docks,
     this.renting = true,

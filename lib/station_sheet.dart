@@ -53,7 +53,7 @@ class StationStatus extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _count(Icons.directions_bike, normalBikeColor, s.normal, t('Standard bikes')),
+                _count(Icons.directions_bike, mechanicalBikeColor, s.mechanical, t('Mechanical bikes')),
                 _count(Icons.electric_bike, electricBikeColor, s.electric, t('Electric bikes')),
                 _count(Icons.local_parking, Colors.grey, s.docks, t('Free docks')),
               ],
