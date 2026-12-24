@@ -10,6 +10,13 @@ const _detour = 1.3, _walkSpeed = 1.25; // m/s
 const _maxAccess = 1500.0, _maxTransferWalk = 500.0, _maxDirectWalk = 2500.0; // m, straight
 const _maxRides = 4;
 
+/// Bikes in a city, with the time to take and return them. Same detour as on foot.
+const _cycleSpeed = 3.6, _maxCycle = 6000.0, _maxToStation = 800.0;
+const _bikeHandling = 120;
+
+/// What a bike has to save to be offered.
+const _bikeWorth = Duration(minutes: 5);
+
 /// Time to change vehicles, on top of any walk.
 const _changeTime = 120;
 const _never = 1 << 30;
@@ -77,11 +84,50 @@ sealed class Leg {
 class WalkLeg extends Leg {
   /// Null at the origin or the destination of the journey.
   final String? fromStop, toStop;
+
+  /// The bike station it leads to, if any.
+  final String? toStation;
   final Point from, to;
-  const WalkLeg(super.start, super.end, {this.fromStop, this.toStop, required this.from, required this.to});
+  const WalkLeg(
+    super.start,
+    super.end, {
+    this.fromStop,
+    this.toStop,
+    this.toStation,
+    required this.from,
+    required this.to,
+  });
 
   /// Estimated distance on foot.
   int get distance => (metres(from, to) * _detour).round();
+}
+
+class BikeLeg extends Leg {
+  final String fromStation, toStation;
+  final Point from, to;
+  const BikeLeg(super.start, super.end, this.fromStation, this.toStation, {required this.from, required this.to});
+
+  /// Estimated distance.
+  int get distance => (metres(from, to) * _detour).round();
+}
+
+/// A bike station: whether there are bikes to take and docks to return them.
+typedef PlannerStation = ({String id, Point point, bool canTake, bool canReturn});
+
+/// A walk, or a bike ride if it goes between stations.
+class _Part {
+  final Point from, to;
+  final int seconds;
+  final String? fromStation, toStation;
+  const _Part(this.from, this.to, this.seconds, [this.fromStation, this.toStation]);
+  _Part.walk(Point from, Point to) : this(from, to, _walkSeconds(metres(from, to)));
+}
+
+/// How to get to the first stop or from the last one: on foot, or as [parts] say.
+class _Link {
+  final int seconds;
+  final List<_Part>? parts;
+  const _Link(this.seconds, [this.parts]);
 }
 
 class RideLeg extends Leg {
@@ -101,7 +147,9 @@ class Itinerary {
   DateTime get end => legs.last.end;
   Duration get duration => end.difference(start);
   Iterable<RideLeg> get rides => legs.whereType<RideLeg>();
-  int get changes => max(0, rides.length - 1);
+
+  /// Between vehicles, bikes included.
+  int get changes => max(0, legs.where((l) => l is! WalkLeg).length - 1);
 
   Duration get longestWait {
     var longest = Duration.zero;
@@ -255,28 +303,31 @@ class Network {
   DateTime _time(int seconds) => DateTime.fromMillisecondsSinceEpoch((_base + seconds) * 1000, isUtc: true);
 
   /// Best ways to go leaving at [when] or later, by departure: each leaves later, arrives
-  /// earlier or has fewer changes than the others.
-  List<Itinerary> plan(Point from, Point to, DateTime when, {int limit = 5}) {
-    final access = _around(from), egress = _around(to);
+  /// earlier or has fewer changes than the others. The ones by bike come on top of those
+  /// without it, if they save time.
+  List<Itinerary> plan(Point from, Point to, DateTime when, {int limit = 5, List<PlannerStation> stations = const []}) {
     final direct = metres(from, to);
     final walking = direct <= _maxDirectWalk ? _walkSeconds(direct) : null;
-    final found = <Itinerary>[];
-    var time = (when.millisecondsSinceEpoch / 1000).ceil() - _base;
-    // Each search starts just after the first departure of the previous one.
-    for (var i = 0; i < limit * 3 && found.length <= limit; i++) {
-      final options = [for (final rides in _search(access, egress, time)) _itinerary(rides, access, egress, from, to)];
-      if (options.isEmpty) break;
-      for (final o in options) {
-        if (o.longestWait > _maxWait || (walking != null && o.duration.inSeconds >= walking)) continue;
-        if (found.any((f) => _covers(f, o))) continue;
-        found
-          ..removeWhere((f) => _covers(o, f))
-          ..add(o);
-      }
-      final next = options.map((o) => o.start.millisecondsSinceEpoch ~/ 1000 - _base).reduce(min) + 1;
-      time = max(time + 1, next);
+    final access = {for (final e in _around(from).entries) e.key: _Link(e.value)};
+    final egress = {for (final e in _around(to).entries) e.key: _Link(e.value)};
+    final found = _options(access, egress, from, to, when, limit, (o) {
+      return walking == null || o.duration.inSeconds < walking;
+    });
+
+    final start = _bikesFrom(from, stations), end = _bikesTo(to, stations);
+    final cycling = _byBike(start, to, when);
+    final withBike = <Itinerary>[];
+    final byBike = _withBikes(access, start, leaving: true), toBike = _withBikes(egress, end, leaving: false);
+    if (byBike.length + toBike.length > 0) {
+      withBike.addAll(
+        _options({...access, ...byBike}, {...egress, ...toBike}, from, to, when, 3, (o) {
+          if (!o.legs.any((l) => l is BikeLeg)) return false;
+          if (walking != null && o.duration.inSeconds >= walking) return false;
+          if (cycling != null && o.duration >= cycling.duration) return false;
+          return !found.any((f) => o.start.difference(f.start) <= _bikeWorth && f.end.difference(o.end) <= _bikeWorth);
+        }),
+      );
     }
-    found.sort((a, b) => a.start != b.start ? a.start.compareTo(b.start) : a.end.compareTo(b.end));
     return [
       if (walking != null)
         Itinerary([
@@ -287,8 +338,139 @@ class Network {
             to: to,
           ),
         ]),
-      ...found.take(limit),
+      if (cycling != null && (walking == null || cycling.duration.inSeconds + _bikeWorth.inSeconds <= walking)) cycling,
+      ...[...found, ...withBike]
+        ..sort((a, b) => a.start != b.start ? a.start.compareTo(b.start) : a.end.compareTo(b.end)),
     ];
+  }
+
+  List<Itinerary> _options(
+    Map<int, _Link> access,
+    Map<int, _Link> egress,
+    Point from,
+    Point to,
+    DateTime when,
+    int limit,
+    bool Function(Itinerary) accepts,
+  ) {
+    final found = <Itinerary>[];
+    var time = (when.millisecondsSinceEpoch / 1000).ceil() - _base;
+    // Each search starts just after the first departure of the previous one.
+    for (var i = 0; i < limit * 3 && found.length <= limit; i++) {
+      final options = [for (final rides in _search(access, egress, time)) _itinerary(rides, access, egress, from, to)];
+      if (options.isEmpty) break;
+      for (final o in options) {
+        if (o.longestWait > _maxWait || !accepts(o) || found.any((f) => _covers(f, o))) continue;
+        found
+          ..removeWhere((f) => _covers(o, f))
+          ..add(o);
+      }
+      final next = options.map((o) => o.start.millisecondsSinceEpoch ~/ 1000 - _base).reduce(min) + 1;
+      time = max(time + 1, next);
+    }
+    found.sort((a, b) => a.start != b.start ? a.start.compareTo(b.start) : a.end.compareTo(b.end));
+    return found.take(limit).toList();
+  }
+
+  /// Quickest way from [origin] to each station by bike, as its legs.
+  static Map<PlannerStation, List<_Part>> _bikesFrom(Point origin, List<PlannerStation> stations) {
+    final out = <PlannerStation, List<_Part>>{};
+    final near = [
+      for (final s in stations)
+        if (s.canTake && metres(origin, s.point) <= _maxToStation) s,
+    ];
+    for (final b in stations.where((s) => s.canReturn)) {
+      for (final a in near) {
+        final parts = _cycle(a, b);
+        if (parts == null) continue;
+        final all = [_Part.walk(origin, a.point), parts];
+        if (out[b] == null || _seconds(all) < _seconds(out[b]!)) out[b] = all;
+      }
+    }
+    return out;
+  }
+
+  /// Quickest way by bike from each station to [destination].
+  static Map<PlannerStation, List<_Part>> _bikesTo(Point destination, List<PlannerStation> stations) {
+    final out = <PlannerStation, List<_Part>>{};
+    final near = [
+      for (final s in stations)
+        if (s.canReturn && metres(destination, s.point) <= _maxToStation) s,
+    ];
+    for (final a in stations.where((s) => s.canTake)) {
+      for (final b in near) {
+        final parts = _cycle(a, b);
+        if (parts == null) continue;
+        final all = [parts, _Part.walk(b.point, destination)];
+        if (out[a] == null || _seconds(all) < _seconds(out[a]!)) out[a] = all;
+      }
+    }
+    return out;
+  }
+
+  static _Part? _cycle(PlannerStation a, PlannerStation b) {
+    final distance = metres(a.point, b.point);
+    if (a.id == b.id || distance > _maxCycle) return null;
+    return _Part(a.point, b.point, (distance * _detour / _cycleSpeed).round() + _bikeHandling, a.id, b.id);
+  }
+
+  static int _seconds(List<_Part> parts) => parts.fold(0, (sum, p) => sum + p.seconds);
+
+  Itinerary? _byBike(Map<PlannerStation, List<_Part>> start, Point to, DateTime when) {
+    List<_Part>? best;
+    start.forEach((station, parts) {
+      if (metres(station.point, to) > _maxToStation) return;
+      final all = [...parts, _Part.walk(station.point, to)];
+      if (best == null || _seconds(all) < _seconds(best!)) best = all;
+    });
+    if (best == null) return null;
+    final legs = <Leg>[];
+    _addParts(legs, best!, (when.millisecondsSinceEpoch / 1000).ceil() - _base);
+    return Itinerary(legs);
+  }
+
+  /// Stops worth cycling to or from, because walking takes much longer or is too far.
+  Map<int, _Link> _withBikes(Map<int, _Link> onFoot, Map<PlannerStation, List<_Part>> bikes, {required bool leaving}) {
+    final out = <int, _Link>{};
+    bikes.forEach((station, parts) {
+      final (y, x) = _cellOf(station.point);
+      for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+          for (final s in _grid[(y + dy, x + dx)] ?? const <int>[]) {
+            if (metres(station.point, _points[s]) > _maxTransferWalk) continue;
+            final all = leaving
+                ? [...parts, _Part.walk(station.point, _points[s])]
+                : [_Part.walk(_points[s], station.point), ...parts];
+            final seconds = _seconds(all);
+            if (seconds + _bikeWorth.inSeconds > (onFoot[s]?.seconds ?? _never)) continue;
+            if (seconds < (out[s]?.seconds ?? _never)) out[s] = _Link(seconds, all);
+          }
+        }
+      }
+    });
+    return out;
+  }
+
+  void _addParts(List<Leg> legs, List<_Part> parts, int start, {String? firstStop, String? lastStop}) {
+    var at = start;
+    for (final (i, p) in parts.indexed) {
+      final begin = _time(at), end = _time(at += p.seconds);
+      if (p.fromStation != null) {
+        legs.add(BikeLeg(begin, end, p.fromStation!, p.toStation!, from: p.from, to: p.to));
+      } else if (p.seconds > 0) {
+        legs.add(
+          WalkLeg(
+            begin,
+            end,
+            fromStop: i == 0 ? firstStop : null,
+            toStop: i == parts.length - 1 ? lastStop : null,
+            toStation: i + 1 < parts.length ? parts[i + 1].fromStation : null,
+            from: p.from,
+            to: p.to,
+          ),
+        );
+      }
+    }
   }
 
   /// Whether [a] is at least as good as [b] in everything, give or take a few minutes at home.
@@ -297,15 +479,15 @@ class Network {
 
   /// RAPTOR: round k finds the earliest arrival everywhere with k rides. Returns the rides to
   /// the destination of each round that improves on the previous ones.
-  List<List<_Ride>> _search(Map<int, int> access, Map<int, int> egress, int time) {
+  List<List<_Ride>> _search(Map<int, _Link> access, Map<int, _Link> egress, int time) {
     final n = _ids.length;
     // By round: when one can board at a stop, the stop where the last ride ended, and that ride.
     var ready = Int32List(n)..fillRange(0, n, _never);
     final cameFrom = [Int32List(n)], arrivedBy = <Map<int, _Ride>>[{}];
     final bestReady = Int32List(n)..fillRange(0, n, _never), bestArrival = Int32List(n)..fillRange(0, n, _never);
     var marked = <int>[];
-    access.forEach((s, walk) {
-      ready[s] = bestReady[s] = time + walk;
+    access.forEach((s, link) {
+      ready[s] = bestReady[s] = time + link.seconds;
       marked.add(s);
     });
     var bestEnd = _never;
@@ -344,7 +526,7 @@ class Network {
 
       int? last;
       arrival.forEach((s, at) {
-        final walk = egress[s];
+        final walk = egress[s]?.seconds;
         if (walk != null && at + walk < bestEnd) {
           bestEnd = at + walk;
           last = s;
@@ -381,13 +563,13 @@ class Network {
   }
 
   /// Same vehicles, but boarding and changing where it suits best.
-  Itinerary _itinerary(List<_Ride> found, Map<int, int> access, Map<int, int> egress, Point from, Point to) {
+  Itinerary _itinerary(List<_Ride> found, Map<int, _Link> access, Map<int, _Link> egress, Point from, Point to) {
     final rides = [...found];
     // The search boards as early as it can on the line: leave home as late as possible instead.
     final first = rides.first;
     var board = first.board, leave = -_never;
     for (var i = 0; i < first.alight; i++) {
-      final walk = access[first.track.stops[i]];
+      final walk = access[first.track.stops[i]]?.seconds;
       if (walk == null) continue;
       final at = first.track.trips[first.trip][i] - walk;
       if (at > leave) (board, leave) = (i, at);
@@ -430,7 +612,13 @@ class Network {
       final times = r.track.trips[r.trip];
       final here = r.track.stops[r.board];
       if (k == 0) {
-        walk(times[r.board] - access[here]!, access[here]!, b: here);
+        final link = access[here]!;
+        final start = times[r.board] - link.seconds;
+        if (link.parts case final parts?) {
+          _addParts(legs, parts, start, lastStop: _ids[here]);
+        } else {
+          walk(start, link.seconds, b: here);
+        }
       } else {
         final before = rides[k - 1];
         final there = before.track.stops[before.alight];
@@ -445,7 +633,12 @@ class Network {
       );
     }
     final last = rides.last, end = last.track.stops[last.alight];
-    walk(last.track.trips[last.trip][last.alight], egress[end]!, a: end);
+    final link = egress[end]!, arrival = last.track.trips[last.trip][last.alight];
+    if (link.parts case final parts?) {
+      _addParts(legs, parts, arrival, firstStop: _ids[end]);
+    } else {
+      walk(arrival, link.seconds, a: end);
+    }
     return Itinerary(legs);
   }
 }

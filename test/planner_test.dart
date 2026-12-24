@@ -149,6 +149,68 @@ void main() {
     expect(network.plan(places['village']!, places['station']!, at(7)), isEmpty);
   });
 
+  group('bikes', () {
+    PlannerStation station(String id, Point p, {bool canTake = true, bool canReturn = true}) =>
+        (id: id, point: p, canTake: canTake, canReturn: canReturn);
+    // A city 4.4 km wide with a bus stop at one end, too far to walk to from the other.
+    const home = (lat: 41.24, lon: -4.0), end = (lat: 41.20, lon: -4.0);
+    final here = station('b:home', (lat: 41.241, lon: -4.0)), there = station('b:end', (lat: 41.201, lon: -4.0));
+    final out = schedule([
+      (id: 'M', stops: ['station', 'village'], minutes: [0, 30], starts: [480]),
+    ]);
+    final back = schedule([
+      (id: 'M', stops: ['village', 'station'], minutes: [0, 30], starts: [480]),
+    ]);
+    List<Itinerary> go(GtfsSchedule s, Point a, Point b, List<PlannerStation> stations) =>
+        Network([s], (id) => places[id], day0).plan(a, b, at(7), stations: stations);
+    List<Type> kinds(Itinerary i) => [for (final l in i.legs) l.runtimeType];
+
+    test('across the city, walking to the stations', () {
+      final only = go(out, home, end, [here, there]).single;
+      expect(kinds(only), [WalkLeg, BikeLeg, WalkLeg]);
+      expect((only.legs.first as WalkLeg).toStation, 'b:home');
+      expect(only.duration.inMinutes, inInclusiveRange(28, 34));
+    });
+
+    test('not from a station without bikes nor to one without docks', () {
+      expect(go(out, home, end, [station('b:home', here.point, canTake: false), there]), isEmpty);
+      expect(go(out, home, end, [here, station('b:end', there.point, canReturn: false)]), isEmpty);
+    });
+
+    test('not to save a couple of minutes', () {
+      // 800 m: 13 min on foot, some 9 by bike.
+      final found = go(
+        out,
+        end,
+        (lat: 41.207, lon: -4.0),
+        [station('b:1', (lat: 41.201, lon: -4.0)), station('b:2', (lat: 41.206, lon: -4.0))],
+      );
+      expect(kinds(found.single), [WalkLeg]);
+    });
+
+    test('to the first bus, in time for it', () {
+      expect(go(out, home, places['village']!, const []), isEmpty);
+      final found = go(out, home, places['village']!, [here, there]).single;
+      expect(kinds(found), [WalkLeg, BikeLeg, WalkLeg, RideLeg]);
+      expect(found.legs[2].end, at(8));
+      expect((found.legs[2] as WalkLeg).toStop, 'station');
+      expect(found.changes, 1);
+    });
+
+    test('from the last bus', () {
+      final found = go(back, places['village']!, home, [here, there]).single;
+      expect(kinds(found), [RideLeg, WalkLeg, BikeLeg, WalkLeg]);
+      expect(found.legs[1].start, at(8, 30));
+      expect((found.legs[1] as WalkLeg).toStation, 'b:end');
+    });
+
+    test('the ways without a bike stay the same', () {
+      final without = go(metro, places['village']!, places['station']!, const []);
+      final all = go(metro, places['village']!, places['station']!, [here, there]);
+      expect(summary(all), summary(without));
+    });
+  });
+
   test('going the other way is not a route', () {
     expect(plan([metro], 'station', 'village', at(7)), isEmpty);
   });

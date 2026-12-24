@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import '../i18n.dart';
 import '../map_style.dart';
+import '../station_icon.dart';
+import '../station_sheet.dart';
 import '../stop_sheet.dart';
 import '../widgets.dart';
 import 'planner.dart';
@@ -52,7 +54,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
 
   Future<List<List<double>>> _path(Leg leg) async {
     switch (leg) {
-      case WalkLeg(:final from, :final to):
+      case WalkLeg(:final from, :final to) || BikeLeg(:final from, :final to):
         return [
           [from.lon, from.lat],
           [to.lon, to.lat],
@@ -86,6 +88,11 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
       });
       await map.addLineLayer('leg$i', 'leg$i', switch (leg) {
         WalkLeg() => const LineLayerProperties(lineColor: '#666666', lineWidth: 4, lineDasharray: [1, 1]),
+        BikeLeg() => LineLayerProperties(
+          lineColor: cssColor(mechanicalBikeColor),
+          lineWidth: 5,
+          lineDasharray: const [2, 1],
+        ),
         RideLeg() => LineLayerProperties(lineColor: cssColor(_color(leg)), lineWidth: 5),
       });
     }
@@ -163,13 +170,14 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
           for (final leg in i.legs)
             switch (leg) {
               WalkLeg() => _walk(leg),
+              BikeLeg() => _bike(leg),
               RideLeg() => _ride(leg),
             },
           _row(hhmm(i.end), const Icon(Icons.location_pin, color: accent), Text(t('Arrival'), style: _bold)),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: Text(
-              t('Scheduled times, without delays. Walks are estimated in a straight line.'),
+              t('Scheduled times, without delays. Walks and bike rides are estimated in a straight line.'),
               style: const TextStyle(color: Colors.black54),
             ),
           ),
@@ -198,11 +206,60 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
     ),
   );
 
+  BikeStation _station(String id) => widget.journeys.stations[id]!;
+
+  String _walkTo(WalkLeg leg) => switch (leg) {
+    WalkLeg(:final toStop?) => '${t('Walk to')} ${_stop(toStop).name}',
+    WalkLeg(:final toStation?) => '${t('Walk to the bike station')} ${_station(toStation).name}',
+    _ => t('Walk to the destination'),
+  };
+
+  Widget _bike(BikeLeg leg) {
+    // Bikes and docks change: say how many there are only if one is about to get there.
+    final soon = leg.start.difference(DateTime.now()) < bikesReliable;
+    Widget station(DateTime time, BikeStation s, String action, String state) => _row(
+      hhmm(time),
+      const Icon(Icons.circle, size: 14, color: mechanicalBikeColor),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$action ${s.name}', style: _bold),
+          Text(state, style: const TextStyle(color: Colors.black54)),
+        ],
+      ),
+      onTap: () => showStationSheet(context, s),
+    );
+    final from = _station(leg.fromStation), to = _station(leg.toStation);
+    return Column(
+      children: [
+        station(
+          leg.start,
+          from,
+          t('Take a bike at'),
+          soon
+              ? '${from.mechanical} ${t('mechanical')} · ${from.electric} ${t('electric')}'
+              : t('Check then if there are bikes'),
+        ),
+        _row(
+          '',
+          const Icon(Icons.directions_bike, color: mechanicalBikeColor),
+          Text('BIKI (${formatDuration(leg.end.difference(leg.start))}, ${formatDistance(leg.distance)})'),
+        ),
+        station(
+          leg.end,
+          to,
+          t('Return it at'),
+          soon ? '${to.docks} ${t('free docks')}' : t('Check then if there are free docks'),
+        ),
+      ],
+    );
+  }
+
   Widget _walk(WalkLeg leg) => _row(
     hhmm(leg.start),
     const Icon(Icons.directions_walk, color: Colors.black54),
     Text(
-      '${leg.toStop == null ? t('Walk to the destination') : '${t('Walk to')} ${_stop(leg.toStop!).name}'}'
+      '${_walkTo(leg)}'
       ' (${formatDuration(leg.end.difference(leg.start))}, ${formatDistance(leg.distance)})',
     ),
   );

@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../i18n.dart';
 import '../location.dart';
 import '../models.dart';
+import '../station_icon.dart';
 import '../widgets.dart';
 import 'itinerary_screen.dart';
 import 'place_picker.dart';
 import 'planner.dart';
+import 'saved_places.dart';
 import 'timetables.dart';
 
 class _NoLocation implements Exception {
@@ -18,7 +20,7 @@ class PlannerScreen extends StatefulWidget {
   final PlannerPlace? from, to;
 
   /// Replaceable in tests.
-  final Future<Journeys> Function(Point from, Point to, DateTime when) plan;
+  final Future<Journeys> Function(Point from, Point to, DateTime when, {bool bikes}) plan;
   const PlannerScreen({super.key, this.from, this.to, this.plan = planJourney});
 
   @override
@@ -51,7 +53,12 @@ class _PlannerScreenState extends State<PlannerScreen> {
       if (position == null) throw const _NoLocation();
       here = (lat: position.latitude, lon: position.longitude);
     }
-    return widget.plan(from.point ?? here!, to.point ?? here!, _when ?? DateTime.now());
+    return widget.plan(
+      from.point ?? here!,
+      to.point ?? here!,
+      _when ?? DateTime.now(),
+      bikes: PlannerPrefs.instance.bikes,
+    );
   }
 
   Future<void> _pick({required bool origin}) async {
@@ -140,9 +147,43 @@ class _PlannerScreenState extends State<PlannerScreen> {
                       ),
                 onTap: _pickTime,
               ),
+              const Divider(height: 1),
+              SwitchListTile.adaptive(
+                secondary: const Icon(Icons.directions_bike),
+                title: Text(t('Bike')),
+                value: PlannerPrefs.instance.bikes,
+                activeTrackColor: accent,
+                onChanged: (on) => setState(() {
+                  PlannerPrefs.instance.bikes = on;
+                  _search();
+                }),
+              ),
             ],
           ),
         ),
+        if (_to == null)
+          ListenableBuilder(
+            listenable: PlannerPrefs.instance,
+            builder: (_, _) => Padding(
+              padding: const EdgeInsets.all(16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final p in PlannerPrefs.instance.places)
+                    ActionChip(
+                      avatar: Icon(p.kind.icon, color: accent),
+                      label: Text(p.name),
+                      backgroundColor: Colors.white,
+                      onPressed: () => setState(() {
+                        _to = PlannerPlace(p.name, p.point);
+                        _search();
+                      }),
+                    ),
+                ],
+              ),
+            ),
+          ),
         if (_journeys != null) FutureBuilder(future: _journeys, builder: (_, snap) => _results(snap)),
       ],
     ),
@@ -209,7 +250,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
             ),
           )
         else
-          _message(t('Scheduled times, without delays. Walks are estimated in a straight line.')),
+          _message(t('Scheduled times, without delays. Walks and bike rides are estimated in a straight line.')),
       ],
     );
   }
@@ -273,6 +314,14 @@ class _ItineraryTile extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(Icons.directions_walk, size: 20, color: Colors.black54),
+                          Text(formatDuration(leg.end.difference(leg.start)), style: grey),
+                        ],
+                      ),
+                      BikeLeg() => Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.directions_bike, size: 20, color: mechanicalBikeColor),
+                          const SizedBox(width: 2),
                           Text(formatDuration(leg.end.difference(leg.start)), style: grey),
                         ],
                       ),

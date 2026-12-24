@@ -4,12 +4,14 @@ import 'package:cochelinea/planner/itinerary_screen.dart';
 import 'package:cochelinea/planner/place_picker.dart';
 import 'package:cochelinea/planner/planner.dart';
 import 'package:cochelinea/planner/planner_screen.dart';
+import 'package:cochelinea/planner/saved_places.dart';
 import 'package:cochelinea/planner/timetables.dart';
 import 'package:cochelinea/sources/source.dart';
 import 'package:cochelinea/catalog.dart';
 import 'package:cochelinea/sources/gtfs_schedule.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'gtfs_sample.dart';
 
@@ -76,7 +78,7 @@ void main() {
     expect(clipShape(shape, (lat: 42, lon: -4), (lat: 41.02, lon: -4)), isNull);
   });
 
-  Widget screen(Future<Journeys> Function(Point, Point, DateTime) plan) => MaterialApp(
+  Widget screen(Future<Journeys> Function(Point, Point, DateTime, {bool bikes}) plan) => MaterialApp(
     home: PlannerScreen(from: const PlannerPlace('Casa', a), to: const PlannerPlace('Trabajo', c), plan: plan),
   );
 
@@ -85,7 +87,7 @@ void main() {
     // Outside the fake clock of the test: it uses an isolate.
     final journeys = (await tester.runAsync(() => planJourney(a, c, morning)))!;
     await tester.pumpWidget(
-      screen((from, to, _) async {
+      screen((from, to, _, {bikes = true}) async {
         asked.add((from, to));
         return journeys;
       }),
@@ -102,12 +104,101 @@ void main() {
   });
 
   testWidgets('explains why there are no routes', (tester) async {
-    await tester.pumpWidget(screen((_, _, _) async => throw const NoTimetable()));
+    await tester.pumpWidget(screen((_, _, _, {bikes = true}) async => throw const NoTimetable()));
     await tester.pumpAndSettle();
     expect(find.text('Horario aún no publicado'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(screen((_, _, _) async => const Journeys([], stopsNearTo: false)));
+    await tester.pumpWidget(screen((_, _, _, {bikes = true}) async => const Journeys([], stopsNearTo: false)));
     await tester.pumpAndSettle();
     expect(find.text('No hay paradas cerca del destino.'), findsOneWidget);
   });
+
+  group('what the planner remembers', () {
+    final prefs = PlannerPrefs.instance;
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      await prefs.load();
+    });
+
+    test('places and bikes come back, home and work first and only once', () async {
+      prefs.save(const SavedPlace(PlaceKind.other, c, 'Gimnasio'));
+      prefs.save(const SavedPlace(PlaceKind.work, a));
+      prefs.save(const SavedPlace(PlaceKind.home, a));
+      prefs.save(const SavedPlace(PlaceKind.home, c));
+      prefs.bikes = false;
+      await pumpEventQueue();
+      final again = PlannerPrefs();
+      await again.load();
+      expect([for (final p in again.places) (p.name, p.point)], [('Casa', c), ('Trabajo', a), ('Gimnasio', c)]);
+      expect(again.bikes, false);
+      prefs.remove(prefs.places.first);
+      expect(prefs.of(PlaceKind.home), isNull);
+    });
+
+    testWidgets('without bikes, the search is told so and done again', (tester) async {
+      final asked = <bool>[];
+      await tester.pumpWidget(
+        screen((_, _, _, {bikes = true}) async {
+          asked.add(bikes);
+          return const Journeys([]);
+        }),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bici'));
+      await tester.pumpAndSettle();
+      expect(asked, [true, false]);
+      expect(prefs.bikes, false);
+    });
+
+    testWidgets('a saved place is one tap away, and can be chosen and removed in the list', (tester) async {
+      prefs.save(const SavedPlace(PlaceKind.home, c));
+      final asked = <Point>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PlannerScreen(
+            from: const PlannerPlace('Aquí', a),
+            plan: (_, to, _, {bikes = true}) async {
+              asked.add(to);
+              return const Journeys([]);
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ActionChip, 'Casa'));
+      await tester.pumpAndSettle();
+      expect(asked, [c]);
+      await tester.tap(find.text('Origen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Añadir trabajo'), findsOneWidget);
+      expect(find.text('Añadir casa'), findsNothing);
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Eliminar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Añadir casa'), findsOneWidget);
+    });
+
+    testWidgets('home is saved from a stop and used at once', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: PlannerScreen(from: PlannerPlace('Aquí', a), plan: _none),
+        ),
+      );
+      await tester.tap(find.text('Destino'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Añadir casa'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sitios favoritos'.toUpperCase()), findsNothing);
+      await tester.enterText(find.byType(TextField), 'south');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('South'));
+      await tester.pumpAndSettle();
+      expect(prefs.of(PlaceKind.home)!.point, c);
+      expect(find.text('Casa'), findsOneWidget);
+    });
+  });
 }
+
+Future<Journeys> _none(Point from, Point to, DateTime when, {bool bikes = true}) async => const Journeys([]);

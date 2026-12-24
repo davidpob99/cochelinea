@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' show Point;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
@@ -241,94 +243,108 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Stack(
-      children: [
-        if (_style != null)
-          MapLibreMap(
-            styleString: _style!,
-            initialCameraPosition: const CameraPosition(target: LatLng(41.65, -4.72), zoom: 7),
-            trackCameraPosition: true,
-            myLocationEnabled: true,
-            attributionButtonPosition: AttributionButtonPosition.topRight,
-            onMapCreated: _onMapCreated,
-            onStyleLoadedCallback: _onStyleLoaded,
-            onCameraIdle: _onCameraIdle,
-            onMapLongClick: (_, point) => _onPointHeld(point),
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return Scaffold(
+      body: Stack(
+        children: [
+          if (_style != null)
+            MapLibreMap(
+              styleString: _style!,
+              initialCameraPosition: const CameraPosition(target: LatLng(41.65, -4.72), zoom: 7),
+              trackCameraPosition: true,
+              myLocationEnabled: true,
+              attributionButtonPosition: AttributionButtonPosition.topRight,
+              // Below the search bar, which would hide them. On web, web/index.html does it.
+              attributionButtonMargins: kIsWeb ? null : Point(12, top + 76),
+              compassViewMargins: kIsWeb ? null : Point(12, top + 112),
+              onMapCreated: _onMapCreated,
+              onStyleLoadedCallback: _onStyleLoaded,
+              onCameraIdle: _onCameraIdle,
+              onMapLongClick: (_, point) => _onPointHeld(point),
+            ),
+          Positioned(
+            top: top + (_zoomedOut ? 72 : 160),
+            left: 0,
+            right: 0,
+            child: ValueListenableBuilder(
+              valueListenable: CatalogCache.downloading,
+              builder: (context, downloading, _) => downloading
+                  ? _pill(t('Downloading data…'))
+                  : _zoomedOut
+                  ? _pill(t('Zoom in to see stops'))
+                  : const SizedBox(),
+            ),
           ),
-        Positioned(
-          top: MediaQuery.paddingOf(context).top + 136,
-          left: 0,
-          right: 0,
-          child: ValueListenableBuilder(
-            valueListenable: CatalogCache.downloading,
-            builder: (context, downloading, _) => downloading
-                ? _pill(t('Downloading data…'))
-                : _zoomedOut
-                ? _pill(t('Zoom in to see stops'))
-                : const SizedBox(),
-          ),
-        ),
-        Positioned(
-          left: 12,
-          top: MediaQuery.paddingOf(context).top + 12,
-          child: const Material(color: Colors.white, shape: CircleBorder(), elevation: 2, child: SettingsButton()),
-        ),
-        Positioned(
-          left: 12,
-          right: 12,
-          top: MediaQuery.paddingOf(context).top + 72,
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Material(
-                color: Colors.white,
-                elevation: 2,
-                borderRadius: BorderRadius.circular(28),
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  minTileHeight: 52,
-                  leading: const Icon(Icons.directions, color: accent),
-                  title: Text(t('Directions')),
-                  onTap: _openPlanner,
+          Positioned(
+            left: 12,
+            right: kIsWeb ? 52 : 12, // On web the compass is always in the corner.
+            top: top + 12,
+            child: Row(
+              spacing: 8,
+              children: [
+                const Material(color: Colors.white, shape: CircleBorder(), elevation: 2, child: SettingsButton()),
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Material(
+                      color: Colors.white,
+                      elevation: 2,
+                      borderRadius: BorderRadius.circular(24),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: _openPlanner,
+                        child: Container(
+                          height: 48,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Row(
+                            spacing: 12,
+                            children: [
+                              const Icon(Icons.directions, color: accent),
+                              Text(t('Directions'), style: const TextStyle(fontSize: 16)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
+              ],
+            ),
+          ),
+          if (!_zoomedOut)
+            Positioned(
+              left: 12,
+              top: top + 68,
+              height: 48,
+              child: MapFilter(
+                buses: _buses,
+                bikes: _bikes,
+                hasBikes: _bikesInView,
+                onBuses: (on) {
+                  setState(() => _buses = on);
+                  _draw();
+                },
+                onBikes: (on) {
+                  setState(() => _bikes = on);
+                  _draw();
+                },
               ),
             ),
-          ),
-        ),
-        if (!_zoomedOut)
           Positioned(
-            left: 72,
-            top: MediaQuery.paddingOf(context).top + 6,
-            height: 48,
-            child: MapFilter(
-              buses: _buses,
-              bikes: _bikes,
-              hasBikes: _bikesInView,
-              onBuses: (on) {
-                setState(() => _buses = on);
-                _draw();
-              },
-              onBikes: (on) {
-                setState(() => _bikes = on);
-                _draw();
-              },
+            right: 16,
+            bottom: 120,
+            child: FloatingActionButton(
+              backgroundColor: Colors.white,
+              shape: const CircleBorder(),
+              onPressed: _locate,
+              child: const Icon(Icons.my_location, color: Colors.black87),
             ),
           ),
-        Positioned(
-          right: 16,
-          bottom: 120,
-          child: FloatingActionButton(
-            backgroundColor: Colors.white,
-            shape: const CircleBorder(),
-            onPressed: _locate,
-            child: const Icon(Icons.my_location, color: Colors.black87),
-          ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 
   Widget _pill(String text) => Center(
     child: Container(

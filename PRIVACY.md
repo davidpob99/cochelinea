@@ -16,6 +16,7 @@ Coche de Línea es una app no oficial y de código abierto para consultar horari
 La app guarda solo en el almacenamiento local de tu dispositivo (o del navegador, en la versión web):
 
 - Tus paradas y líneas favoritas.
+- Los sitios favoritos que guardes en «Cómo llegar», como casa o trabajo: su nombre y su posición.
 - El idioma elegido.
 - El nombre y el número de tu tarjeta de transporte, si decides añadirla, para mostrar su código QR.
 - Una copia del catálogo de líneas y paradas y de los horarios, para que la app cargue más rápido y pueda calcular rutas.

@@ -5,10 +5,12 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 
 import '../api.dart';
 import '../i18n.dart';
+import '../location.dart';
 import '../map_style.dart';
 import '../sources/source.dart';
 import '../widgets.dart';
 import 'planner.dart';
+import 'saved_places.dart';
 
 /// An end of a journey.
 class PlannerPlace {
@@ -22,10 +24,13 @@ class PlannerPlace {
   static PlannerPlace get here => PlannerPlace(t('My location'), null);
 }
 
-/// Chooses a stop by name, the user's location or a point on the map.
+/// Chooses a saved place, a stop by name, the user's location or a point on the map.
 class PlacePicker extends StatefulWidget {
   final String title;
-  const PlacePicker(this.title, {super.key});
+
+  /// Whether it is to save the place: the saved ones are not offered.
+  final bool saving;
+  const PlacePicker(this.title, {super.key, this.saving = false});
 
   @override
   State<PlacePicker> createState() => _PlacePickerState();
@@ -39,7 +44,9 @@ class _PlacePickerState extends State<PlacePicker> {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), () {
       final q = text.trim();
-      setState(() => _results = q.length < 2 ? null : Api.searchPlaces(q));
+      setState(() {
+        _results = q.length < 2 ? null : Api.searchPlaces(q);
+      });
     });
   }
 
@@ -47,6 +54,108 @@ class _PlacePickerState extends State<PlacePicker> {
     final place = await Navigator.push(context, MaterialPageRoute<PlannerPlace>(builder: (_) => const _MapPicker()));
     if (place != null && mounted) Navigator.pop(context, place);
   }
+
+  /// Asks where a place is and keeps it. [old] is the one it replaces.
+  Future<SavedPlace?> _savePlace(PlaceKind kind, {SavedPlace? old}) async {
+    final title = switch (kind) {
+      PlaceKind.home => 'Home',
+      PlaceKind.work => 'Work',
+      PlaceKind.other => 'Favorite place',
+    };
+    final chosen = await Navigator.push(
+      context,
+      MaterialPageRoute<PlannerPlace>(builder: (_) => PlacePicker(old?.name ?? t(title), saving: true)),
+    );
+    if (chosen == null || !mounted) return null;
+    var point = chosen.point;
+    if (point == null) {
+      final here = await currentPosition().catchError((_) => null);
+      if (!mounted) return null;
+      if (here == null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(t('Your location is not available. Choose another place.'))));
+        return null;
+      }
+      point = (lat: here.latitude, lon: here.longitude);
+    }
+    var name = old?.name;
+    if (kind == PlaceKind.other && old == null) name = await _askName('');
+    if (kind == PlaceKind.other && name == null) return null;
+    final place = SavedPlace(kind, point, kind == PlaceKind.other ? name : null);
+    PlannerPrefs.instance.save(place, old: old);
+    return place;
+  }
+
+  /// Null if cancelled or empty.
+  Future<String?> _askName(String current) async {
+    final name = TextEditingController(text: current);
+    final ok = await showAdaptiveDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog.adaptive(
+        backgroundColor: isIOS(context) ? null : Colors.white,
+        title: Text(t('Favorite place')),
+        content: adaptiveField(context, name, t('Name'), autofocus: true),
+        actions: [
+          dialogAction(context, t('Cancel'), () => Navigator.pop(context, false)),
+          dialogAction(context, t('Save'), () => Navigator.pop(context, true), primary: true),
+        ],
+      ),
+    );
+    final text = name.text.trim();
+    return ok == true && text.isNotEmpty ? text : null;
+  }
+
+  /// Saves a new place and chooses it.
+  Future<void> _add(PlaceKind kind) async {
+    final place = await _savePlace(kind);
+    if (place != null && mounted) Navigator.pop(context, PlannerPlace(place.name, place.point));
+  }
+
+  Future<void> _rename(SavedPlace place) async {
+    final name = await _askName(place.name);
+    if (name != null) PlannerPrefs.instance.save(SavedPlace(place.kind, place.point, name), old: place);
+  }
+
+  Widget _savedPlaces() => ListenableBuilder(
+    listenable: PlannerPrefs.instance,
+    builder: (context, _) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(t('Favorite places')),
+        Material(
+          color: Colors.white,
+          child: Column(
+            children: [
+              for (final kind in [PlaceKind.home, PlaceKind.work])
+                if (PlannerPrefs.instance.of(kind) == null)
+                  ListTile(
+                    leading: Icon(kind.icon),
+                    title: Text(t(kind == PlaceKind.home ? 'Add home' : 'Add work')),
+                    trailing: const Icon(Icons.add),
+                    onTap: () => _add(kind),
+                  ),
+              for (final p in PlannerPrefs.instance.places)
+                ListTile(
+                  leading: Icon(p.kind.icon, color: accent),
+                  title: Text(p.name),
+                  trailing: MoreButton([
+                    if (p.kind == PlaceKind.other) (label: t('Rename'), destructive: false, onTap: () => _rename(p)),
+                    (label: t('Change location'), destructive: false, onTap: () => _savePlace(p.kind, old: p)),
+                    (label: t('Remove'), destructive: true, onTap: () => PlannerPrefs.instance.remove(p)),
+                  ]),
+                  onTap: () => Navigator.pop(context, PlannerPlace(p.name, p.point)),
+                ),
+              ListTile(
+                leading: const Icon(Icons.add_location_alt_outlined),
+                title: Text(t('Add another place')),
+                onTap: () => _add(PlaceKind.other),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 
   @override
   void dispose() {
@@ -68,7 +177,6 @@ class _PlacePickerState extends State<PlacePicker> {
         Padding(
           padding: const EdgeInsets.all(16),
           child: TextField(
-            autofocus: true,
             onChanged: _search,
             decoration: InputDecoration(
               hintText: t('Search stop'),
@@ -92,6 +200,7 @@ class _PlacePickerState extends State<PlacePicker> {
             ],
           ),
         ),
+        if (_results == null && !widget.saving) _savedPlaces(),
         if (_results != null)
           FutureBuilder(
             future: _results,
@@ -148,6 +257,12 @@ class _MapPickerState extends State<_MapPicker> {
   final _style = localizedStyle();
   MapLibreMapController? _map;
 
+  Future<void> _locate() async {
+    final here = await currentPosition().catchError((_) => null);
+    if (here == null) return;
+    await _map?.animateCamera(CameraUpdate.newLatLngZoom(LatLng(here.latitude, here.longitude), 16));
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -176,6 +291,17 @@ class _MapPickerState extends State<_MapPicker> {
               padding: EdgeInsets.only(bottom: 48), // The tip of the pin is the point.
               child: Icon(Icons.location_pin, size: 48, color: accent),
             ),
+          ),
+        ),
+        Positioned(
+          right: 16,
+          bottom: MediaQuery.paddingOf(context).bottom + 88,
+          child: FloatingActionButton(
+            backgroundColor: Colors.white,
+            shape: const CircleBorder(),
+            tooltip: t('My location'),
+            onPressed: _locate,
+            child: const Icon(Icons.my_location, color: Colors.black87),
           ),
         ),
         Positioned(

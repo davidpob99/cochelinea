@@ -10,11 +10,13 @@ import 'i18n.dart';
 import 'lines_screen.dart';
 import 'map_screen.dart';
 import 'native_tab_bar.dart';
+import 'planner/saved_places.dart';
 import 'widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Favorites.instance.load();
+  PlannerPrefs.instance.load();
   Api.preload();
   await loadLang();
   runApp(const App());

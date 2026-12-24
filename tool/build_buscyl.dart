@@ -29,8 +29,19 @@ class BuscylApi {
   Future<List> lines() => Buscyl.lines();
   Future<List> routes() => Buscyl.routes();
   Future<List> trips(String operatorId, String routeId, String date) => Buscyl.trips(operatorId, routeId, date);
-  Future<List> passingTimes(String operatorId, String tripId, String date) =>
-      Buscyl.passingTimes(operatorId, tripId, date);
+  Future<List> passingTimes(String operatorId, String tripId, String date) async {
+    try {
+      return await Buscyl.passingTimes(operatorId, tripId, date);
+    } catch (e) {
+      if ('$e'.contains('HTTP 422')) throw const NoPassingTimes();
+      rethrow;
+    }
+  }
+}
+
+/// Buscyl lists the trip but has no times for its stops.
+class NoPassingTimes implements Exception {
+  const NoPassingTimes();
 }
 
 Future<void> main(List<String> args) async {
@@ -154,7 +165,14 @@ Future<Map<String, dynamic>> _collectDay(
 
   Future<void> template(String key, String operatorId, Map trip) => fetching[key] ??= () async {
     if (templates[key]?['version'] == version) return;
-    final times = await api.passingTimes(operatorId, trip['iIdExpedicion'], date);
+    final List times;
+    try {
+      times = await api.passingTimes(operatorId, trip['iIdExpedicion'], date);
+    } on NoPassingTimes {
+      // Buscyl does not have them and will not: buildData leaves the trip out.
+      templates[key] = {'version': version, 'stops': [], 'offsets': []};
+      return;
+    }
     times.sort((a, b) => (a['iOrden'] as num).compareTo(b['iOrden'] as num));
     final departure = _epoch(trip['dtHora']);
     templates[key] = {
@@ -172,10 +190,11 @@ Future<Map<String, dynamic>> _collectDay(
       for (final t in await api.trips(operatorId, routeId, date)) {
         final departure = _epoch(t['dtHora']);
         final arrival = t['dtHoraLlegada'] == null ? null : _epoch(t['dtHoraLlegada']);
-        // Trips of a template take the same time at each stop, if they last the same.
+        // Trips of a template take the same time at each stop if they last the same, but for a
+        // few: the ones leaving at the same time on other days do.
         final key = t['iIdPlantilla'] == null
             ? t['iIdExpedicion'] as String
-            : '${t['iIdPlantilla']}|${arrival == null ? '' : arrival - departure}';
+            : '${t['iIdPlantilla']}|${arrival == null ? '' : arrival - departure}|${departure - start}';
         await template(key, operatorId, t);
         trips.add([routeId, key, departure - start]);
       }
