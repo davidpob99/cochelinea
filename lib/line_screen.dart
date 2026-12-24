@@ -7,6 +7,7 @@ import 'package:maplibre_gl/maplibre_gl.dart' hide Line;
 
 import 'api.dart';
 import 'map_style.dart';
+import 'schedule_sheet.dart';
 import 'stop_sheet.dart';
 import 'i18n.dart';
 import 'widgets.dart';
@@ -151,6 +152,18 @@ class _LineScreenState extends State<LineScreen> {
                 line.name,
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Center(
+                child: FilledButton.icon(
+                  onPressed: _route == null ? null : () => showScheduleSheet(context, _route!),
+                  icon: const Icon(Icons.schedule),
+                  label: Text(t('Timetable')),
+                ),
               ),
             ),
           ),

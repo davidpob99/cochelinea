@@ -5,6 +5,8 @@ import 'i18n.dart';
 import 'widgets.dart';
 
 const _repo = 'https://github.com/davidpob99/cochelinea';
+const _source = 'https://www.buscyl.es/';
+const _privacy = 'https://davidpob99.github.io/cochelinea/privacy.html';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -44,7 +46,7 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 Text(
                   t(
-                    'Unofficial app, not affiliated with the Junta de Castilla y León. Data: Junta de Castilla y León (Buscyl).',
+                    'Unofficial app. It does not represent the Junta de Castilla y León or any other government entity. Data source: Buscyl, the official website of the Junta de Castilla y León (www.buscyl.es).',
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -59,9 +61,10 @@ class SettingsScreen extends StatelessWidget {
             color: Colors.white,
             child: Column(
               children: [
+                _link(Icons.account_balance_outlined, t('Official data source: Buscyl'), _source),
                 _link(Icons.code, t('Source code'), _repo),
                 _link(Icons.bug_report_outlined, t('Report a problem'), '$_repo/issues'),
-                _link(Icons.privacy_tip_outlined, t('Privacy policy'), '$_repo/blob/HEAD/PRIVACY.md'),
+                _link(Icons.privacy_tip_outlined, t('Privacy policy'), _privacy),
                 _link(Icons.gavel, t('License: GPL-3.0'), '$_repo/blob/HEAD/LICENSE'),
               ],
             ),
