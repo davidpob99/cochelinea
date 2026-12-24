@@ -21,6 +21,15 @@ void main() {
     expect(data['variant_stops']['city:2-0'], ['city:d']);
   });
 
+  test('stop codes are the public number', () {
+    String? code(String raw) => buildGtfs(
+      {...sampleTables(), 'stops': parseTable('stop_id,stop_code,stop_name,stop_lat,stop_lon\na,$raw,A,41.6,-4.7\n')},
+      prefix: 'city',
+      provinceId: '47',
+    ).data['stops'][0]['code'];
+    expect([code('PA00402'), code('10'), code('0010'), code('A1B'), code('')], ['402', '10', '0010', 'A1B', null]);
+  });
+
   test('trips with the same timing share a profile', () {
     expect(schedule['trips'], hasLength(4));
     expect(schedule['profiles'], hasLength(2));

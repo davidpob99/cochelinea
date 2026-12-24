@@ -6,9 +6,9 @@ on:
   schedule:
     - cron: '35 4 * * *'
   workflow_dispatch:
-  # Also when the converter changes. The feature branch is temporary: remove it once merged.
+  # Also when the converter changes. The feature branches are temporary: remove them once merged.
   push:
-    branches: [develop, feature/3-add-auvasa]
+    branches: [develop, feature/3-add-auvasa, feature/9-add-aytoburgos]
     paths:
       - tool/build_gtfs.dart
       - .github/workflows/gtfs.yml
@@ -35,8 +35,21 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
-      # Fails without publishing if the feed is down, incomplete or expired.
-      - run: dart run tool/build_gtfs.dart http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile out/auvasa auvasa 47
+      # If a feed is down, incomplete or expired, its published data is kept and the others go on.
+      - name: Convert
+        id: convert
+        run: |
+          convert() { # <id> <province id> <feed URL>
+            dart run tool/build_gtfs.dart "$3" "out/$1" "$1" "$2" && return
+            echo "::error::Could not convert $1; keeping its published data"
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+            rm -rf "out/$1" && mkdir -p out
+            # Without the published data, publishing would delete it: stop.
+            git fetch -q --depth 1 origin data || exit 1
+            if git cat-file -e "FETCH_HEAD:$1" 2>/dev/null; then git archive FETCH_HEAD "$1" | tar -x -C out || exit 1; fi
+          }
+          convert auvasa 47 http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile
+          convert burgos 9 https://www.aytoburgos.es/GTFS/Google_transit.zip
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,6 +58,7 @@ jobs:
           Datos generados por `.github/workflows/gtfs.yml`. No editar a mano.
 
           - `auvasa/`: Fuente: AUVASA (https://www.auvasa.es/empresa/datos-abiertos/), CC BY 3.0 ES. Datos transformados.
+          - `burgos/`: Fuente: Ayuntamiento de Burgos (https://movilidad.aytoburgos.es/). Datos transformados.
           EOF
           cd out
           git init -q -b data
@@ -54,3 +68,6 @@ jobs:
           git commit -qm "Update GTFS data"
           # One commit only: the branch keeps no history.
           git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" data
+      - name: Report failed conversions
+        if: steps.convert.outputs.failed == 'true'
+        run: exit 1

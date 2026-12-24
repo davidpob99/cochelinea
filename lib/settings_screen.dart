@@ -45,7 +45,7 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 Text(
                   t(
-                    'Unofficial app. It does not represent the Junta de Castilla y León, AUVASA or any other public entity.',
+                    'Unofficial app. It does not represent the Junta de Castilla y León, AUVASA, Burgos City Council or any other public entity.',
                   ),
                 ),
                 const SizedBox(height: 12),
