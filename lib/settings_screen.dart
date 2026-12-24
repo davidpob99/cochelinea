@@ -23,7 +23,7 @@ class SettingsScreen extends StatelessWidget {
       builder: (context, code, _) => ListView(
         children: [
           SectionHeader(t('Language')),
-          Container(
+          Material(
             color: Colors.white,
             child: RadioGroup<String>(
               groupValue: code,
@@ -56,7 +56,7 @@ class SettingsScreen extends StatelessWidget {
               ],
             ),
           ),
-          Container(
+          Material(
             color: Colors.white,
             child: Column(
               children: [

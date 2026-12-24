@@ -58,6 +58,7 @@ const _es = {
   'Stop': 'Parada',
   'Could not load lines': 'No se pudieron cargar las líneas',
   'Search line': 'Busca una línea',
+  'All': 'Todas',
   'All operators': 'Todos los operadores',
   'My favorite lines': 'Mis líneas favoritas',
   'Tap the star on a line to add it here.': 'Pulsa la estrella de una línea para añadirla aquí.',

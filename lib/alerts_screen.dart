@@ -91,38 +91,40 @@ class _AlertTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final (:alert, :lines) = item;
     final description = alert.description;
-    return Container(
-      color: Colors.white,
-      margin: const EdgeInsets.only(bottom: 1),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        leading: lines.isEmpty
-            ? const SizedBox(width: 52, child: Icon(Icons.campaign_outlined, size: 32, color: accent))
-            : LineBadge(lines.first.code, lines.first.color, textColor: lines.first.textColor, size: 52),
-        title: Text(alert.title, style: const TextStyle(fontSize: 17)),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (alert.suspended) const SuspendedLabel(),
-            if (description != null && description.isNotEmpty) Text(description),
-            if (lines.length > 1)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final l in lines.skip(1))
-                      GestureDetector(
-                        onTap: () => _open(context, l),
-                        child: LineBadge(l.code, l.color, textColor: l.textColor, size: 32),
-                      ),
-                  ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 1),
+      child: Material(
+        color: Colors.white,
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          leading: lines.isEmpty
+              ? const SizedBox(width: 52, child: Icon(Icons.campaign_outlined, size: 32, color: accent))
+              : LineBadge(lines.first.code, lines.first.color, textColor: lines.first.textColor, size: 52),
+          title: Text(alert.title, style: const TextStyle(fontSize: 17)),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (alert.suspended) const SuspendedLabel(),
+              if (description != null && description.isNotEmpty) Text(description),
+              if (lines.length > 1)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final l in lines.skip(1))
+                        GestureDetector(
+                          onTap: () => _open(context, l),
+                          child: LineBadge(l.code, l.color, textColor: l.textColor, size: 32),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
+          onTap: lines.isEmpty ? null : () => _open(context, lines.first),
         ),
-        onTap: lines.isEmpty ? null : () => _open(context, lines.first),
       ),
     );
   }

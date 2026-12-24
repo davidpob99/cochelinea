@@ -23,7 +23,7 @@ void showStopSheet(BuildContext context, Stop stop) {
         children: [
           ListTile(
             title: Text(stop.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-            subtitle: stop.code == null ? null : Text('${t('Stop')} ${stop.code}'),
+            subtitle: StopSubtitle(stop.id, stop.code),
             trailing: FavoriteStar(stop.id, stop.name, stop.code),
           ),
           FutureBuilder(

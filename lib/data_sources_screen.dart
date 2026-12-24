@@ -45,7 +45,7 @@ class DataSourcesScreen extends StatelessWidget {
 
   List<Widget> _source(String name, String description, List<Widget> links) => [
     SectionHeader(name),
-    Container(
+    Material(
       color: Colors.white,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

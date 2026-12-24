@@ -4,6 +4,7 @@ import 'api.dart';
 import 'i18n.dart';
 import 'favorites.dart';
 import 'line_screen.dart';
+import 'sources/source.dart';
 import 'widgets.dart';
 
 class LinesScreen extends StatefulWidget {
@@ -15,6 +16,7 @@ class LinesScreen extends StatefulWidget {
 
 class _LinesScreenState extends State<LinesScreen> {
   String? _province; // null = favorites
+  TransitSource? _source; // null = all
   String? _operator; // company name; several operator ids can share one
   String _query = '';
   final _operators = Api.operators().then((ops) => {for (final o in ops) o.id: o.name});
@@ -25,6 +27,7 @@ class _LinesScreenState extends State<LinesScreen> {
 
   void _select(String? id) => setState(() {
     _province = id;
+    _source = null;
     _operator = null;
     _data = _load(id);
   });
@@ -73,17 +76,34 @@ class _LinesScreenState extends State<LinesScreen> {
 
   List<Widget> _results(List<Line> all, Map<String, String> operatorNames) {
     String? opName(Line l) => operatorNames[l.operatorId] ?? l.operatorId;
-    final names = {for (final l in all) ?opName(l)}.toList()..sort();
-    final lines = all
+    final sources = sourcesOf(all.map((l) => l.id));
+    // The chosen source may be gone, e.g. after removing its last favorite.
+    final source = sources.contains(_source) ? _source : null;
+    final ofSource = [
+      for (final l in all)
+        if (source == null || Sources.of(l.id) == source) l,
+    ];
+    final names = {for (final l in ofSource) ?opName(l)}.toList()..sort();
+    final lines = ofSource
         .where((l) => _operator == null || opName(l) == _operator)
         .where((l) => _query.isEmpty || '${l.code} ${l.name}'.toLowerCase().contains(_query))
         .toList();
     return [
       SliverToBoxAdapter(
+        child: SourceFilter(
+          sources,
+          source,
+          (s) => setState(() {
+            _source = s;
+            _operator = null;
+          }),
+        ),
+      ),
+      SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
           child: DropdownMenu<String?>(
-            key: ValueKey('$_province-${lang.value}'),
+            key: ValueKey('$_province-${source?.id}-${lang.value}'),
             initialSelection: _operator,
             expandedInsets: EdgeInsets.zero,
             enableFilter: true,

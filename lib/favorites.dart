@@ -9,7 +9,6 @@ class FavoriteStop {
   final String id, name;
   final String? code;
   FavoriteStop(this.id, this.name, this.code);
-  String get label => code == null ? name : '$name ($code)';
 }
 
 class Favorites extends ChangeNotifier {
