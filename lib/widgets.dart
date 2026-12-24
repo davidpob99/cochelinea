@@ -6,10 +6,8 @@ import 'api.dart';
 import 'favorites.dart';
 import 'i18n.dart';
 import 'settings_screen.dart';
+import 'theme.dart';
 import 'sources/source.dart';
-
-const accent = Color(0xFF4B0D1A); // CyL maroon
-const bg = Color(0xFFF2F3F7);
 
 class LineBadge extends StatelessWidget {
   final String code;
@@ -22,7 +20,12 @@ class LineBadge extends StatelessWidget {
     width: size,
     height: size,
     alignment: Alignment.center,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    decoration: BoxDecoration(
+      color: color,
+      shape: BoxShape.circle,
+      // Keeps dark line colors apart from dark surfaces.
+      border: Theme.brightnessOf(context) == Brightness.dark ? Border.all(color: context.colors.outline) : null,
+    ),
     child: Padding(
       padding: const EdgeInsets.all(4),
       child: FittedBox(
@@ -44,7 +47,7 @@ class SectionHeader extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
     child: Text(
       text.toUpperCase(),
-      style: const TextStyle(fontWeight: FontWeight.w600, letterSpacing: 0.5, color: Colors.black87),
+      style: TextStyle(fontWeight: FontWeight.w600, letterSpacing: 0.5, color: context.colors.onSurface),
     ),
   );
 }
@@ -58,12 +61,10 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) => AppBar(
-    backgroundColor: Colors.white,
-    surfaceTintColor: Colors.white,
     centerTitle: true,
     elevation: 2,
     shadowColor: Colors.black26,
-    title: Image.asset('assets/logo.png', height: 36, color: accent, semanticLabel: 'Coche de Línea'),
+    title: Image.asset('assets/logo.png', height: 36, color: context.colors.primary, semanticLabel: 'Coche de Línea'),
     leading: const SettingsButton(),
     actions: [?action],
   );
@@ -77,10 +78,10 @@ class FavoriteStar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Favorites.instance,
-    builder: (_, _) {
+    builder: (context, _) {
       final fav = Favorites.instance.has(id);
       return IconButton(
-        icon: Icon(fav ? Icons.star : Icons.star_border, color: accent),
+        icon: Icon(fav ? Icons.star : Icons.star_border, color: context.colors.primary),
         onPressed: () => Favorites.instance.toggle(id, name, code),
       );
     },
@@ -94,10 +95,10 @@ class FavoriteLineStar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Favorites.instance,
-    builder: (_, _) {
+    builder: (context, _) {
       final fav = Favorites.instance.hasLine(line.id);
       return IconButton(
-        icon: Icon(fav ? Icons.star : Icons.star_border, color: accent),
+        icon: Icon(fav ? Icons.star : Icons.star_border, color: context.colors.primary),
         onPressed: () => Favorites.instance.toggleLine(line),
       );
     },
@@ -129,15 +130,15 @@ class ProvinceCircles extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
       children: [
-        _circle(null, const Icon(Icons.star_border), 'Favorites'),
-        for (final (id, abbr, name) in provinces) _circle(id, Text(abbr), name),
+        _circle(context, null, const Icon(Icons.star_border), 'Favorites'),
+        for (final (id, abbr, name) in provinces) _circle(context, id, Text(abbr), name),
       ],
     ),
   );
 
-  Widget _circle(String? id, Widget child, String label) {
+  Widget _circle(BuildContext context, String? id, Widget child, String label) {
     final on = id == selected;
-    final fg = on ? Colors.white : Colors.black54;
+    final fg = on ? context.colors.onPrimary : context.colors.onSurfaceVariant;
     return GestureDetector(
       onTap: () => onSelect(id),
       child: Padding(
@@ -146,7 +147,7 @@ class ProvinceCircles extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 30,
-              backgroundColor: on ? accent : const Color(0xFFE4E5EA),
+              backgroundColor: on ? context.colors.primary : context.colors.surfaceContainerHighest,
               child: IconTheme(
                 data: IconThemeData(color: fg, size: 28),
                 child: DefaultTextStyle.merge(
@@ -156,7 +157,7 @@ class ProvinceCircles extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(t(label), style: TextStyle(color: on ? Colors.black : Colors.black54)),
+            Text(t(label), style: TextStyle(color: on ? context.colors.onSurface : context.colors.onSurfaceVariant)),
           ],
         ),
       ),
@@ -170,9 +171,9 @@ class SuspendedLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      const Icon(Icons.circle, size: 12, color: accent),
+      Icon(Icons.circle, size: 12, color: context.colors.primary),
       const SizedBox(width: 8),
-      Text(t('Service suspended'), style: const TextStyle(color: Colors.black54)),
+      Text(t('Service suspended'), style: TextStyle(color: context.colors.onSurfaceVariant)),
     ],
   );
 }
@@ -230,17 +231,20 @@ class SourceFilter extends StatelessWidget {
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [_chip(null, t('All'), Colors.black87), for (final s in sources) _chip(s, s.name, s.color)],
+            children: [
+              _chip(context, null, t('All'), context.colors.onSurface),
+              for (final s in sources) _chip(context, s, s.name, context.visible(s.color)),
+            ],
           ),
         );
 
-  Widget _chip(TransitSource? source, String label, Color color) {
+  Widget _chip(BuildContext context, TransitSource? source, String label, Color color) {
     final on = source == selected;
     return ChoiceChip(
-      label: Text(label, style: TextStyle(color: on ? _onColor(color) : Colors.black87)),
+      label: Text(label, style: TextStyle(color: on ? _onColor(color) : context.colors.onSurface)),
       selected: on,
       showCheckmark: false,
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.surface,
       selectedColor: color,
       side: BorderSide(color: color, width: 1.5),
       onSelected: (_) => onSelect(source),
@@ -293,7 +297,7 @@ class MoreButton extends StatelessWidget {
           for (final (i, o) in options.indexed)
             PopupMenuItem(
               value: i,
-              child: Text(o.label, style: o.destructive ? const TextStyle(color: accent) : null),
+              child: Text(o.label, style: o.destructive ? TextStyle(color: context.colors.primary) : null),
             ),
         ],
         onSelected: (i) => options[i].onTap(),

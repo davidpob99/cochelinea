@@ -13,7 +13,6 @@ void showStopSheet(BuildContext context, Stop stop) {
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: Colors.white,
     builder: (_) => DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.5,

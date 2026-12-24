@@ -43,11 +43,20 @@ class NativeTabBar: NSObject, FlutterPlatformView, UITabBarDelegate {
     }
     bar.items = items
     bar.selectedItem = items[args["selected"] as! Int]
-    bar.tintColor = UIColor(red: 0x4B / 255, green: 0x0D / 255, blue: 0x1A / 255, alpha: 1)
+    // Same accents as the primary colors in lib/theme.dart.
+    bar.tintColor = UIColor { traits in
+      traits.userInterfaceStyle == .dark
+        ? UIColor(red: 0xFF / 255, green: 0xB2 / 255, blue: 0xB9 / 255, alpha: 1)
+        : UIColor(red: 0x4B / 255, green: 0x0D / 255, blue: 0x1A / 255, alpha: 1)
+    }
+    bar.overrideUserInterfaceStyle = args["dark"] as! Bool ? .dark : .light
     bar.delegate = self
     channel.setMethodCallHandler { [weak self] call, result in
       if call.method == "select", let i = call.arguments as? Int, let bar = self?.bar {
         bar.selectedItem = bar.items?[i]
+      }
+      if call.method == "dark", let dark = call.arguments as? Bool {
+        self?.bar.overrideUserInterfaceStyle = dark ? .dark : .light
       }
       result(nil)
     }

@@ -5,6 +5,7 @@ import 'i18n.dart';
 import 'favorites.dart';
 import 'line_screen.dart';
 import 'sources/source.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 class LinesScreen extends StatefulWidget {
@@ -68,7 +69,7 @@ class _LinesScreenState extends State<LinesScreen> {
         hintText: t('Search line'),
         prefixIcon: const Icon(Icons.search),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: context.colors.surface,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(32), borderSide: BorderSide.none),
       ),
     ),
@@ -111,10 +112,10 @@ class _LinesScreenState extends State<LinesScreen> {
             hintText: t('All operators'),
             leadingIcon: const Icon(Icons.business_outlined),
             menuHeight: 400,
-            menuStyle: const MenuStyle(backgroundColor: WidgetStatePropertyAll(Colors.white)),
+            menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(context.colors.surface)),
             inputDecorationTheme: InputDecorationTheme(
               filled: true,
-              fillColor: Colors.white,
+              fillColor: context.colors.surface,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(32), borderSide: BorderSide.none),
             ),
             onSelected: (id) => setState(() => _operator = id),
@@ -142,7 +143,7 @@ class _LinesScreenState extends State<LinesScreen> {
           itemCount: lines.length,
           separatorBuilder: (_, _) => const Divider(height: 1, indent: 16, endIndent: 16),
           itemBuilder: (_, i) => Material(
-            color: Colors.white,
+            color: context.colors.surface,
             child: ListTile(
               contentPadding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
               leading: LineBadge(lines[i].code, lines[i].color, textColor: lines[i].textColor, size: 52),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
@@ -10,6 +11,7 @@ import 'i18n.dart';
 import 'map_style.dart';
 import 'sources/source.dart';
 import 'stop_sheet.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 const _minZoom = 13.0;
@@ -28,8 +30,9 @@ class _MapScreenState extends State<MapScreen> {
   bool _zoomedOut = true;
   bool _located = false;
   String? _style;
+  Brightness? _brightness;
 
-  // Runs again when the language (style) changes.
+  // Runs again when the language or the theme (style) changes.
   Future<void> _onStyleLoaded() async {
     await _map!.addGeoJsonSource('stops', {'type': 'FeatureCollection', 'features': []});
     await _map!.addCircleLayer(
@@ -101,7 +104,7 @@ class _MapScreenState extends State<MapScreen> {
           {
             'type': 'Feature',
             'id': i,
-            'properties': {'color': cssColor(Sources.of(s.id).color)},
+            'properties': {'color': cssColor(visibleColor(Sources.of(s.id).color, _brightness!))},
             'geometry': {
               'type': 'Point',
               'coordinates': [s.lon, s.lat],
@@ -111,13 +114,26 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  void _loadStyle() => localizedStyle().then((s) => mounted ? setState(() => _style = s) : null);
+  Future<void> _loadStyle() async {
+    final brightness = _brightness!, language = lang.value;
+    final style = await localizedStyle(brightness);
+    // The theme or the language may have changed meanwhile.
+    if (mounted && brightness == _brightness && language == lang.value) setState(() => _style = style);
+  }
 
   @override
   void initState() {
     super.initState();
-    _loadStyle();
     lang.addListener(_loadStyle);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final brightness = Theme.brightnessOf(context);
+    if (brightness == _brightness) return;
+    _brightness = brightness;
+    _loadStyle();
   }
 
   @override
@@ -129,48 +145,56 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: Stack(
-      children: [
-        if (_style != null)
-          MapLibreMap(
-            styleString: _style!,
-            initialCameraPosition: const CameraPosition(target: LatLng(41.65, -4.72), zoom: 7),
-            trackCameraPosition: true,
-            myLocationEnabled: true,
-            attributionButtonPosition: AttributionButtonPosition.topRight,
-            onMapCreated: _onMapCreated,
-            onStyleLoadedCallback: _onStyleLoaded,
-            onCameraIdle: _onCameraIdle,
+    body: AnnotatedRegion(
+      value: Theme.brightnessOf(context) == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Stack(
+        children: [
+          if (_style != null)
+            MapLibreMap(
+              styleString: _style!,
+              initialCameraPosition: const CameraPosition(target: LatLng(41.65, -4.72), zoom: 7),
+              trackCameraPosition: true,
+              myLocationEnabled: true,
+              attributionButtonPosition: AttributionButtonPosition.topRight,
+              onMapCreated: _onMapCreated,
+              onStyleLoadedCallback: _onStyleLoaded,
+              onCameraIdle: _onCameraIdle,
+            ),
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 72,
+            left: 0,
+            right: 0,
+            child: ValueListenableBuilder(
+              valueListenable: CatalogCache.downloading,
+              builder: (context, downloading, _) => downloading
+                  ? _pill(t('Downloading data…'))
+                  : _zoomedOut
+                  ? _pill(t('Zoom in to see stops'))
+                  : const SizedBox(),
+            ),
           ),
-        Positioned(
-          top: MediaQuery.paddingOf(context).top + 72,
-          left: 0,
-          right: 0,
-          child: ValueListenableBuilder(
-            valueListenable: CatalogCache.downloading,
-            builder: (context, downloading, _) => downloading
-                ? _pill(t('Downloading data…'))
-                : _zoomedOut
-                ? _pill(t('Zoom in to see stops'))
-                : const SizedBox(),
+          Positioned(
+            left: 12,
+            top: MediaQuery.paddingOf(context).top + 12,
+            child: Material(
+              color: context.colors.surface,
+              shape: const CircleBorder(),
+              elevation: 2,
+              child: const SettingsButton(),
+            ),
           ),
-        ),
-        Positioned(
-          left: 12,
-          top: MediaQuery.paddingOf(context).top + 12,
-          child: const Material(color: Colors.white, shape: CircleBorder(), elevation: 2, child: SettingsButton()),
-        ),
-        Positioned(
-          right: 16,
-          bottom: 120,
-          child: FloatingActionButton(
-            backgroundColor: Colors.white,
-            shape: const CircleBorder(),
-            onPressed: _locate,
-            child: const Icon(Icons.my_location, color: Colors.black87),
+          Positioned(
+            right: 16,
+            bottom: 120,
+            child: FloatingActionButton(
+              backgroundColor: context.colors.surface,
+              shape: const CircleBorder(),
+              onPressed: _locate,
+              child: Icon(Icons.my_location, color: context.colors.onSurface),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 
@@ -178,7 +202,7 @@ class _MapScreenState extends State<MapScreen> {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(24),
         boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 8)],
       ),

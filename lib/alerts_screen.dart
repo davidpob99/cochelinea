@@ -4,6 +4,7 @@ import 'api.dart';
 import 'i18n.dart';
 import 'favorites.dart';
 import 'line_screen.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 /// Service changes: suspended lines, detours, closed stops.
@@ -51,6 +52,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                 )
               else if (alerts.isEmpty)
                 _empty(
+                  context,
                   fav ? t('No service changes on your favorite lines.') : t('No service changes in this province.'),
                 )
               else
@@ -62,15 +64,15 @@ class _AlertsScreenState extends State<AlertsScreen> {
     ),
   );
 
-  Widget _empty(String text) => Container(
-    color: Colors.white,
+  Widget _empty(BuildContext context, String text) => Container(
+    color: context.colors.surface,
     padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 32),
     child: Column(
       children: [
         Container(
           width: 160,
           height: 160,
-          decoration: const BoxDecoration(color: bg, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, shape: BoxShape.circle),
           child: const Icon(Icons.notifications_active, size: 88, color: Color(0xFFF3C64F)),
         ),
         const SizedBox(height: 32),
@@ -94,11 +96,11 @@ class _AlertTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 1),
       child: Material(
-        color: Colors.white,
+        color: context.colors.surface,
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           leading: lines.isEmpty
-              ? const SizedBox(width: 52, child: Icon(Icons.campaign_outlined, size: 32, color: accent))
+              ? SizedBox(width: 52, child: Icon(Icons.campaign_outlined, size: 32, color: context.colors.primary))
               : LineBadge(lines.first.code, lines.first.color, textColor: lines.first.textColor, size: 52),
           title: Text(alert.title, style: const TextStyle(fontSize: 17)),
           subtitle: Column(

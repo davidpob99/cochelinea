@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'i18n.dart';
 import 'line_screen.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 /// Departures grouped by line + headsign
@@ -23,7 +24,7 @@ class DepartureList extends StatelessWidget {
     for (final d in departures) {
       groups.putIfAbsent('${d.lineCode}|${d.headsign}', () => []).add(d);
     }
-    const grey = TextStyle(color: Colors.black54, fontSize: 15);
+    final grey = TextStyle(color: context.colors.onSurfaceVariant, fontSize: 15);
     return Column(
       children: [
         for (final g in groups.values)
@@ -71,10 +72,10 @@ class DepartureList extends StatelessWidget {
                         const SizedBox(height: 4),
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.arrow_forward,
                               size: 18,
-                              color: Colors.black54,
+                              color: context.colors.onSurfaceVariant,
                             ),
                             const SizedBox(width: 8),
                             Expanded(

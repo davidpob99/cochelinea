@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data_sources_screen.dart';
 import 'i18n.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 const _repo = 'https://github.com/davidpob99/cochelinea';
@@ -12,19 +13,14 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
-      centerTitle: true,
-      title: Text(t('Settings')),
-    ),
+    appBar: AppBar(centerTitle: true, title: Text(t('Settings'))),
     body: ValueListenableBuilder(
       valueListenable: lang,
       builder: (context, code, _) => ListView(
         children: [
           SectionHeader(t('Language')),
           Material(
-            color: Colors.white,
+            color: context.colors.surface,
             child: RadioGroup<String>(
               groupValue: code,
               onChanged: (v) => setLang(v!),
@@ -36,9 +32,27 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ),
+          SectionHeader(t('Theme')),
+          Material(
+            color: context.colors.surface,
+            child: ValueListenableBuilder(
+              valueListenable: themeMode,
+              builder: (_, mode, _) => RadioGroup<ThemeMode>(
+                groupValue: mode,
+                onChanged: (v) => setThemeMode(v!),
+                child: Column(
+                  children: [
+                    RadioListTile(value: ThemeMode.system, title: Text(t('System'))),
+                    RadioListTile(value: ThemeMode.light, title: Text(t('Light'))),
+                    RadioListTile(value: ThemeMode.dark, title: Text(t('Dark'))),
+                  ],
+                ),
+              ),
+            ),
+          ),
           SectionHeader(t('About')),
           Container(
-            color: Colors.white,
+            color: context.colors.surface,
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,13 +65,13 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   '© 2026 David Población Criado. ${t('Free software under the GPL-3.0 license, without any warranty.')}',
-                  style: const TextStyle(color: Colors.black54),
+                  style: TextStyle(color: context.colors.onSurfaceVariant),
                 ),
               ],
             ),
           ),
           Material(
-            color: Colors.white,
+            color: context.colors.surface,
             child: Column(
               children: [
                 ListTile(

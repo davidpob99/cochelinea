@@ -9,6 +9,7 @@ import 'favorites.dart';
 import 'line_screen.dart';
 import 'sources/source.dart';
 import 'stop_sheet.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 class FavoritesScreen extends StatefulWidget {
@@ -90,7 +91,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   hintText: t('Search line or stop'),
                   prefixIcon: const Icon(Icons.search),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.colors.surface,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(32), borderSide: BorderSide.none),
                 ),
               ),
@@ -109,7 +110,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Material(
-                    color: Colors.white,
+                    color: context.colors.surface,
                     child: Column(
                       children: [
                         ListTile(
@@ -180,7 +181,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             if (lines.isNotEmpty) SectionHeader(t('Lines')),
             for (final l in lines.take(10))
               Material(
-                color: Colors.white,
+                color: context.colors.surface,
                 child: ListTile(
                   leading: LineBadge(l.code, l.color, textColor: l.textColor),
                   title: Text(l.name),
@@ -190,9 +191,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             if (stops.isNotEmpty) SectionHeader(t('Stops')),
             for (final s in stops)
               Material(
-                color: Colors.white,
+                color: context.colors.surface,
                 child: ListTile(
-                  leading: Icon(Icons.signpost_outlined, color: Sources.of(s.id).color),
+                  leading: Icon(Icons.signpost_outlined, color: context.visible(Sources.of(s.id).color)),
                   title: Text(s.name),
                   subtitle: StopSubtitle(s.id, s.code),
                   trailing: FavoriteStar(s.id, s.name, s.code),

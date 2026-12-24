@@ -14,6 +14,16 @@ class NativeTabBar extends StatefulWidget {
 
 class _NativeTabBarState extends State<NativeTabBar> {
   MethodChannel? _channel;
+  bool? _dark;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final dark = Theme.brightnessOf(context) == Brightness.dark;
+    if (dark == _dark) return;
+    _dark = dark;
+    _channel?.invokeMethod('dark', dark);
+  }
 
   @override
   void didUpdateWidget(NativeTabBar old) {
@@ -32,11 +42,12 @@ class _NativeTabBarState extends State<NativeTabBar> {
           for (final (label, symbol) in widget.items) [label, symbol],
         ],
         'selected': widget.selected,
+        'dark': _dark,
       },
       creationParamsCodec: const StandardMessageCodec(),
-      onPlatformViewCreated: (id) =>
-          _channel = MethodChannel('native-tab-bar/$id')
-            ..setMethodCallHandler((call) async => widget.onTap(call.arguments as int)),
+      onPlatformViewCreated: (id) => _channel = MethodChannel('native-tab-bar/$id')
+        ..setMethodCallHandler((call) async => widget.onTap(call.arguments as int))
+        ..invokeMethod('dark', _dark), // it may have changed while the view was being created
     ),
   );
 }

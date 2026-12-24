@@ -10,13 +10,14 @@ import 'i18n.dart';
 import 'lines_screen.dart';
 import 'map_screen.dart';
 import 'native_tab_bar.dart';
-import 'widgets.dart';
+import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Favorites.instance.load();
   Api.preload();
   await loadLang();
+  await loadThemeMode();
   runApp(const App());
 }
 
@@ -24,23 +25,19 @@ class App extends StatelessWidget {
   const App({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Coche de Línea',
-    locale: Locale(lang.value),
-    supportedLocales: const [Locale('es'), Locale('en')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: accent,
-        primary: accent,
-        surface: Colors.white,
-        outlineVariant: const Color(0xFFE2E3E8),
-      ),
-      scaffoldBackgroundColor: bg,
-      dividerColor: const Color(0xFFE2E3E8),
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: themeMode,
+    builder: (_, mode, _) => MaterialApp(
+      title: 'Coche de Línea',
+      locale: Locale(lang.value),
+      supportedLocales: const [Locale('es'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      debugShowCheckedModeBanner: false,
+      theme: appTheme(Brightness.light),
+      darkTheme: appTheme(Brightness.dark),
+      themeMode: mode,
+      home: const Shell(),
     ),
-    home: const Shell(),
   );
 }
 
@@ -80,9 +77,9 @@ class _ShellState extends State<Shell> {
               margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.95),
+                color: context.colors.surface.withValues(alpha: 0.95),
                 borderRadius: BorderRadius.circular(40),
-                border: Border.all(color: Colors.black12),
+                border: Border.all(color: context.colors.outlineVariant),
                 boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 12)],
               ),
               child: Row(
@@ -94,19 +91,22 @@ class _ShellState extends State<Shell> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(
-                            color: i == _tab ? Colors.black.withValues(alpha: 0.07) : null,
+                            color: i == _tab ? context.colors.onSurface.withValues(alpha: 0.07) : null,
                             borderRadius: BorderRadius.circular(32),
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(icon, color: i == _tab ? accent : Colors.black87),
+                              Icon(icon, color: i == _tab ? context.colors.primary : context.colors.onSurface),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(
                                   t(label),
                                   maxLines: 1,
-                                  style: TextStyle(color: i == _tab ? accent : Colors.black87, fontSize: 13),
+                                  style: TextStyle(
+                                    color: i == _tab ? context.colors.primary : context.colors.onSurface,
+                                    fontSize: 13,
+                                  ),
                                 ),
                               ),
                             ],

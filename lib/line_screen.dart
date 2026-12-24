@@ -10,6 +10,7 @@ import 'map_style.dart';
 import 'schedule_sheet.dart';
 import 'stop_sheet.dart';
 import 'i18n.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 class LineScreen extends StatefulWidget {
@@ -26,7 +27,8 @@ class _LineScreenState extends State<LineScreen> {
   List<Stop>? _stops;
   MapLibreMapController? _map;
   bool _styleReady = false;
-  final _style = localizedStyle();
+  Brightness? _brightness;
+  late Future<String> _style;
 
   @override
   void initState() {
@@ -35,6 +37,16 @@ class _LineScreenState extends State<LineScreen> {
       if (r.isNotEmpty) _selectRoute(r.first);
       setState(() => _routes = r);
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final brightness = Theme.brightnessOf(context);
+    if (brightness == _brightness) return;
+    _brightness = brightness;
+    _styleReady = false; // until the new style loads
+    _style = localizedStyle(brightness);
   }
 
   Future<void> _selectRoute(BusRoute r) async {
@@ -104,7 +116,7 @@ class _LineScreenState extends State<LineScreen> {
   }
 
   Future<void> _onStyleLoaded() async {
-    final color = cssColor(widget.line.color);
+    final color = cssColor(visibleColor(widget.line.color, _brightness!));
     await _map!.addGeoJsonSource('route', {'type': 'FeatureCollection', 'features': []});
     await _map!.addLineLayer(
       'route',
@@ -134,10 +146,8 @@ class _LineScreenState extends State<LineScreen> {
   Widget build(BuildContext context) {
     final line = widget.line;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.surface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
         centerTitle: true,
         toolbarHeight: 72,
         title: LineBadge(line.code, line.color, textColor: line.textColor, size: 60),
@@ -196,7 +206,8 @@ class _LineScreenState extends State<LineScreen> {
           else
             SliverList.builder(
               itemCount: _stops!.length,
-              itemBuilder: (_, i) => _StopRow(_stops![i], line.color, first: i == 0, last: i == _stops!.length - 1),
+              itemBuilder: (_, i) =>
+                  _StopRow(_stops![i], context.visible(line.color), first: i == 0, last: i == _stops!.length - 1),
             ),
           const SliverToBoxAdapter(child: SizedBox(height: 40)),
         ],
@@ -206,7 +217,10 @@ class _LineScreenState extends State<LineScreen> {
 
   Widget _directionToggle() => Container(
     height: 56,
-    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(28)),
+    decoration: BoxDecoration(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      borderRadius: BorderRadius.circular(28),
+    ),
     child: ListView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.all(4),
@@ -218,14 +232,17 @@ class _LineScreenState extends State<LineScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               alignment: Alignment.center,
               constraints: const BoxConstraints(maxWidth: 220),
-              decoration: BoxDecoration(color: r == _route ? accent : null, borderRadius: BorderRadius.circular(24)),
+              decoration: BoxDecoration(
+                color: r == _route ? context.colors.primary : null,
+                borderRadius: BorderRadius.circular(24),
+              ),
               child: Text(
                 r.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: r == _route ? Colors.white : Colors.black54,
+                  color: r == _route ? context.colors.onPrimary : context.colors.onSurfaceVariant,
                   fontWeight: r == _route ? FontWeight.bold : null,
                 ),
               ),
@@ -264,7 +281,7 @@ class _StopRow extends StatelessWidget {
                   width: first || last ? 24 : 16,
                   height: first || last ? 24 : 16,
                   decoration: BoxDecoration(
-                    color: first || last ? color : Colors.white,
+                    color: first || last ? color : context.colors.surface,
                     shape: BoxShape.circle,
                     border: Border.all(color: color, width: 3),
                   ),

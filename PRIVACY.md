@@ -17,6 +17,7 @@ La app guarda solo en el almacenamiento local de tu dispositivo (o del navegador
 
 - Tus paradas y líneas favoritas.
 - El idioma elegido.
+- El tema elegido (claro, oscuro o el del sistema).
 - El nombre y el número de tu tarjeta de transporte, si decides añadirla, para mostrar su código QR.
 - Una copia del catálogo de líneas y paradas, para que la app cargue más rápido.
 

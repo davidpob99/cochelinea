@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'i18n.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 /// Where the app's data comes from, with the credits its licenses ask for.
@@ -9,16 +10,12 @@ class DataSourcesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
-      centerTitle: true,
-      title: Text(t('Data sources')),
-    ),
+    appBar: AppBar(centerTitle: true, title: Text(t('Data sources'))),
     body: ListView(
       padding: const EdgeInsets.only(bottom: 40),
       children: [
         ..._source(
+          context,
           'Buscyl',
           t(
             'Metropolitan and regional buses: lines, stops, timetables and live times. Official website of the Junta de Castilla y León.',
@@ -26,6 +23,7 @@ class DataSourcesScreen extends StatelessWidget {
           [LinkTile(Icons.account_balance_outlined, t('Official website'), 'https://www.buscyl.es/')],
         ),
         ..._source(
+          context,
           'AUVASA',
           t(
             'City buses of Valladolid: lines, stops, timetables, live times and alerts. Source: AUVASA. Data adapted for this app.',
@@ -36,13 +34,14 @@ class DataSourcesScreen extends StatelessWidget {
           ],
         ),
         ..._source(
+          context,
           'SMYT',
           t(
             'City buses of Burgos: lines, stops, timetables and live times. Source: Burgos City Council. Data adapted for this app.',
           ),
           [LinkTile(Icons.directions_bus_outlined, t('Official website'), 'https://movilidad.aytoburgos.es/')],
         ),
-        ..._source(t('Map'), t('Map by OpenFreeMap, with data © OpenStreetMap contributors.'), [
+        ..._source(context, t('Map'), t('Map by OpenFreeMap, with data © OpenStreetMap contributors.'), [
           const LinkTile(Icons.map_outlined, 'OpenFreeMap', 'https://openfreemap.org'),
           const LinkTile(Icons.copyright, 'OpenStreetMap', 'https://www.openstreetmap.org/copyright'),
         ]),
@@ -50,10 +49,10 @@ class DataSourcesScreen extends StatelessWidget {
     ),
   );
 
-  List<Widget> _source(String name, String description, List<Widget> links) => [
+  List<Widget> _source(BuildContext context, String name, String description, List<Widget> links) => [
     SectionHeader(name),
     Material(
-      color: Colors.white,
+      color: context.colors.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

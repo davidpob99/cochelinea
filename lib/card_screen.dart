@@ -3,6 +3,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'i18n.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 class CardScreen extends StatefulWidget {
@@ -42,7 +43,6 @@ class _CardScreenState extends State<CardScreen> {
     final ok = await showAdaptiveDialog<bool>(
       context: context,
       builder: (context) => AlertDialog.adaptive(
-        backgroundColor: isIOS(context) ? null : Colors.white,
         title: Text(t('Transport card')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -76,12 +76,12 @@ class _CardScreenState extends State<CardScreen> {
       children: [
         SectionHeader(t('My card')),
         Container(
-          color: Colors.white,
+          color: context.colors.surface,
           padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
           child: _number == null
               ? Column(
                   children: [
-                    const Icon(Icons.credit_card, size: 88, color: Colors.black26),
+                    Icon(Icons.credit_card, size: 88, color: context.colors.onSurfaceVariant),
                     const SizedBox(height: 16),
                     Text(t('Add your transport card to show its QR code.'), textAlign: TextAlign.center),
                     const SizedBox(height: 24),
@@ -93,14 +93,14 @@ class _CardScreenState extends State<CardScreen> {
                     if (_name?.isNotEmpty ?? false)
                       Text(_name!, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 24),
-                    QrImageView(data: _number!, size: 260),
+                    QrImageView(data: _number!, size: 260, backgroundColor: Colors.white),
                     const SizedBox(height: 16),
                     Text(_number!, style: const TextStyle(fontSize: 20, letterSpacing: 2)),
                     const SizedBox(height: 16),
                     Text(
                       t('This QR does not replace the official app.'),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.black54),
+                      style: TextStyle(color: context.colors.onSurfaceVariant),
                     ),
                   ],
                 ),
