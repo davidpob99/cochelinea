@@ -7,6 +7,7 @@ import 'i18n.dart';
 import 'departures.dart';
 import 'favorites.dart';
 import 'line_screen.dart';
+import 'sources/source.dart';
 import 'stop_sheet.dart';
 import 'widgets.dart';
 
@@ -159,7 +160,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               Material(
                 color: Colors.white,
                 child: ListTile(
-                  leading: LineBadge(l.code, l.color),
+                  leading: LineBadge(l.code, l.color, textColor: l.textColor),
                   title: Text(l.name),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LineScreen(l))),
                 ),
@@ -169,7 +170,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               Material(
                 color: Colors.white,
                 child: ListTile(
-                  leading: const Icon(Icons.signpost_outlined, color: accent),
+                  leading: Icon(Icons.signpost_outlined, color: Sources.of(s.id).color),
                   title: Text(s.name),
                   subtitle: s.code == null ? null : Text('${t('Stop')} ${s.code}'),
                   trailing: FavoriteStar(s.id, s.name, s.code),

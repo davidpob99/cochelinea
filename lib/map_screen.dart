@@ -8,6 +8,7 @@ import 'api.dart';
 import 'catalog.dart';
 import 'i18n.dart';
 import 'map_style.dart';
+import 'sources/source.dart';
 import 'stop_sheet.dart';
 import 'widgets.dart';
 
@@ -22,7 +23,7 @@ class MapScreen extends StatefulWidget {
 
 class _MapScreenState extends State<MapScreen> {
   MapLibreMapController? _map;
-  final _stops = <String, Stop>{};
+  final _places = <String, Place>{};
   Timer? _debounce;
   bool _zoomedOut = true;
   bool _located = false;
@@ -36,9 +37,9 @@ class _MapScreenState extends State<MapScreen> {
       'stops',
       const CircleLayerProperties(
         circleColor: '#ffffff',
-        circleRadius: 6,
-        circleStrokeColor: '#4B0D1A',
-        circleStrokeWidth: 3,
+        circleRadius: 5,
+        circleStrokeColor: ['get', 'color'],
+        circleStrokeWidth: 5,
       ),
     );
     if (!_located) {
@@ -53,8 +54,12 @@ class _MapScreenState extends State<MapScreen> {
     _map = c;
     c.onFeatureTapped.add((_, _, id, layerId, _) {
       final i = num.tryParse(id)?.toInt(); // feature id = index; string ids don't survive on Android
-      final stop = i == null || i >= _stops.length ? null : _stops.values.elementAt(i);
-      if (layerId == 'stops' && stop != null) showStopSheet(context, stop);
+      final place = i == null || i >= _places.length ? null : _places.values.elementAt(i);
+      if (layerId != 'stops' || place == null) return;
+      switch (place) {
+        case Stop():
+          showStopSheet(context, place);
+      }
     });
   }
 
@@ -80,23 +85,23 @@ class _MapScreenState extends State<MapScreen> {
     setState(() => _zoomedOut = zoom < _minZoom);
     if (_zoomedOut) return;
     final b = await _map!.getVisibleRegion();
-    final found = await Api.stopsInBox(
+    final found = await Api.placesInBox(
       b.southwest.longitude,
       b.southwest.latitude,
       b.northeast.longitude,
       b.northeast.latitude,
     );
     for (final s in found) {
-      _stops[s.id] = s;
+      _places[s.id] = s;
     }
     await _map!.setGeoJsonSource('stops', {
       'type': 'FeatureCollection',
       'features': [
-        for (final (i, s) in _stops.values.indexed)
+        for (final (i, s) in _places.values.indexed)
           {
             'type': 'Feature',
             'id': i,
-            'properties': {},
+            'properties': {'color': cssColor(Sources.of(s.id).color)},
             'geometry': {
               'type': 'Point',
               'coordinates': [s.lon, s.lat],
@@ -142,7 +147,7 @@ class _MapScreenState extends State<MapScreen> {
           left: 0,
           right: 0,
           child: ValueListenableBuilder(
-            valueListenable: Catalog.downloading,
+            valueListenable: CatalogCache.downloading,
             builder: (context, downloading, _) => downloading
                 ? _pill(t('Downloading data…'))
                 : _zoomedOut

@@ -104,7 +104,7 @@ class _LineScreenState extends State<LineScreen> {
   }
 
   Future<void> _onStyleLoaded() async {
-    final color = '#${widget.line.color.toARGB32().toRadixString(16).substring(2)}';
+    final color = cssColor(widget.line.color);
     await _map!.addGeoJsonSource('route', {'type': 'FeatureCollection', 'features': []});
     await _map!.addLineLayer(
       'route',
@@ -140,7 +140,7 @@ class _LineScreenState extends State<LineScreen> {
         surfaceTintColor: Colors.white,
         centerTitle: true,
         toolbarHeight: 72,
-        title: LineBadge(line.code, line.color, size: 60),
+        title: LineBadge(line.code, line.color, textColor: line.textColor, size: 60),
         actions: [FavoriteLineStar(line), const SizedBox(width: 8)],
       ),
       body: CustomScrollView(

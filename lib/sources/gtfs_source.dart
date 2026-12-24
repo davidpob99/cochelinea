@@ -1,0 +1,172 @@
+import 'dart:convert';
+import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+
+import '../catalog.dart';
+import '../models.dart';
+import 'gtfs_realtime.dart';
+import 'gtfs_schedule.dart';
+import 'source.dart';
+
+/// Where an operator's data comes from.
+class GtfsFeed {
+  /// Prefix of its ids.
+  final String id;
+  final String name;
+  final TransportMode mode;
+
+  /// Color of its stops on the map.
+  final Color color;
+
+  /// Folder with the files made by tool/build_gtfs.dart.
+  final String staticBase;
+
+  /// GTFS Realtime feeds, if any.
+  final String? tripUpdates, alerts;
+
+  const GtfsFeed({
+    required this.id,
+    required this.name,
+    required this.mode,
+    required this.color,
+    required this.staticBase,
+    this.tripUpdates,
+    this.alerts,
+  });
+}
+
+const _data = String.fromEnvironment(
+  'GTFS_BASE',
+  defaultValue: 'https://raw.githubusercontent.com/davidpob99/cochelinea/data',
+);
+
+// AUVASA's feeds are plain HTTP without CORS. Browsers cannot read them, so on web they go
+// through the proxy in worker/. If it fails, web shows the timetable.
+const _liveProxy = String.fromEnvironment('LIVE_PROXY', defaultValue: 'https://cochelinea.davidpblcrd.workers.dev');
+const _auvasaLive = kIsWeb ? '$_liveProxy/auvasa' : 'http://212.170.201.204:50080/GTFSRTapi/api';
+
+/// City buses of Valladolid.
+const auvasa = GtfsFeed(
+  id: 'auvasa',
+  name: 'AUVASA',
+  mode: TransportMode.bus,
+  color: Color(0xFF5AD2B8), // Light green of its brand; the dark one looks black on the map.
+  staticBase: '$_data/auvasa',
+  tripUpdates: '$_auvasaLive/tripupdate',
+  alerts: '$_auvasaLive/alert',
+);
+
+Future<Uint8List> _get(String url, {Duration timeout = const Duration(seconds: 10)}) async {
+  final res = await http.get(Uri.parse(url)).timeout(timeout);
+  if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode} from $url');
+  return res.bodyBytes;
+}
+
+Future<dynamic> _getJson(String url, {Duration timeout = const Duration(seconds: 10)}) async =>
+    jsonDecode(utf8.decode(await _get(url, timeout: timeout)));
+
+class GtfsSource implements TransitSource {
+  final GtfsFeed feed;
+  final CatalogCache<GtfsCatalog> _cache;
+  GtfsSource(this.feed) : _cache = _cacheOf(feed);
+
+  // Static so that the functions sent to the isolate only capture the feed.
+  static CatalogCache<GtfsCatalog> _cacheOf(GtfsFeed feed) => CatalogCache(
+    feed.id,
+    format: 1,
+    version: () async => (await _getJson('${feed.staticBase}/version.json'))['version'],
+    download: () async => await _getJson('${feed.staticBase}/data.json', timeout: const Duration(seconds: 60)),
+    parse: GtfsCatalog.new,
+  );
+
+  @override
+  String get id => feed.id;
+  @override
+  String get name => feed.name;
+  @override
+  TransportMode get mode => feed.mode;
+  @override
+  Color get color => feed.color;
+
+  DateTime? _retryAt;
+
+  /// After a failure, fails at once for a while so it does not hold back the other sources.
+  @override
+  Future<GtfsCatalog> catalog() async {
+    if (_retryAt case final at? when DateTime.now().isBefore(at)) throw Exception('$name is unavailable');
+    try {
+      return await _cache.load();
+    } catch (_) {
+      _retryAt = DateTime.now().add(const Duration(seconds: 30));
+      rethrow;
+    }
+  }
+
+  @override
+  Future<List<Place>> placesInBox(double minLon, double minLat, double maxLon, double maxLat) async => [
+    for (final s in (await catalog()).stopsInBox(minLon, minLat, maxLon, maxLat, 500)) Stop(s),
+  ];
+
+  final _shapes = <String, Future<List<List<double>>?>>{};
+
+  @override
+  Future<List<List<double>>?> routeShape(String routeId) async {
+    final shape = (await catalog()).routeById[routeId]?['shape'];
+    if (shape == null) return null;
+    try {
+      return await memoize(
+        _shapes,
+        shape,
+        () async => [
+          for (final [lon, lat] in await _getJson('${feed.staticBase}/shapes/$shape.json'))
+            [(lon as num).toDouble(), (lat as num).toDouble()],
+        ],
+      );
+    } catch (_) {
+      return null; // The line is drawn from stop to stop.
+    }
+  }
+
+  (DateTime, Future<Map<String, TripDelay>>)? _live;
+
+  /// One request covers the whole network, so it is shared between stops.
+  Future<Map<String, TripDelay>> _delays() {
+    final url = feed.tripUpdates;
+    if (url == null) return Future.value(const {});
+    final now = DateTime.now();
+    if (_live case (final until, final delays) when now.isBefore(until)) return delays;
+    final delays = _get(url)
+        .then((bytes) => GtfsRealtime.tripUpdates(bytes, DateTime.now()))
+        .catchError((_) => const <String, TripDelay>{}); // The timetable is still useful.
+    // A bit less than the favorites refresh (30 s), so each refresh gets new data.
+    _live = (now.add(const Duration(seconds: 25)), delays);
+    return delays;
+  }
+
+  @override
+  Future<List<Departure>> departures(String stopId) async {
+    final (c, delays) = await (catalog(), _delays()).wait;
+    return c.schedule.departures(c, stopId, DateTime.now(), delays);
+  }
+
+  @override
+  Future<DayTrips> trips(String routeId, DateTime day) async =>
+      (await catalog()).schedule.tripsOn(routeId, isoDate(day));
+
+  @override
+  Future<List<(Stop, DateTime)>> stopTimes(String routeId, Trip trip, DateTime day) async {
+    final c = await catalog();
+    return [
+      for (final (id, time) in c.schedule.stopTimes(trip.id, isoDate(day)))
+        if (c.stopById[id] case final stop?) (Stop(stop), time),
+    ];
+  }
+
+  @override
+  Future<List<Alert>> alerts() async {
+    final url = feed.alerts;
+    return url == null ? const [] : GtfsRealtime.alerts(await _get(url), DateTime.now(), prefix: id);
+  }
+}

@@ -125,7 +125,7 @@ class _LinesScreenState extends State<LinesScreen> {
             color: Colors.white,
             child: ListTile(
               contentPadding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
-              leading: LineBadge(lines[i].code, lines[i].color, size: 52),
+              leading: LineBadge(lines[i].code, lines[i].color, textColor: lines[i].textColor, size: 52),
               title: Text(lines[i].name, style: const TextStyle(fontSize: 17)),
               subtitle: lines[i].suspended
                   ? const SuspendedLabel()

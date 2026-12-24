@@ -1,0 +1,132 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'catalog.dart';
+
+enum TransportMode { bus, train, bike }
+
+Color hexColor(String? hex, [Color fallback = const Color(0xFF1F4E9C)]) =>
+    hex == null || hex.length != 6 ? fallback : Color(int.parse('FF$hex', radix: 16));
+
+/// "#RRGGBB", as map styles want it.
+String cssColor(Color c) => '#${c.toARGB32().toRadixString(16).substring(2)}';
+
+class Line {
+  final String id, code, name;
+  final String? operatorId;
+  final Color color, textColor;
+  final Map json;
+  Line(this.json)
+    : id = json['id'],
+      code = json['code'] ?? '',
+      name = json['name'] ?? '',
+      operatorId = json['operator_id'],
+      color = hexColor(json['color']),
+      textColor = hexColor(json['text_color'], Colors.white);
+
+  bool get suspended => name.contains('(SUSP)');
+}
+
+/// Sorts line codes as people do: 2, 10, 10A, C1, P2, P13.
+int compareCodes(String a, String b) {
+  final pattern = RegExp(r'^(\D*)(\d*)(.*)$');
+  final x = pattern.firstMatch(a)!, y = pattern.firstMatch(b)!;
+  final prefix = x[1]!.compareTo(y[1]!);
+  if (prefix != 0) return prefix;
+  final number = (int.tryParse(x[2]!) ?? -1).compareTo(int.tryParse(y[2]!) ?? -1);
+  return number != 0 ? number : x[3]!.compareTo(y[3]!);
+}
+
+class Operator {
+  final String id, name;
+  Operator(Map j) : id = j['id'], name = j['company'] ?? j['name'] ?? j['id'];
+}
+
+class BusRoute {
+  final String id, name;
+  BusRoute(Map j) : id = j['id'], name = j['name'] ?? j['headsign'] ?? '';
+}
+
+/// Something a source puts on the map.
+sealed class Place {
+  final String id, name;
+  final double lat, lon;
+  const Place({required this.id, required this.name, required this.lat, required this.lon});
+}
+
+class Stop extends Place {
+  final String? code;
+  Stop(Map j)
+    : code = j['code'],
+      super(
+        id: j['id'],
+        name: j['name'] ?? '',
+        lat: (j['lat'] as num?)?.toDouble() ?? 0,
+        lon: (j['lon'] as num?)?.toDouble() ?? 0,
+      );
+}
+
+class Departure {
+  final String? routeId, lineId, lineCode, headsign;
+  final DateTime time;
+  final bool live;
+  Departure({this.routeId, this.lineId, this.lineCode, this.headsign, required this.time, this.live = false});
+
+  factory Departure.ofRoute(Catalog c, String? routeId, DateTime time, {bool live = false}) {
+    final route = c.routeById[routeId];
+    return Departure(
+      routeId: routeId,
+      lineId: route?['line_id'],
+      lineCode: c.lineById[route?['line_id']]?['code'],
+      headsign: route?['headsign'] ?? route?['name'],
+      time: time,
+      live: live,
+    );
+  }
+
+  int get minutes => time.difference(DateTime.now()).inMinutes.clamp(0, 9999);
+
+  String get label {
+    if (minutes < 60) return '$minutes min';
+    return hhmm(time);
+  }
+}
+
+String _two(int n) => n.toString().padLeft(2, '0');
+
+/// Local wall-clock time.
+String hhmm(DateTime time) {
+  final t = time.toLocal();
+  return '${_two(t.hour)}:${_two(t.minute)}';
+}
+
+String isoDate(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)}';
+
+class Trip {
+  final String id;
+  final DateTime departure;
+  final DateTime? arrival;
+  const Trip({required this.id, required this.departure, this.arrival});
+}
+
+/// Trips of a route on one day, by departure time.
+class DayTrips {
+  /// False when the source has no timetable for that day yet, as opposed to no service.
+  final bool published;
+  final List<Trip> trips;
+  const DayTrips(this.trips, {this.published = true});
+}
+
+/// A service change affecting some lines or stops.
+class Alert {
+  final String title;
+  final String? description;
+  final Set<String> lineIds, stopIds;
+  final bool suspended;
+  const Alert({
+    required this.title,
+    this.description,
+    this.lineIds = const {},
+    this.stopIds = const {},
+    this.suspended = false,
+  });
+}

@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'alerts_screen.dart';
+import 'api.dart';
 import 'card_screen.dart';
-import 'catalog.dart';
 import 'favorites.dart';
 import 'favorites_screen.dart';
 import 'i18n.dart';
@@ -15,7 +15,7 @@ import 'widgets.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Favorites.instance.load();
-  Catalog.load().ignore();
+  Api.preload();
   await loadLang();
   runApp(const App());
 }

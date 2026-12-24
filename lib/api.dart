@@ -1,280 +1,106 @@
-import 'package:material_ui/material_ui.dart';
-
-import 'buscyl.dart';
 import 'catalog.dart';
+import 'models.dart';
+import 'sources/source.dart';
 
-Color hexColor(String? hex, [Color fallback = const Color(0xFF1F4E9C)]) =>
-    hex == null || hex.length != 6 ? fallback : Color(int.parse('FF$hex', radix: 16));
+export 'models.dart';
 
-class Line {
-  final String id, code, name;
-  final String? operatorId;
-  final Color color;
-  final Map json;
-  Line(this.json)
-    : id = json['id'],
-      code = json['code'] ?? '',
-      name = json['name'] ?? '',
-      operatorId = json['operator_id'],
-      color = hexColor(json['color']);
+typedef LineAlert = ({Alert alert, List<Line> lines});
 
-  bool get suspended => name.contains('(SUSP)');
-}
-
-class Operator {
-  final String id, name;
-  Operator(Map j) : id = j['id'], name = j['company'] ?? j['name'] ?? j['id'];
-}
-
-class BusRoute {
-  final String id, name;
-  BusRoute(Map j) : id = j['id'], name = j['name'] ?? j['headsign'] ?? '';
-}
-
-class Stop {
-  final String id, name;
-  final String? code;
-  final double lat, lon;
-  Stop(Map j)
-    : id = j['id'],
-      name = j['name'] ?? '',
-      code = j['code'],
-      lat = (j['lat'] as num?)?.toDouble() ?? 0,
-      lon = (j['lon'] as num?)?.toDouble() ?? 0;
-}
-
-class Departure {
-  final String? routeId, lineId, lineCode, headsign;
-  final DateTime time;
-  final bool live;
-  Departure({this.routeId, this.lineId, this.lineCode, this.headsign, required this.time, this.live = false});
-
-  factory Departure.ofRoute(Catalog c, String? routeId, DateTime time, {bool live = false}) {
-    final route = c.routeById[routeId];
-    return Departure(
-      routeId: routeId,
-      lineId: route?['line_id'],
-      lineCode: c.lineById[route?['line_id']]?['code'],
-      headsign: route?['headsign'] ?? route?['name'],
-      time: time,
-      live: live,
-    );
-  }
-
-  int get minutes => time.difference(DateTime.now()).inMinutes.clamp(0, 9999);
-
-  String get label {
-    if (minutes < 60) return '$minutes min';
-    return hhmm(time);
-  }
-}
-
-String _two(int n) => n.toString().padLeft(2, '0');
-
-/// Local wall-clock time.
-String hhmm(DateTime time) {
-  final t = time.toLocal();
-  return '${_two(t.hour)}:${_two(t.minute)}';
-}
-
-class Trip {
-  final String id;
-  final DateTime departure;
-  final DateTime? arrival;
-  Trip(Map j)
-    : id = j['iIdExpedicion'],
-      departure = DateTime.parse(j['dtHora']),
-      arrival = j['dtHoraLlegada'] == null ? null : DateTime.parse(j['dtHoraLlegada']);
-
-  static List<Trip> parse(List json) =>
-      [for (final j in json) Trip(j)]..sort((a, b) => a.departure.compareTo(b.departure));
-}
-
+/// What the screens use: merges every source, or asks the one that owns an id.
 class Api {
-  static Future<List<Operator>> operators() async => [for (final o in (await Catalog.load()).operators) Operator(o)];
+  /// Joins the sources' results; fails only if all of them do.
+  static Future<List<T>> _merge<S extends DataSource, T>(Iterable<S> sources, Future<List<T>> Function(S) fetch) async {
+    (Object, StackTrace)? error;
+    var failed = 0;
+    final results = await Future.wait([
+      for (final s in sources)
+        fetch(s).catchError((Object e, StackTrace st) {
+          failed++;
+          error ??= (e, st);
+          return <T>[];
+        }),
+    ]);
+    if (error case (final e, final st) when failed == results.length) Error.throwWithStackTrace(e, st);
+    return [for (final r in results) ...r];
+  }
 
-  static Future<List<Stop>> stopsInBox(double minLon, double minLat, double maxLon, double maxLat) async => [
-    for (final s in (await Catalog.load()).stopsInBox(minLon, minLat, maxLon, maxLat, 500)) Stop(s),
-  ];
+  /// Starts loading the catalogs in the background.
+  static void preload() {
+    for (final s in Sources.transit) {
+      s.catalog().ignore();
+    }
+  }
 
-  static Future<List<Stop>> searchStops(String q) async => [
-    for (final s in (await Catalog.load()).searchStops(q, 20)) Stop(s),
-  ];
+  static Future<List<Operator>> operators() =>
+      _merge(Sources.transit, (s) async => [for (final o in (await s.catalog()).operators) Operator(o)]);
 
-  static Future<List<Line>> lines({String? provinceId, String? stopId, String? q}) async => [
-    for (final l in (await Catalog.load()).queryLines(q: q, stopId: stopId, provinceId: provinceId)) Line(l),
-  ];
+  static Future<List<Place>> placesInBox(double minLon, double minLat, double maxLon, double maxLat) =>
+      _merge(Sources.all, (s) => s.placesInBox(minLon, minLat, maxLon, maxLat));
+
+  static Future<List<Stop>> searchStops(String q) async {
+    final stops = await _merge(
+      Sources.transit,
+      (s) async => [for (final j in (await s.catalog()).searchStops(q, 20)) Stop(j)],
+    );
+    return stops..sort((a, b) => a.name.compareTo(b.name));
+  }
+
+  static Future<List<Line>> lines({String? provinceId, String? stopId, String? q}) async {
+    final lines = await _merge(
+      stopId == null ? Sources.transit : [Sources.of(stopId)],
+      (s) async => [
+        for (final l in (await s.catalog()).queryLines(q: q, stopId: stopId, provinceId: provinceId)) Line(l),
+      ],
+    );
+    return lines..sort((a, b) => compareCodes(a.code, b.code));
+  }
 
   static Future<List<BusRoute>> routes(String lineId) async => [
-    for (final r in (await Catalog.load()).routesByLine[lineId] ?? const []) BusRoute(r),
+    for (final r in (await Sources.of(lineId).catalog()).routesByLine[lineId] ?? const []) BusRoute(r),
   ];
 
   static Future<List<Stop>> routeStops(String routeId) async {
-    final c = await Catalog.load();
+    final c = await Sources.of(routeId).catalog();
     return [
       for (final id in c.stopsByRoute[routeId] ?? const <String>[])
         if (c.stopById[id] != null) Stop(c.stopById[id]!),
     ];
   }
 
-  static final _shapes = <String, Future<List<List<double>>?>>{};
-
   /// [lon, lat] pairs, or null if no shape.
-  static Future<List<List<double>>?> routeShape(String routeId) => _cached(_shapes, routeId, () async {
-    final coords = [
-      for (final c in await Buscyl.routeCoordinates(routeId))
-        if (c['dLat'] != null && c['dLong'] != null) [(c['dLong'] as num).toDouble(), (c['dLat'] as num).toDouble()],
-    ];
-    return coords.isEmpty ? null : coords;
-  });
+  static Future<List<List<double>>?> routeShape(String routeId) => Sources.of(routeId).routeShape(routeId);
 
-  static final _next = <String, (DateTime, List<Departure>)>{};
+  static Future<List<Departure>> next(String stopId) => Sources.of(stopId).departures(stopId);
 
-  /// Live estimations merged with today's schedule (trip ids differ between both APIs).
-  static Future<List<Departure>> next(String stopId) async {
-    final hit = _next[stopId];
-    if (hit != null && DateTime.now().isBefore(hit.$1)) return hit.$2;
-    final c = await Catalog.load();
-    final now = DateTime.now();
-    final (estimations, scheduled) = await (
-      Buscyl.estimations(stopId).catchError((_) => const []),
-      Schedule.departures(c, stopId, since: now.subtract(lateness)),
-    ).wait;
-    // One vehicle can be reported once per trip it is assigned to.
-    final seen = <String>{};
-    final live = [
-      for (final e in estimations)
-        if (e['bReal'] == true &&
-            seen.add('${c.routeById[e['iIdLineaTrayecto']]?['line_id']}|${e['dtHora']}|${e['iMetros']}'))
-          Departure.ofRoute(c, e['iIdLineaTrayecto'], DateTime.parse(e['dtHora']), live: true),
-    ];
-    final result = [
-      for (final d in mergeDepartures(live, scheduled))
-        if (d.live || !d.time.isBefore(now)) d,
-    ].take(20).toList();
-    _next[stopId] = (DateTime.now().add(const Duration(seconds: 45)), result);
-    return result;
+  static Future<DayTrips> trips(String routeId, DateTime day) => Sources.of(routeId).trips(routeId, day);
+
+  static Future<List<(Stop, DateTime)>> stopTimes(String routeId, Trip trip, DateTime day) =>
+      Sources.of(routeId).stopTimes(routeId, trip, day);
+
+  /// Alerts in force with the lines they affect, optionally of one province.
+  static Future<List<LineAlert>> alerts({String? provinceId}) async {
+    final found = await _merge(Sources.transit, (s) async {
+      final (c, alerts) = await (s.catalog(), s.alerts()).wait;
+      return <LineAlert>[
+        for (final a in alerts)
+          if (provinceId == null || _affects(c, a, provinceId))
+            (
+              alert: a,
+              lines: [
+                for (final id in a.lineIds)
+                  if (c.lineById[id] case final line?) Line(line),
+              ]..sort((a, b) => compareCodes(a.code, b.code)),
+            ),
+      ];
+    });
+    String code(LineAlert a) => a.lines.firstOrNull?.code ?? '';
+    return found..sort((a, b) => compareCodes(code(a), code(b)));
+  }
+
+  /// An alert without lines or stops is about the whole network.
+  static bool _affects(Catalog c, Alert a, String provinceId) {
+    if (a.lineIds.isNotEmpty) return a.lineIds.any((id) => c.provincesByLine[id]?.contains(provinceId) ?? false);
+    if (a.stopIds.isNotEmpty) return a.stopIds.any((id) => c.stopById[id]?['province_id'] == provinceId);
+    return c.provincesByLine.values.any((provinces) => provinces.contains(provinceId));
   }
 }
-
-const lateness = Duration(minutes: 30), earliness = Duration(minutes: 5);
-
-/// Each live departure replaces the closest scheduled one of its route, assuming
-/// buses run at most [lateness] late or [earliness] early.
-List<Departure> mergeDepartures(List<Departure> live, List<Departure> scheduled) {
-  final remaining = [...scheduled];
-  for (final l in live) {
-    Departure? match;
-    for (final s in remaining) {
-      final delay = l.time.difference(s.time);
-      if (s.routeId == l.routeId &&
-          delay <= lateness &&
-          -delay <= earliness &&
-          (match == null || delay.abs() < l.time.difference(match.time).abs())) {
-        match = s;
-      }
-    }
-    remaining.remove(match);
-  }
-  return [...live, ...remaining]..sort((a, b) => a.time.compareTo(b.time));
-}
-
-/// Timetables, cached for the day. Departures at a stop are built from timetable/trips
-/// plus one passing-times request per trip template (iIdPlantilla).
-class Schedule {
-  static String _date = '';
-  static final _trips = <String, Future<List>>{};
-  static final _patterns = <String, Future<List<(String, Duration)>>>{};
-
-  static String _isoDate(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)}';
-
-  static String _today() {
-    final date = _isoDate(DateTime.now());
-    if (date != _date) {
-      _date = date;
-      _trips.clear();
-      _patterns.clear();
-    }
-    return date;
-  }
-
-  static String? _operatorOf(Catalog c, String routeId) => c.lineById[c.routeById[routeId]?['line_id']]?['operator_id'];
-
-  static Future<List> _tripsOn(String operatorId, String routeId, String date) =>
-      _cached(_trips, '$date|$routeId', () => Buscyl.trips(operatorId, routeId, date));
-
-  /// All trips of a route on [day], by departure time.
-  static Future<List<Trip>> trips(String routeId, DateTime day) async {
-    final operatorId = _operatorOf(await Catalog.load(), routeId);
-    if (operatorId == null) return const [];
-    _today();
-    return Trip.parse(await _tripsOn(operatorId, routeId, _isoDate(day)));
-  }
-
-  /// Passing time at each stop of [trip], in order.
-  static Future<List<(Stop, DateTime)>> stopTimes(String routeId, Trip trip, DateTime day) async {
-    final c = await Catalog.load();
-    final operatorId = _operatorOf(c, routeId);
-    if (operatorId == null) return const [];
-    final offsets = await _cached(_patterns, trip.id, () => _offsets(operatorId, trip, _isoDate(day)));
-    return [
-      for (final (id, offset) in offsets)
-        if (c.stopById[id] case final stop?) (Stop(stop), trip.departure.add(offset)),
-    ];
-  }
-
-  /// Departures from [since] on, which may lie in the past.
-  static Future<List<Departure>> departures(Catalog c, String stopId, {required DateTime since}) async {
-    final date = _today();
-    final found = <Departure>[];
-    await Future.wait([
-      for (final routeId in c.routesByStop[stopId] ?? const <String>{})
-        _routeDepartures(c, routeId, stopId, date, since).then(found.addAll, onError: (_) {}),
-    ]);
-    return found..sort((a, b) => a.time.compareTo(b.time));
-  }
-
-  static Future<List<Departure>> _routeDepartures(
-    Catalog c,
-    String routeId,
-    String stopId,
-    String date,
-    DateTime since,
-  ) async {
-    final operatorId = _operatorOf(c, routeId);
-    if (operatorId == null) return const [];
-    final trips = await _tripsOn(operatorId, routeId, date);
-    final out = <Departure>[];
-    for (final t in trips) {
-      final dep = DateTime.parse(t['dtHora']);
-      final arr = t['dtHoraLlegada'] == null ? null : DateTime.parse(t['dtHoraLlegada']);
-      if ((arr ?? dep.add(const Duration(hours: 6))).isBefore(since)) continue;
-      var offsets = t['iIdPlantilla'] == null
-          ? const <(String, Duration)>[]
-          : await _cached(_patterns, t['iIdPlantilla'], () => _offsets(operatorId, Trip(t), date));
-      if (offsets.isEmpty || (arr != null && offsets.last.$2 != arr.difference(dep))) {
-        offsets = await _cached(_patterns, t['iIdExpedicion'], () => _offsets(operatorId, Trip(t), date));
-      }
-      for (final (stop, offset) in offsets) {
-        final time = dep.add(offset);
-        if (stop == stopId && !time.isBefore(since)) out.add(Departure.ofRoute(c, routeId, time));
-      }
-    }
-    return out;
-  }
-
-  static Future<List<(String, Duration)>> _offsets(String operatorId, Trip trip, String date) async {
-    final times = await Buscyl.passingTimes(operatorId, trip.id, date);
-    times.sort((a, b) => (a['iOrden'] as num).compareTo(b['iOrden'] as num));
-    return [for (final p in times) (p['iIdParada'] as String, DateTime.parse(p['dtHora']).difference(trip.departure))];
-  }
-}
-
-/// Memoizes [fetch] under [key]; a failed fetch is forgotten so the next call retries.
-Future<T> _cached<T>(Map<String, Future<T>> cache, String key, Future<T> Function() fetch) => cache.putIfAbsent(
-  key,
-  () => fetch().catchError((Object e) {
-    cache.remove(key);
-    throw e;
-  }),
-);

@@ -1,0 +1,56 @@
+name: GTFS
+
+# Converts the operators' GTFS files and publishes them on the `data` branch, where the app
+# downloads them. Schedules only run on the repository's default branch.
+on:
+  schedule:
+    - cron: '35 4 * * *'
+  workflow_dispatch:
+  # Also when the converter changes. The feature branch is temporary: remove it once merged.
+  push:
+    branches: [develop, feature/3-add-auvasa]
+    paths:
+      - tool/build_gtfs.dart
+      - .github/workflows/gtfs.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gtfs
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: 3.50.1
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      # Fails without publishing if the feed is down, incomplete or expired.
+      - run: dart run tool/build_gtfs.dart http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile out/auvasa auvasa 47
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > out/README.md <<'EOF'
+          Datos generados por `.github/workflows/gtfs.yml`. No editar a mano.
+
+          - `auvasa/`: Fuente: AUVASA (https://www.auvasa.es/empresa/datos-abiertos/), CC BY 3.0 ES. Datos transformados.
+          EOF
+          cd out
+          git init -q -b data
+          git config user.name github-actions-bot
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add .
+          git commit -qm "Update GTFS data"
+          # One commit only: the branch keeps no history.
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" data

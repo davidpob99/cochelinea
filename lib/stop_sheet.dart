@@ -50,7 +50,7 @@ void showStopSheet(BuildContext context, Stop stop) {
                         for (final l in lines.values)
                           GestureDetector(
                             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LineScreen(l))),
-                            child: LineBadge(l.code, l.color, size: 40),
+                            child: LineBadge(l.code, l.color, textColor: l.textColor, size: 40),
                           ),
                       ],
                     ),

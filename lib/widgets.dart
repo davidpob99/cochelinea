@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'favorites.dart';
@@ -11,9 +12,9 @@ const bg = Color(0xFFF2F3F7);
 
 class LineBadge extends StatelessWidget {
   final String code;
-  final Color color;
+  final Color color, textColor;
   final double size;
-  const LineBadge(this.code, this.color, {super.key, this.size = 44});
+  const LineBadge(this.code, this.color, {super.key, this.textColor = Colors.white, this.size = 44});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -26,7 +27,7 @@ class LineBadge extends StatelessWidget {
       child: FittedBox(
         child: Text(
           code,
-          style: TextStyle(color: Colors.white, fontSize: size * 0.36),
+          style: TextStyle(color: textColor, fontSize: size * 0.36),
         ),
       ),
     ),
@@ -172,6 +173,21 @@ class SuspendedLabel extends StatelessWidget {
       const SizedBox(width: 8),
       Text(t('Service suspended'), style: const TextStyle(color: Colors.black54)),
     ],
+  );
+}
+
+/// Row that opens a web page.
+class LinkTile extends StatelessWidget {
+  final IconData icon;
+  final String label, url;
+  const LinkTile(this.icon, this.label, this.url, {super.key});
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: Icon(icon),
+    title: Text(label),
+    trailing: const Icon(Icons.open_in_new, size: 18),
+    onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
   );
 }
 
