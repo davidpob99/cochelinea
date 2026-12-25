@@ -18,7 +18,7 @@ Disponible para Android, iOS y web. En español e inglés.
 ## Funciones
 
 - **Mapa:** paradas de la zona visible, con botón para centrar el mapa en tu ubicación y filtro de buses y bicis.
-- **Tiempo real:** búsqueda de líneas y paradas, y próximas salidas de tus paradas favoritas. Si no hay estimaciones en tiempo real, se muestra el horario programado.
+- **Tiempo real:** búsqueda de líneas y paradas, y próximas salidas de tus paradas favoritas, que puedes ordenar manteniéndolas pulsadas y arrastrándolas. Si no hay estimaciones en tiempo real, se muestra el horario programado.
 - **Bicis:** bicis mecánicas, eléctricas y huecos libres de cada estación de BIKI, en el mapa y en favoritos.
 - **Cómo llegar:** rutas en autobús entre dos puntos, combinando transporte metropolitano y urbano, con transbordos, tramos a pie y las bicis de BIKI. Permite guardar sitios favoritos, como casa o trabajo. Se calculan en el dispositivo con el horario programado.
 - **Líneas:** búsqueda y filtro por provincia y operador, con el recorrido, las paradas y el trazado de cada línea.

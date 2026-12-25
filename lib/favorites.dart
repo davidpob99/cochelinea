@@ -30,6 +30,20 @@ class Favorites extends ChangeNotifier {
 
   void toggle(String id, String name, String? code) {
     has(id) ? stops.removeWhere((s) => s.id == id) : stops.add(FavoriteStop(id, name, code));
+    _stopsChanged();
+  }
+
+  /// Puts [shown], some or all of the stops, in its new order. The other stops keep their position.
+  void reorder(List<FavoriteStop> shown) {
+    final ids = {for (final s in shown) s.id};
+    final next = shown.iterator;
+    for (final (i, s) in stops.indexed) {
+      if (ids.contains(s.id) && next.moveNext()) stops[i] = next.current;
+    }
+    _stopsChanged();
+  }
+
+  void _stopsChanged() {
     notifyListeners();
     SharedPreferences.getInstance().then(
       (p) => p.setString(

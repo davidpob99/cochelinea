@@ -44,9 +44,7 @@ class SettingsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  t(
-                    'Unofficial app. It does not represent the Junta de Castilla y León, AUVASA, Burgos City Council or any other public entity.',
-                  ),
+                  t('Unofficial app. It does not represent any public entity.'),
                 ),
                 const SizedBox(height: 12),
                 Text(

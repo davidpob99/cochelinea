@@ -4,8 +4,10 @@ import 'package:cochelinea/favorites.dart';
 import 'package:cochelinea/favorites_screen.dart';
 import 'package:cochelinea/lines_screen.dart';
 import 'package:cochelinea/sources/source.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _Fake implements TransitSource {
   @override
@@ -137,6 +139,64 @@ void main() {
     await tester.pump();
     expect(find.text('Stop of A'), findsNothing);
     expect(find.text('Stop of B'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox()); // Stops its refresh timer.
+  });
+
+  test('reordering some favorite stops keeps the others in place and is saved', () async {
+    SharedPreferences.setMockInitialValues({});
+    final favorites = Favorites.instance.stops;
+    addTearDown(favorites.clear);
+    final [a1, b1, a2, a3] = [
+      for (final id in ['a:1', 'b:1', 'a:2', 'a:3']) FavoriteStop(id, id, null),
+    ];
+    favorites.addAll([a1, b1, a2, a3]);
+    Favorites.instance.reorder([a3, a1, a2]);
+    expect(favorites, [a3, b1, a1, a2]);
+    await pumpEventQueue();
+    final restored = Favorites();
+    await restored.load();
+    expect(restored.stops.map((s) => s.id), ['a:3', 'b:1', 'a:1', 'a:2']);
+  });
+
+  testWidgets('favorite stops are reordered by holding and dragging them', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    Sources.all = [_Fake('a')];
+    final favorites = Favorites.instance.stops;
+    addTearDown(favorites.clear);
+    favorites.addAll([
+      for (final n in ['1', '2', '3']) FavoriteStop('a:$n', 'Stop $n', null),
+    ]);
+    await tester.pumpWidget(const MaterialApp(home: FavoritesScreen()));
+    await tester.pump();
+
+    Future<void> drag(String from, String to, double extra) async {
+      final start = tester.getCenter(find.text(from)), end = tester.getCenter(find.text(to));
+      final gesture = await tester.startGesture(start);
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+      // In small steps, as a finger does.
+      for (var i = 1; i <= 10; i++) {
+        await gesture.moveTo(Offset.lerp(start, Offset(start.dx, end.dy + extra), i / 10)!);
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pump(const Duration(milliseconds: 500));
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    await drag('Stop 3', 'Stop 1', -20);
+    expect(favorites.map((s) => s.name), ['Stop 3', 'Stop 1', 'Stop 2']);
+    await drag('Stop 1', 'Stop 2', 40);
+    expect(favorites.map((s) => s.name), ['Stop 3', 'Stop 2', 'Stop 1']);
+
+    // The first one is open until another is tapped. Open cards have a divider.
+    expect(find.byType(Divider), findsOneWidget);
+    await tester.tap(find.text('Stop 2'));
+    await tester.pump();
+    await tester.tap(find.text('Stop 1'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(Divider), findsNWidgets(2));
     await tester.pumpWidget(const SizedBox()); // Stops its refresh timer.
   });
 

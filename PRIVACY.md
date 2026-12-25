@@ -1,6 +1,6 @@
 # Política de privacidad de Coche de Línea
 
-Última actualización: 24 de diciembre de 2026
+Última actualización: 25 de diciembre de 2026
 
 Coche de Línea es una app no oficial y de código abierto para consultar horarios y tiempos de paso del transporte metropolitano de Castilla y León y de los autobuses urbanos de Valladolid (AUVASA) y Burgos, y las bicis públicas de Valladolid (BIKI). Esta política explica qué datos usa la app y qué hace con ellos.
 
@@ -18,6 +18,7 @@ La app guarda solo en el almacenamiento local de tu dispositivo (o del navegador
 - Tus paradas y líneas favoritas.
 - Los sitios favoritos que guardes en «Cómo llegar», como casa o trabajo: su nombre y su posición.
 - El idioma elegido.
+- Si quieres ver los buses y las bicis en el mapa.
 - El nombre y el número de tu tarjeta de transporte, si decides añadirla, para mostrar su código QR.
 - Una copia del catálogo de líneas y paradas y de los horarios, para que la app cargue más rápido y pueda calcular rutas.
 

@@ -4,6 +4,7 @@ import 'dart:math' show Point;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'catalog.dart';
@@ -20,6 +21,7 @@ import 'stop_sheet.dart';
 import 'widgets.dart';
 
 const _minZoom = 13.0;
+const _busesKey = 'map_buses', _bikesKey = 'map_bikes';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
@@ -223,9 +225,26 @@ class _MapScreenState extends State<MapScreen> {
     });
   });
 
+  Future<void> _loadFilter() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _buses = prefs.getBool(_busesKey) ?? true;
+      _bikes = prefs.getBool(_bikesKey) ?? true;
+    });
+    await _draw();
+  }
+
+  /// Applies the new filter and remembers it for the next time.
+  void _filterChanged(String key, bool on) {
+    _draw();
+    SharedPreferences.getInstance().then((p) => p.setBool(key, on));
+  }
+
   @override
   void initState() {
     super.initState();
+    _loadFilter();
     _loadStyle();
     lang.addListener(_loadStyle);
     // Bikes change all the time; other tabs keep this screen alive but hidden.
@@ -323,11 +342,11 @@ class _MapScreenState extends State<MapScreen> {
                 hasBikes: _bikesInView,
                 onBuses: (on) {
                   setState(() => _buses = on);
-                  _draw();
+                  _filterChanged(_busesKey, on);
                 },
                 onBikes: (on) {
                   setState(() => _bikes = on);
-                  _draw();
+                  _filterChanged(_bikesKey, on);
                 },
               ),
             ),
