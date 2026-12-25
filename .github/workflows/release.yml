@@ -165,6 +165,6 @@ jobs:
           gh release create "${{ needs.version.outputs.tag }}" "cochelinea-${{ needs.version.outputs.name }}.ipa" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Coche de Línea ${{ needs.version.outputs.name }}" \
+            --title "${{ needs.version.outputs.tag }}" \
             --generate-notes \
             ${{ needs.version.outputs.prerelease == 'true' && '--prerelease' || '' }}
