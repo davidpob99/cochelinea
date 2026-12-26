@@ -142,6 +142,7 @@ class _MapScreenState extends State<MapScreen> {
             onStyleLoadedCallback: _onStyleLoaded,
             onCameraIdle: _onCameraIdle,
           ),
+        const Positioned.fill(child: MapModalBlocker()),
         Positioned(
           top: MediaQuery.paddingOf(context).top + 72,
           left: 0,
@@ -158,16 +159,20 @@ class _MapScreenState extends State<MapScreen> {
         Positioned(
           left: 12,
           top: MediaQuery.paddingOf(context).top + 12,
-          child: const Material(color: Colors.white, shape: CircleBorder(), elevation: 2, child: SettingsButton()),
+          child: const MapOverlay(
+            child: Material(color: Colors.white, shape: CircleBorder(), elevation: 2, child: SettingsButton()),
+          ),
         ),
         Positioned(
           right: 16,
           bottom: 120,
-          child: FloatingActionButton(
-            backgroundColor: Colors.white,
-            shape: const CircleBorder(),
-            onPressed: _locate,
-            child: const Icon(Icons.my_location, color: Colors.black87),
+          child: MapOverlay(
+            child: FloatingActionButton(
+              backgroundColor: Colors.white,
+              shape: const CircleBorder(),
+              onPressed: _locate,
+              child: const Icon(Icons.my_location, color: Colors.black87),
+            ),
           ),
         ),
       ],
@@ -175,14 +180,16 @@ class _MapScreenState extends State<MapScreen> {
   );
 
   Widget _pill(String text) => Center(
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 8)],
+    child: MapOverlay(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 8)],
+        ),
+        child: Text(text),
       ),
-      child: Text(text),
     ),
   );
 }

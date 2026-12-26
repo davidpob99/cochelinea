@@ -22,15 +22,15 @@
 </head>
 <body>
   <h1>Política de privacidad de Coche de Línea</h1>
-  <p class="updated">Última actualización: 24 de diciembre de 2026</p>
+  <p class="updated">Última actualización: 26 de diciembre de 2026</p>
 
   <p>Coche de Línea es una app no oficial y de código abierto para consultar horarios y tiempos de paso del transporte metropolitano de Castilla y León y de los autobuses urbanos de Valladolid (AUVASA) y Burgos. Esta política explica qué datos usa la app y qué hace con ellos.</p>
 
   <h2>Resumen</h2>
   <ul>
     <li>No hay cuentas de usuario ni registro.</li>
-    <li>El desarrollador no recoge, almacena ni comparte ningún dato personal.</li>
-    <li>No hay publicidad, analítica ni rastreadores.</li>
+    <li>No hay perfiles de usuario, y el desarrollador solo ve estadísticas agregadas de visitas a la web.</li>
+    <li>No hay publicidad ni rastreadores. La versión web cuenta las visitas sin cookies; las apps de Android e iOS no llevan analítica.</li>
     <li>Lo que guardas en la app se queda en tu dispositivo.</li>
   </ul>
 
@@ -41,6 +41,7 @@
     <li>El idioma elegido.</li>
     <li>El nombre y el número de tu tarjeta de transporte, si decides añadirla, para mostrar su código QR.</li>
     <li>Una copia del catálogo de líneas y paradas, para que la app cargue más rápido.</li>
+    <li>La última versión nueva de la que te ha avisado la app, para no repetir el aviso (solo en Android e iOS).</li>
   </ul>
   <p>Estos datos no salen de tu dispositivo. Se borran al desinstalar la app o al borrar los datos del navegador. Puedes eliminar la tarjeta en cualquier momento desde la propia app.</p>
 
@@ -56,11 +57,21 @@
     <li><strong>Ayuntamiento de Burgos (aytoburgos.es):</strong> tiempos de paso de los autobuses urbanos de Burgos. Se envía el número de la parada que consultas. En las apps de Android e iOS la conexión es directa; en la versión web pasa por Cloudflare.</li>
     <li><strong>Cloudflare (workers.dev):</strong> solo en la versión web, un servidor intermedio propio reenvía los datos en tiempo real de AUVASA y del Ayuntamiento de Burgos. Recibe el número de la parada de Burgos que consultas y lo reenvía al Ayuntamiento. No guarda registros ni transmite datos tuyos a ninguno de los dos.</li>
     <li><strong>GitHub (github.com, githubusercontent.com):</strong> aloja la versión web de la app y, en todas las versiones, las líneas, paradas, horarios y trazados de AUVASA y de los autobuses de Burgos. Al abrir una de esas líneas se descarga su trazado.</li>
+    <li><strong>API de GitHub (api.github.com):</strong> al abrir la app de iOS, o la de Android instalada con el archivo <code>.apk</code>, se consulta cuál es la última versión publicada para avisarte si hay una nueva.</li>
   </ul>
   <p>Como en cualquier conexión a internet, estos servicios reciben tu dirección IP y datos técnicos de la petición. La app no les envía ningún dato personal. Su tratamiento se rige por sus propias políticas de privacidad.</p>
 
+  <h2>Estadísticas de la versión web</h2>
+  <p>Solo si abres la app desde el navegador, se usa Cloudflare Web Analytics para saber cuánto se usa la web.</p>
+  <ul>
+    <li><strong>Qué se mide:</strong> visitas, página de procedencia, país, navegador, sistema operativo, tipo de dispositivo y tiempos de carga. El desarrollador solo ve los totales.</li>
+    <li><strong>Qué no se envía:</strong> tus favoritos, tu tarjeta de transporte ni tu ubicación.</li>
+    <li><strong>Cookies:</strong> no usa cookies ni guarda nada en tu dispositivo.</li>
+  </ul>
+  <p>Al conectarse, Cloudflare recibe tu dirección IP. Puedes impedirlo con un bloqueador de contenido; la app sigue funcionando igual. Más información en la <a href="https://www.cloudflare.com/privacypolicy/">política de privacidad de Cloudflare</a>.</p>
+
   <h2>Menores</h2>
-  <p>La app no está dirigida específicamente a menores y no recoge datos de ningún usuario.</p>
+  <p>La app no está dirigida específicamente a menores.</p>
 
   <h2>Cambios</h2>
   <p>Si esta política cambia, la nueva versión se publicará en este mismo documento con la fecha actualizada.</p>

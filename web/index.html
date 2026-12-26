@@ -41,6 +41,9 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
+  <!-- Keeps the map's own buttons (compass, location) under the app's sheets and bars. -->
+  <style>.maplibregl-map { isolation: isolate; }</style>
+
   <title>Coche de Línea</title>
   <link rel="manifest" href="manifest.json">
 </head>
@@ -54,5 +57,6 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="flutter_bootstrap.js" async></script>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "90288582f7ad45659e4d0ba78458f3c1"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
