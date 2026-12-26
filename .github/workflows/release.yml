@@ -102,7 +102,7 @@ jobs:
           path: cochelinea-${{ needs.version.outputs.name }}.ipa
 
   android:
-    needs: [version, test]
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -134,12 +134,6 @@ jobs:
           keyAlias=$KEY_ALIAS
           keyPassword=$KEY_PASSWORD
           EOF
-      - run: flutter build apk --release
-      - run: mv build/app/outputs/flutter-apk/app-release.apk "cochelinea-${{ needs.version.outputs.name }}.apk"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: apk
-          path: cochelinea-${{ needs.version.outputs.name }}.apk
       - run: flutter build appbundle --release
       - name: Refuse debug-signed bundle
         run: |
@@ -170,6 +164,7 @@ jobs:
           # Google requires it for some uploads and rejects it for the rest.
           changesNotSentForReview: ${{ vars.PLAY_MANUAL_REVIEW == 'true' }}
 
+  # The APK is not attached here: it is uploaded by hand, signed with Google Play's key.
   release:
     needs: [version, web, ios, android]
     runs-on: ubuntu-latest
@@ -179,15 +174,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: ipa
-      - uses: actions/download-artifact@v4
-        with:
-          name: apk
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${{ needs.version.outputs.tag }}" \
             "cochelinea-${{ needs.version.outputs.name }}.ipa" \
-            "cochelinea-${{ needs.version.outputs.name }}.apk" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "${{ needs.version.outputs.tag }}" \
