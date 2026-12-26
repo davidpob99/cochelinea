@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -261,6 +262,36 @@ class LinkTile extends StatelessWidget {
     trailing: const Icon(Icons.open_in_new, size: 18),
     onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
   );
+}
+
+/// On web the map is an HTML element that gets the browser's events even under
+/// Flutter content. An invisible element between both keeps them from it.
+Widget _eventBlocker() => HtmlElementView.fromTagName(tagName: 'div', isVisible: false);
+
+/// Wraps a control drawn over a map, so that its taps and scrolls don't reach the map.
+class MapOverlay extends StatelessWidget {
+  final Widget child;
+  const MapOverlay({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => kIsWeb
+      ? Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned.fill(child: _eventBlocker()),
+            child,
+          ],
+        )
+      : child;
+}
+
+/// Goes right above a map and covers it while a sheet, dialog or menu is open.
+class MapModalBlocker extends StatelessWidget {
+  const MapModalBlocker({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      kIsWeb && ModalRoute.isCurrentOf(context) == false ? _eventBlocker() : const SizedBox.shrink();
 }
 
 class SettingsButton extends StatelessWidget {
