@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import 'data_sources_screen.dart';
 import 'i18n.dart';
 import 'widgets.dart';
 
 const _repo = 'https://github.com/davidpob99/cochelinea';
-const _source = 'https://www.buscyl.es/';
 const _privacy = 'https://cochedelinea.es/privacy.html';
 
 class SettingsScreen extends StatelessWidget {
@@ -21,10 +20,10 @@ class SettingsScreen extends StatelessWidget {
     ),
     body: ValueListenableBuilder(
       valueListenable: lang,
-      builder: (_, code, _) => ListView(
+      builder: (context, code, _) => ListView(
         children: [
           SectionHeader(t('Language')),
-          Container(
+          Material(
             color: Colors.white,
             child: RadioGroup<String>(
               groupValue: code,
@@ -46,7 +45,7 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 Text(
                   t(
-                    'Unofficial app. It does not represent the Junta de Castilla y León or any other government entity. Data source: Buscyl, the official website of the Junta de Castilla y León (www.buscyl.es).',
+                    'Unofficial app. It does not represent the Junta de Castilla y León, AUVASA or any other public entity.',
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -57,27 +56,25 @@ class SettingsScreen extends StatelessWidget {
               ],
             ),
           ),
-          Container(
+          Material(
             color: Colors.white,
             child: Column(
               children: [
-                _link(Icons.account_balance_outlined, t('Official data source: Buscyl'), _source),
-                _link(Icons.code, t('Source code'), _repo),
-                _link(Icons.bug_report_outlined, t('Report a problem'), '$_repo/issues'),
-                _link(Icons.privacy_tip_outlined, t('Privacy policy'), _privacy),
-                _link(Icons.gavel, t('License: GPL-3.0'), '$_repo/blob/HEAD/LICENSE'),
+                ListTile(
+                  leading: const Icon(Icons.storage_outlined),
+                  title: Text(t('Data sources')),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DataSourcesScreen())),
+                ),
+                LinkTile(Icons.code, t('Source code'), _repo),
+                LinkTile(Icons.bug_report_outlined, t('Report a problem'), '$_repo/issues'),
+                LinkTile(Icons.privacy_tip_outlined, t('Privacy policy'), _privacy),
+                LinkTile(Icons.gavel, t('License: GPL-3.0'), '$_repo/blob/HEAD/LICENSE'),
               ],
             ),
           ),
         ],
       ),
     ),
-  );
-
-  Widget _link(IconData icon, String label, String url) => ListTile(
-    leading: Icon(icon),
-    title: Text(label),
-    trailing: const Icon(Icons.open_in_new, size: 18),
-    onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
   );
 }

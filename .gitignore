@@ -49,3 +49,15 @@ app.*.map.json
 
 /docs/
 /store/
+
+# Cloudflare Worker
+/worker/.wrangler/
+/worker/node_modules/
+/worker/.dev.vars*
+
+# Output of tool/build_gtfs.dart
+/web/gtfs/
+/out/
+
+# Local secrets
+.env*

@@ -1,4 +1,5 @@
 import 'package:cochelinea/api.dart';
+import 'package:cochelinea/sources/buscyl_source.dart';
 import 'package:cochelinea/update_check.dart';
 import 'package:cochelinea/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,7 +32,7 @@ void main() {
   });
 
   test('trips are sorted by departure and may lack an arrival', () {
-    final trips = Trip.parse([
+    final trips = parseTrips([
       {'iIdExpedicion': 'b', 'dtHora': '2027-01-11T15:00:00Z', 'dtHoraLlegada': null},
       {'iIdExpedicion': 'a', 'dtHora': '2027-01-11T07:25:00Z', 'dtHoraLlegada': '2027-01-11T08:20:00Z'},
     ]);

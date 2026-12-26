@@ -1,20 +1,22 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'favorites.dart';
 import 'i18n.dart';
 import 'settings_screen.dart';
+import 'sources/source.dart';
 
 const accent = Color(0xFF4B0D1A); // CyL maroon
 const bg = Color(0xFFF2F3F7);
 
 class LineBadge extends StatelessWidget {
   final String code;
-  final Color color;
+  final Color color, textColor;
   final double size;
-  const LineBadge(this.code, this.color, {super.key, this.size = 44});
+  const LineBadge(this.code, this.color, {super.key, this.textColor = Colors.white, this.size = 44});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -27,7 +29,7 @@ class LineBadge extends StatelessWidget {
       child: FittedBox(
         child: Text(
           code,
-          style: TextStyle(color: Colors.white, fontSize: size * 0.36),
+          style: TextStyle(color: textColor, fontSize: size * 0.36),
         ),
       ),
     ),
@@ -173,6 +175,92 @@ class SuspendedLabel extends StatelessWidget {
       const SizedBox(width: 8),
       Text(t('Service suspended'), style: const TextStyle(color: Colors.black54)),
     ],
+  );
+}
+
+Color _onColor(Color c) => ThemeData.estimateBrightnessForColor(c) == Brightness.dark ? Colors.white : Colors.black87;
+
+/// Stop code and a label with its source, in the source's color.
+class StopSubtitle extends StatelessWidget {
+  final String id;
+  final String? code;
+  const StopSubtitle(this.id, this.code, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final source = Sources.of(id);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Wrap(
+        spacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (code != null) Text('${t('Stop')} $code'),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(color: source.color, borderRadius: BorderRadius.circular(10)),
+            child: Text(
+              source.name,
+              style: TextStyle(color: _onColor(source.color), fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The sources that own [ids], in the app's order.
+List<TransitSource> sourcesOf(Iterable<String> ids) {
+  final found = {for (final id in ids) Sources.of(id)};
+  return [...Sources.transit.where(found.contains)];
+}
+
+/// "All" plus one chip per source; hidden when there is nothing to choose.
+class SourceFilter extends StatelessWidget {
+  final List<TransitSource> sources;
+  final TransitSource? selected;
+  final ValueChanged<TransitSource?> onSelect;
+  const SourceFilter(this.sources, this.selected, this.onSelect, {super.key});
+
+  @override
+  Widget build(BuildContext context) => sources.length < 2
+      ? const SizedBox()
+      : Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [_chip(null, t('All'), Colors.black87), for (final s in sources) _chip(s, s.name, s.color)],
+          ),
+        );
+
+  Widget _chip(TransitSource? source, String label, Color color) {
+    final on = source == selected;
+    return ChoiceChip(
+      label: Text(label, style: TextStyle(color: on ? _onColor(color) : Colors.black87)),
+      selected: on,
+      showCheckmark: false,
+      backgroundColor: Colors.white,
+      selectedColor: color,
+      side: BorderSide(color: color, width: 1.5),
+      onSelected: (_) => onSelect(source),
+    );
+  }
+}
+
+/// Row that opens a web page.
+class LinkTile extends StatelessWidget {
+  final IconData icon;
+  final String label, url;
+  const LinkTile(this.icon, this.label, this.url, {super.key});
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: Icon(icon),
+    title: Text(label),
+    trailing: const Icon(Icons.open_in_new, size: 18),
+    onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
   );
 }
 

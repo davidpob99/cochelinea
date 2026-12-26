@@ -7,6 +7,7 @@ import 'i18n.dart';
 import 'departures.dart';
 import 'favorites.dart';
 import 'line_screen.dart';
+import 'sources/source.dart';
 import 'stop_sheet.dart';
 import 'widgets.dart';
 
@@ -20,6 +21,7 @@ class FavoritesScreen extends StatefulWidget {
 class _FavoritesScreenState extends State<FavoritesScreen> {
   final _expanded = <String>{};
   int _refresh = 0;
+  TransitSource? _source; // null = all
   String _query = '';
   Timer? _searchDebounce;
   Future<(List<Stop>, List<Line>)>? _results;
@@ -43,6 +45,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     _timer = Timer.periodic(const Duration(seconds: 30), (_) => _reload());
   }
 
+  void _selectSource(TransitSource? s) => setState(() => _source = s);
+
+  /// Sources of the listed items, and the chosen one if it is still among them.
+  (List<TransitSource>, TransitSource?) _sourcesIn(Iterable<String> ids) {
+    final sources = sourcesOf(ids);
+    return (sources, sources.contains(_source) ? _source : null);
+  }
+
   void _reload() => setState(() {
     _refresh++;
     _data.clear();
@@ -63,7 +73,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     body: ListenableBuilder(
       listenable: Favorites.instance,
       builder: (context, _) {
-        final stops = Favorites.instance.stops;
+        final all = Favorites.instance.stops;
+        final (sources, source) = _sourcesIn(all.map((s) => s.id));
+        final stops = [
+          for (final s in all)
+            if (source == null || Sources.of(s.id) == source) s,
+        ];
         return ListView(
           padding: const EdgeInsets.only(bottom: 120),
           children: [
@@ -83,6 +98,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             if (_results != null)
               ..._searchResults()
             else ...[
+              SourceFilter(sources, source, _selectSource),
               SectionHeader(t('My favorites')),
               if (stops.isEmpty)
                 Padding(
@@ -90,41 +106,44 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   child: Text(t('Tap the star on a stop to add it here.'), textAlign: TextAlign.center),
                 ),
               for (final (i, s) in stops.indexed)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  color: Colors.white,
-                  child: Column(
-                    children: [
-                      ListTile(
-                        contentPadding: const EdgeInsets.fromLTRB(20, 8, 4, 8),
-                        title: Text(s.label, style: const TextStyle(fontSize: 20)),
-                        onTap: () => setState(() {
-                          if (!_expanded.remove(s.id)) _expanded.add(s.id);
-                        }),
-                        trailing: MoreButton([
-                          (
-                            label: t('Remove'),
-                            destructive: true,
-                            onTap: () => Favorites.instance.toggle(s.id, s.name, s.code),
-                          ),
-                        ]),
-                      ),
-                      if (_expanded.contains(s.id) || (i == 0 && _expanded.isEmpty)) ...[
-                        const Divider(indent: 20, endIndent: 20, height: 1),
-                        FutureBuilder(
-                          key: ValueKey('${s.id}-$_refresh'),
-                          future: _data.putIfAbsent(s.id, () => loadStop(s.id)),
-                          builder: (_, snap) => snap.hasData
-                              ? DepartureList(snap.data!.$1, snap.data!.$2)
-                              : Padding(
-                                  padding: const EdgeInsets.all(20),
-                                  child: snap.hasError
-                                      ? Text(t('Could not load departures'))
-                                      : const CircularProgressIndicator(),
-                                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Material(
+                    color: Colors.white,
+                    child: Column(
+                      children: [
+                        ListTile(
+                          contentPadding: const EdgeInsets.fromLTRB(20, 8, 4, 8),
+                          title: Text(s.name, style: const TextStyle(fontSize: 20)),
+                          subtitle: StopSubtitle(s.id, s.code),
+                          onTap: () => setState(() {
+                            if (!_expanded.remove(s.id)) _expanded.add(s.id);
+                          }),
+                          trailing: MoreButton([
+                            (
+                              label: t('Remove'),
+                              destructive: true,
+                              onTap: () => Favorites.instance.toggle(s.id, s.name, s.code),
+                            ),
+                          ]),
                         ),
+                        if (_expanded.contains(s.id) || (i == 0 && _expanded.isEmpty)) ...[
+                          const Divider(indent: 20, endIndent: 20, height: 1),
+                          FutureBuilder(
+                            key: ValueKey('${s.id}-$_refresh'),
+                            future: _data.putIfAbsent(s.id, () => loadStop(s.id)),
+                            builder: (_, snap) => snap.hasData
+                                ? DepartureList(snap.data!.$1, snap.data!.$2)
+                                : Padding(
+                                    padding: const EdgeInsets.all(20),
+                                    child: snap.hasError
+                                        ? Text(t('Could not load departures'))
+                                        : const CircularProgressIndicator(),
+                                  ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
             ],
@@ -144,7 +163,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             child: Center(child: snap.hasError ? Text(t('Could not load stop')) : const CircularProgressIndicator()),
           );
         }
-        final (stops, lines) = snap.data!;
+        final (allStops, allLines) = snap.data!;
+        final (sources, source) = _sourcesIn([...allStops.map((s) => s.id), ...allLines.map((l) => l.id)]);
+        bool shown(String id) => source == null || Sources.of(id) == source;
+        final stops = allStops.where((s) => shown(s.id)).toList(), lines = allLines.where((l) => shown(l.id)).toList();
         if (stops.isEmpty && lines.isEmpty) {
           return Padding(
             padding: const EdgeInsets.all(24),
@@ -154,12 +176,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            SourceFilter(sources, source, _selectSource),
             if (lines.isNotEmpty) SectionHeader(t('Lines')),
             for (final l in lines.take(10))
               Material(
                 color: Colors.white,
                 child: ListTile(
-                  leading: LineBadge(l.code, l.color),
+                  leading: LineBadge(l.code, l.color, textColor: l.textColor),
                   title: Text(l.name),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LineScreen(l))),
                 ),
@@ -169,9 +192,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               Material(
                 color: Colors.white,
                 child: ListTile(
-                  leading: const Icon(Icons.signpost_outlined, color: accent),
+                  leading: Icon(Icons.signpost_outlined, color: Sources.of(s.id).color),
                   title: Text(s.name),
-                  subtitle: s.code == null ? null : Text('${t('Stop')} ${s.code}'),
+                  subtitle: StopSubtitle(s.id, s.code),
                   trailing: FavoriteStar(s.id, s.name, s.code),
                   onTap: () => showStopSheet(context, s),
                 ),

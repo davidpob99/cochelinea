@@ -48,6 +48,7 @@ const _es = {
   'Scheduled': 'Horario programado',
   'Timetable': 'Horarios',
   'No service on this day': 'No hay servicio este día',
+  'Timetable not published yet': 'Horario aún no publicado',
   'Could not load timetable': 'No se pudieron cargar los horarios',
   'To': 'Dirección',
   'Tap the star on a stop to add it here.': 'Pulsa la estrella de una parada para añadirla aquí.',
@@ -57,6 +58,7 @@ const _es = {
   'Stop': 'Parada',
   'Could not load lines': 'No se pudieron cargar las líneas',
   'Search line': 'Busca una línea',
+  'All': 'Todas',
   'All operators': 'Todos los operadores',
   'My favorite lines': 'Mis líneas favoritas',
   'Tap the star on a line to add it here.': 'Pulsa la estrella de una línea para añadirla aquí.',
@@ -68,9 +70,18 @@ const _es = {
   'Real time': 'Tiempo real',
   'Search line or stop': 'Busca una línea o parada',
   'No results.': 'Sin resultados.',
-  'Unofficial app. It does not represent the Junta de Castilla y León or any other government entity. Data source: Buscyl, the official website of the Junta de Castilla y León (www.buscyl.es).':
-      'App no oficial. No representa a la Junta de Castilla y León ni a ninguna otra entidad gubernamental. Fuente de los datos: Buscyl, web oficial de la Junta de Castilla y León (www.buscyl.es).',
-  'Official data source: Buscyl': 'Fuente oficial de los datos: Buscyl',
+  'Unofficial app. It does not represent the Junta de Castilla y León, AUVASA or any other public entity.':
+      'App no oficial. No representa a la Junta de Castilla y León, a AUVASA ni a ninguna otra entidad pública.',
+  'Data sources': 'Orígenes de los datos',
+  'Metropolitan and regional buses: lines, stops, timetables and live times. Official website of the Junta de Castilla y León.':
+      'Autobuses metropolitanos y regionales: líneas, paradas, horarios y tiempo real. Web oficial de la Junta de Castilla y León.',
+  'City buses of Valladolid: lines, stops, timetables, live times and alerts. Source: AUVASA. Data adapted for this app.':
+      'Autobuses urbanos de Valladolid: líneas, paradas, horarios, tiempo real y avisos. Fuente: AUVASA. Datos adaptados para esta app.',
+  'Official website': 'Web oficial',
+  'Open data': 'Datos abiertos',
+  'License: CC BY 3.0 ES': 'Licencia: CC BY 3.0 ES',
+  'Map by OpenFreeMap, with data © OpenStreetMap contributors.':
+      'Mapa de OpenFreeMap, con datos © colaboradores de OpenStreetMap.',
   'This QR does not replace the official app.': 'Este QR no sustituye a la app oficial.',
   'Source code': 'Código fuente',
   'Report a problem': 'Informar de un problema',

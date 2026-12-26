@@ -23,7 +23,7 @@ void showStopSheet(BuildContext context, Stop stop) {
         children: [
           ListTile(
             title: Text(stop.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-            subtitle: stop.code == null ? null : Text('${t('Stop')} ${stop.code}'),
+            subtitle: StopSubtitle(stop.id, stop.code),
             trailing: FavoriteStar(stop.id, stop.name, stop.code),
           ),
           FutureBuilder(
@@ -50,7 +50,7 @@ void showStopSheet(BuildContext context, Stop stop) {
                         for (final l in lines.values)
                           GestureDetector(
                             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LineScreen(l))),
-                            child: LineBadge(l.code, l.color, size: 40),
+                            child: LineBadge(l.code, l.color, textColor: l.textColor, size: 40),
                           ),
                       ],
                     ),

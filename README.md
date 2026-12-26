@@ -12,7 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-GPL--3.0-blue?style=for-the-badge" alt="Licencia GPL-3.0"></a>
 </p>
 
-App no oficial para consultar el transporte metropolitano de Castilla y León: mapa de paradas, próximas salidas en tiempo real u horario programado, líneas, favoritos, afectaciones del servicio y el código QR de tu tarjeta de transporte.
+App no oficial para consultar el transporte metropolitano de Castilla y León y los autobuses urbanos de Valladolid (AUVASA): mapa de paradas, próximas salidas en tiempo real u horario programado, líneas, favoritos, afectaciones del servicio y el código QR de tu tarjeta de transporte.
 
 Disponible para Android, iOS y web. En español e inglés.
 
@@ -22,7 +22,7 @@ Disponible para Android, iOS y web. En español e inglés.
 - **Tiempo real:** búsqueda de líneas y paradas, y próximas salidas de tus paradas favoritas. Si no hay estimaciones en tiempo real, se muestra el horario programado.
 - **Líneas:** búsqueda y filtro por provincia y operador, con el recorrido, las paradas y el trazado de cada línea.
 - **Tarjeta:** muestra el número de tu tarjeta de transporte como código QR.
-- **Alertas:** líneas con el servicio suspendido.
+- **Alertas:** líneas con el servicio suspendido, y desvíos y paradas suprimidas de AUVASA.
 
 ## Instalación
 
@@ -90,12 +90,30 @@ flutter test
 
 ### Estructura
 
+- `lib/api.dart`: lo que usan las pantallas. Une los datos de todas las fuentes.
+- `lib/models.dart`: modelos (líneas, paradas, salidas, avisos…).
+- `lib/sources/`: fuentes de datos. `source.dart` define las interfaces y la lista de fuentes; `buscyl_source.dart` es Buscyl, y `gtfs_*.dart` sirve para cualquier operador con GTFS, como AUVASA.
 - `lib/buscyl.dart`: cliente HTTP de la API de Buscyl.
-- `lib/catalog.dart`: catálogo de operadores, líneas, trayectos y paradas, guardado en local y actualizado cuando cambia su versión.
-- `lib/api.dart`: modelos y consultas (salidas en tiempo real y horario programado).
+- `lib/catalog.dart`: catálogo de operadores, líneas, trayectos y paradas de cada fuente, guardado en local y actualizado cuando cambia su versión.
 - `lib/*_screen.dart`: pantallas de la app.
 - `lib/i18n.dart`: traducciones (el texto en inglés es la clave).
 - `lib/store/`: almacenamiento del catálogo en móvil y web.
+- `tool/build_gtfs.dart`: convierte un GTFS en los archivos que descarga la app.
+- `worker/`: proxy de Cloudflare para el tiempo real de AUVASA en la web.
+
+### Datos de AUVASA
+
+- **Líneas, paradas y horarios:** el workflow `.github/workflows/gtfs.yml` convierte cada día el GTFS oficial y lo publica en la rama `data`. Solo se programa desde la rama por defecto del repositorio.
+- **Tiempo real y avisos:** Android e iOS leen directamente el GTFS-RT de AUVASA. La web usa el proxy, porque AUVASA no ofrece HTTPS ni CORS. Para desplegarlo: `cd worker && npx wrangler deploy`.
+
+Para añadir otro operador con GTFS, define su `GtfsFeed`, inclúyelo en `Sources.all` y añade su conversión al workflow. Un servicio sin líneas ni horarios, como las bicis, implementa `DataSource`.
+
+Para probar con datos locales:
+
+```sh
+dart run tool/build_gtfs.dart http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile web/gtfs/auvasa auvasa 47
+flutter run -d web-server --web-port 5050 --dart-define=GTFS_BASE=http://localhost:5050/gtfs
+```
 
 ## Problemas y sugerencias
 
@@ -108,6 +126,7 @@ La app no tiene cuentas, publicidad ni cookies de seguimiento. La versión web c
 ## Agradecimientos
 
 - **Datos de transporte:** líneas, paradas, horarios y tiempos de paso proceden de los servicios públicos de la [Junta de Castilla y León](https://www.jcyl.es) (Buscyl).
+- **Autobuses urbanos de Valladolid:** Fuente: [AUVASA](https://www.auvasa.es/empresa/datos-abiertos/). Datos adaptados, con licencia [CC BY 3.0 ES](https://creativecommons.org/licenses/by/3.0/es/).
 - **Mapa:** estilo y teselas de [OpenFreeMap](https://openfreemap.org), con datos © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright).
 - **Diseño:** la interfaz está inspirada en la app de TMB (Transports Metropolitans de Barcelona).
 

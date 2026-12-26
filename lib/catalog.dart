@@ -2,17 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import 'buscyl.dart';
 import 'store/store.dart';
-
-const _versionKeys = [
-  'iNumeroVersionLinea',
-  'iNumeroVersionTrayecto',
-  'iNumeroVersionVialesTrayecto',
-  'iNumeroVersionParada',
-  'iNumeroVersionParadaTrayecto',
-];
-const _format = 1;
 
 String fold(String s) {
   const from = 'áàäâéèëêíìïîóòöôúùüûñç';
@@ -25,10 +15,7 @@ String fold(String s) {
   return out.toString();
 }
 
-String? _str(dynamic v) => v is String && v.trim().isNotEmpty ? v.trim() : null;
-
-/// Buscyl's catalog (operators, lines, routes, stops), cached locally and refreshed
-/// when topology/version/ changes. Records keep the same keys the old REST API used.
+/// Index of a source's operators, lines, routes and stops.
 class Catalog {
   final List<Map> operators, lines, stops;
   final Map<String, Map> lineById = {}, routeById = {}, stopById = {};
@@ -37,7 +24,7 @@ class Catalog {
   final Map<String, Set<String>> routesByStop = {}, linesByStop = {}, provincesByLine = {};
   final Map<String, String> foldedName = {};
 
-  Catalog._(Map data)
+  Catalog(Map data)
     : operators = (data['operators'] as List).cast(),
       lines = (data['lines'] as List).cast(),
       stops = (data['stops'] as List).cast() {
@@ -59,9 +46,11 @@ class Catalog {
         return (a['public_id'] ?? '').compareTo(b['public_id'] ?? '');
       });
     }
-    (data['route_stops'] as Map).forEach((routeId, ids) {
-      final stopIds = (ids as List).cast<String>();
-      stopsByRoute[routeId] = stopIds;
+    (data['route_stops'] as Map).forEach((routeId, ids) => stopsByRoute[routeId] = (ids as List).cast());
+    // Stops only some trips serve: not in the route's list, but the route calls there.
+    final variants = (data['variant_stops'] as Map?) ?? const {};
+    stopsByRoute.forEach((routeId, main) {
+      final stopIds = [...main, ...?(variants[routeId] as List?)?.cast<String>()];
       final lineId = routeById[routeId]?['line_id'];
       for (final sid in stopIds) {
         routesByStop.putIfAbsent(sid, () => {}).add(routeId);
@@ -71,109 +60,6 @@ class Catalog {
         if (province != null) provincesByLine.putIfAbsent(lineId, () => {}).add(province);
       }
     });
-  }
-
-  static Future<Catalog>? _loading;
-
-  /// True while the first download is running (no copy on disk yet).
-  static final downloading = ValueNotifier(false);
-
-  static Future<Catalog> load() => _loading ??= _start().catchError((Object e) {
-    _loading = null;
-    downloading.value = false;
-    throw e;
-  });
-
-  static Future<Catalog> _start() async {
-    final cached = await readCatalog();
-    downloading.value = cached == null;
-    // compute runs in an isolate on mobile and inline on web.
-    final (catalog, fresh) = await compute(_loadIn, cached);
-    if (fresh != null) await writeCatalog(fresh);
-    downloading.value = false;
-    return catalog;
-  }
-
-  /// Returns the catalog and, when it was downloaded again, its JSON to store.
-  static Future<(Catalog, String?)> _loadIn(String? cachedRaw) async {
-    Map? cached;
-    try {
-      cached = cachedRaw == null ? null : jsonDecode(cachedRaw);
-      if (cached?['format'] != _format) cached = null;
-    } catch (_) {}
-
-    String version;
-    try {
-      final v = await Buscyl.version();
-      version = jsonEncode([for (final k in _versionKeys) v[k]]);
-    } catch (_) {
-      if (cached != null) return (Catalog._(cached), null);
-      rethrow;
-    }
-    if (cached != null && cached['version'] == version) return (Catalog._(cached), null);
-
-    try {
-      final data = await _download();
-      data['version'] = version;
-      data['format'] = _format;
-      return (Catalog._(data), jsonEncode(data));
-    } catch (_) {
-      if (cached != null) return (Catalog._(cached), null);
-      rethrow;
-    }
-  }
-
-  static Future<Map<String, dynamic>> _download() async {
-    final r = await (Buscyl.operators(), Buscyl.lines(), Buscyl.routes(), Buscyl.stops(), Buscyl.routeStops()).wait;
-    final seqs = <String, List<(int, String)>>{};
-    for (final rs in r.$5) {
-      seqs.putIfAbsent(rs['iIdTrayecto'], () => []).add(((rs['iOrdenEnTrayecto'] as num).toInt(), rs['iIdParada']));
-    }
-    return {
-      'operators': [
-        for (final o in r.$1)
-          {'id': (o['iIdOperator'] as String).trim(), 'name': _str(o['sName']), 'company': _str(o['sOperator'])},
-      ],
-      'lines': [
-        for (final l in r.$2)
-          {
-            'id': l['iIdLinea'],
-            'code': l['sCodigoPublico'],
-            'name': l['sDenominacion'],
-            'color': l['iColor'] == null
-                ? null
-                : ((l['iColor'] as int) & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase(),
-            'operator_id': _str(l['iIdFlota']),
-            'type': l['sLineType'],
-          },
-      ],
-      'routes': [
-        for (final t in r.$3)
-          {
-            'id': t['iIdLineaTrayecto'],
-            'line_id': t['iIdLinea'],
-            'public_id': t['sIdPublico'],
-            'name': (t['sDenominacion'] ?? '').trim(),
-            'headsign': t['sTextoPI'],
-            'is_main': t['bPrincipal'] == true,
-          },
-      ],
-      'stops': [
-        for (final s in r.$4)
-          if (s['dLat'] != null && s['dLong'] != null)
-            {
-              'id': s['iIdParada'],
-              'code': s['sIdParada'],
-              'name': s['sDenominacion'],
-              'lat': s['dLat'],
-              'lon': s['dLong'],
-              'province_id': s['iIdProvince'],
-            },
-      ],
-      'route_stops': {
-        for (final e in seqs.entries) e.key: [for (final p in e.value..sort((a, b) => a.$1 - b.$1)) p.$2],
-      },
-    };
   }
 
   // --- Queries -------------------------------------------------------------
@@ -187,7 +73,7 @@ class Catalog {
             (byStop == null || byStop.contains(l['id'])) &&
             (provinceId == null || (provincesByLine[l['id']]?.contains(provinceId) ?? false)))
           l,
-    ]..sort((a, b) => (a['code'] ?? '').compareTo(b['code'] ?? ''));
+    ];
   }
 
   List<Map> searchStops(String q, int limit) {
@@ -202,4 +88,81 @@ class Catalog {
     for (final s in stops)
       if (s['lat'] >= minLat && s['lat'] <= maxLat && s['lon'] >= minLon && s['lon'] <= maxLon) s,
   ].take(limit).toList();
+}
+
+typedef _Job<T> = ({
+  String? cached,
+  int format,
+  Future<String> Function() version,
+  Future<Map<String, dynamic>> Function() download,
+  T Function(Map) parse,
+});
+
+/// A source's catalog, stored locally and downloaded again when its version changes.
+class CatalogCache<T extends Catalog> {
+  /// File name in the local store.
+  final String name;
+  final int format;
+
+  /// These run in an isolate: they can only capture what can be sent to it. If the data
+  /// carries its own version, that one is stored.
+  final Future<String> Function() version;
+  final Future<Map<String, dynamic>> Function() download;
+  final T Function(Map) parse;
+
+  CatalogCache(this.name, {required this.format, required this.version, required this.download, required this.parse});
+
+  /// True while any first download is running (no copy on disk yet).
+  static final downloading = ValueNotifier(false);
+  static final _firstDownloads = <String>{};
+
+  void _setDownloading(bool on) {
+    on ? _firstDownloads.add(name) : _firstDownloads.remove(name);
+    downloading.value = _firstDownloads.isNotEmpty;
+  }
+
+  Future<T>? _loading;
+
+  Future<T> load() => _loading ??= _start().catchError((Object e) {
+    _loading = null;
+    _setDownloading(false);
+    throw e;
+  });
+
+  Future<T> _start() async {
+    final cached = await readCache(name);
+    _setDownloading(cached == null);
+    // compute runs in an isolate on mobile and inline on web.
+    final (catalog, fresh) = await compute(_loadIn<T>, (
+      cached: cached,
+      format: format,
+      version: version,
+      download: download,
+      parse: parse,
+    ));
+    if (fresh != null) await writeCache(name, fresh);
+    _setDownloading(false);
+    return catalog;
+  }
+
+  /// Returns the catalog and, when it was downloaded again, its JSON to store.
+  static Future<(T, String?)> _loadIn<T extends Catalog>(_Job<T> job) async {
+    Map? cached;
+    try {
+      cached = job.cached == null ? null : jsonDecode(job.cached!);
+      if (cached?['format'] != job.format) cached = null;
+    } catch (_) {}
+
+    try {
+      final version = await job.version();
+      if (cached != null && cached['version'] == version) return (job.parse(cached), null);
+      final data = await job.download();
+      data['version'] ??= version;
+      data['format'] = job.format;
+      return (job.parse(data), jsonEncode(data));
+    } catch (_) {
+      if (cached != null) return (job.parse(cached), null);
+      rethrow;
+    }
+  }
 }
