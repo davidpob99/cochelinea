@@ -119,7 +119,10 @@ const _es = {
   'Point on the map': 'Punto del mapa',
   'Choose on the map': 'Elegir en el mapa',
   'Use this point': 'Usar este punto',
-  'Search stop': 'Busca una parada',
+  'Search address': 'Busca una dirección',
+  'Could not load addresses': 'No se pudieron cargar las direcciones',
+  'Could not find where it is. Choose it on the map.':
+      'No se ha podido situar. Elígelo en el mapa.',
   'Looking for routes…': 'Buscando rutas…',
   'Routes': 'Rutas',
   'Direct': 'Directo',
@@ -147,6 +150,8 @@ const _es = {
       'Tu ubicación no está disponible. Elige otro lugar.',
   'Scheduled times, without delays. Walks and bike rides are estimated in a straight line.': 'Horario programado, sin contar retrasos. Los tramos a pie y en bici son una estimación en línea recta.',
   'Open data': 'Datos abiertos',
+  'Search for addresses in Directions: CartoCiudad CC-BY 4.0 scne.es (Instituto Geográfico Nacional).':
+      'Búsqueda de direcciones en «Cómo llegar»: CartoCiudad CC-BY 4.0 scne.es (Instituto Geográfico Nacional).',
   'Map by OpenFreeMap, with data © OpenStreetMap contributors.':
       'Mapa de OpenFreeMap, con datos © colaboradores de OpenStreetMap.',
   'This QR does not replace the official app.':

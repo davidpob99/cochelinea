@@ -7,8 +7,8 @@ import '../api.dart';
 import '../i18n.dart';
 import '../location.dart';
 import '../map_style.dart';
-import '../sources/source.dart';
 import '../widgets.dart';
+import 'addresses.dart';
 import 'planner.dart';
 import 'saved_places.dart';
 
@@ -24,7 +24,7 @@ class PlannerPlace {
   static PlannerPlace get here => PlannerPlace(t('My location'), null);
 }
 
-/// Chooses a saved place, a stop by name, the user's location or a point on the map.
+/// Chooses a saved place, an address, the user's location or a point on the map.
 class PlacePicker extends StatefulWidget {
   final String title;
 
@@ -38,16 +38,42 @@ class PlacePicker extends StatefulWidget {
 
 class _PlacePickerState extends State<PlacePicker> {
   Timer? _debounce;
-  Future<List<Place>>? _results;
+  Future<List<Address>>? _results;
+
+  /// The chosen address while its place is asked for.
+  Address? _locating;
 
   void _search(String text) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 300), () {
+    _locating = null;
+    _debounce = Timer(const Duration(milliseconds: 500), () {
       final q = text.trim();
       setState(() {
-        _results = q.length < 2 ? null : Api.searchPlaces(q);
+        // Ignored here because it can fail before the screen listens to it, which shows the error.
+        _results = q.length < 4 ? null : (Addresses.search(q)..ignore());
       });
     });
+  }
+
+  Future<void> _chooseAddress(Address address) async {
+    if (_locating != null) return;
+    setState(() => _locating = address);
+    Point? point;
+    try {
+      point = await Addresses.locate(address);
+    } catch (e) {
+      debugPrint('address: $e');
+    }
+    // The user may have typed again or left meanwhile.
+    if (!mounted || _locating != address) return;
+    setState(() => _locating = null);
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    if (point == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t('Could not find where it is. Choose it on the map.'))));
+      return;
+    }
+    Navigator.pop(context, PlannerPlace(address.fullName, point));
   }
 
   Future<void> _pickOnMap() async {
@@ -157,6 +183,42 @@ class _PlacePickerState extends State<PlacePicker> {
     ),
   );
 
+  Widget _found() => FutureBuilder(
+    future: _results,
+    builder: (_, snap) {
+      if (snap.connectionState != ConnectionState.done) return _note(const CircularProgressIndicator());
+      if (snap.hasError) return _note(Text(t('Could not load addresses')));
+      if (snap.data!.isEmpty) return _note(Text(t('No results.')));
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: Material(
+          color: Colors.white,
+          child: Column(children: _addressTiles(snap.data!)),
+        ),
+      );
+    },
+  );
+
+  Widget _note(Widget child) => Padding(padding: const EdgeInsets.all(24), child: Center(child: child));
+
+  List<Widget> _addressTiles(List<Address> addresses) => [
+    for (final a in addresses)
+      ListTile(
+        leading: const Icon(Icons.location_on_outlined),
+        title: Text(a.name),
+        subtitle: a.area.isEmpty ? null : Text(a.area),
+        trailing: _locating == a
+            ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+            : null,
+        onTap: () => _chooseAddress(a),
+      ),
+    // Its license asks for this next to the data.
+    const Padding(
+      padding: EdgeInsets.all(12),
+      child: Text('CartoCiudad CC-BY 4.0 scne.es', style: TextStyle(fontSize: 12, color: Colors.black54)),
+    ),
+  ];
+
   @override
   void dispose() {
     _debounce?.cancel();
@@ -179,7 +241,7 @@ class _PlacePickerState extends State<PlacePicker> {
           child: TextField(
             onChanged: _search,
             decoration: InputDecoration(
-              hintText: t('Search stop'),
+              hintText: t('Search address'),
               prefixIcon: const Icon(Icons.search),
               filled: true,
               fillColor: Colors.white,
@@ -201,44 +263,7 @@ class _PlacePickerState extends State<PlacePicker> {
           ),
         ),
         if (_results == null && !widget.saving) _savedPlaces(),
-        if (_results != null)
-          FutureBuilder(
-            future: _results,
-            builder: (context, snap) {
-              if (snap.connectionState != ConnectionState.done || !snap.hasData || snap.data!.isEmpty) {
-                return Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Center(
-                    child: snap.connectionState != ConnectionState.done
-                        ? const CircularProgressIndicator()
-                        : Text(t(snap.hasError ? 'Could not load stop' : 'No results.')),
-                  ),
-                );
-              }
-              return Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Material(
-                  color: Colors.white,
-                  child: Column(
-                    children: [
-                      for (final p in snap.data!)
-                        ListTile(
-                          leading: Icon(
-                            p is BikeStation ? Icons.directions_bike : Icons.signpost_outlined,
-                            color: Sources.owner(p.id).color,
-                          ),
-                          title: Text(p.name),
-                          subtitle: StopSubtitle(p.id, switch (p) {
-                            Stop(:final code) || BikeStation(:final code) => code,
-                          }),
-                          onTap: () => Navigator.pop(context, PlannerPlace.of(p)),
-                        ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
+        if (_results != null) _found(),
       ],
     ),
   );

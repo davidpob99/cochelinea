@@ -1,5 +1,6 @@
 import 'package:cochelinea/i18n.dart';
 import 'package:cochelinea/models.dart';
+import 'package:cochelinea/planner/addresses.dart';
 import 'package:cochelinea/planner/itinerary_screen.dart';
 import 'package:cochelinea/planner/place_picker.dart';
 import 'package:cochelinea/planner/planner.dart';
@@ -34,12 +35,16 @@ class _City implements TransitSource {
 }
 
 void main() {
-  final original = Sources.all;
+  final original = Sources.all, originalFetch = Addresses.fetch;
   setUp(() {
     lang.value = 'es';
     Sources.all = [_City(GtfsCatalog(sampleGtfs().data)), _City(null, id: 'other')];
+    Addresses.fetch = (_) async => [];
   });
-  tearDown(() => Sources.all = original);
+  tearDown(() {
+    Sources.all = original;
+    Addresses.fetch = originalFetch;
+  });
 
   const a = (lat: 41.60, lon: -4.70), c = (lat: 41.62, lon: -4.72);
   // The sample is in Madrid time; the search takes the day of the device.
@@ -113,6 +118,67 @@ void main() {
     expect(find.text('No hay paradas cerca del destino.'), findsOneWidget);
   });
 
+  group('addresses', () {
+    const street = {'id': '1', 'type': 'callejero', 'address': 'CALLE SOUTH, Burgos', 'province': 'Burgos'};
+
+    /// Opens the picker of the destination and types.
+    Future<List<Point>> search(WidgetTester tester, String text) async {
+      final asked = <Point>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PlannerScreen(
+            from: const PlannerPlace('Aquí', a),
+            plan: (_, to, _, {bikes = true}) async {
+              asked.add(to);
+              return const Journeys([]);
+            },
+          ),
+        ),
+      );
+      await tester.tap(find.text('Destino'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      return asked;
+    }
+
+    testWidgets('a street is placed when chosen, and stops are not offered', (tester) async {
+      Addresses.fetch = (url) async => url.path.endsWith('find')
+          ? {...street, 'lat': 41.5, 'lng': -4.5}
+          : [
+              {...street, 'lat': 0.0, 'lng': 0.0},
+            ];
+      final asked = await search(tester, 'south');
+      expect(find.text('South'), findsNothing);
+      await tester.tap(find.text('Calle South'));
+      await tester.pumpAndSettle();
+      expect(asked, [(lat: 41.5, lon: -4.5)]);
+      expect(find.text('Calle South, Burgos'), findsOneWidget);
+    });
+
+    testWidgets('one that cannot be placed is told', (tester) async {
+      Addresses.fetch = (url) async => url.path.endsWith('find') ? throw Exception('down') : [street];
+      expect(await search(tester, 'south'), isEmpty);
+      await tester.tap(find.text('Calle South'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('No se ha podido situar. Elígelo en el mapa.'), findsOneWidget);
+    });
+
+    testWidgets('a failure of the server is told', (tester) async {
+      Addresses.fetch = (_) async => throw Exception('down');
+      await search(tester, 'south');
+      expect(find.text('No se pudieron cargar las direcciones'), findsOneWidget);
+    });
+
+    testWidgets('no results', (tester) async {
+      await search(tester, 'zzzz');
+      expect(find.text('Sin resultados.'), findsOneWidget);
+    });
+  });
+
   group('what the planner remembers', () {
     final prefs = PlannerPrefs.instance;
     setUp(() async {
@@ -179,7 +245,7 @@ void main() {
       expect(find.text('Añadir casa'), findsOneWidget);
     });
 
-    testWidgets('home is saved from a stop and used at once', (tester) async {
+    testWidgets('home is saved from an address and used at once', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: PlannerScreen(from: PlannerPlace('Aquí', a), plan: _none),
@@ -190,10 +256,13 @@ void main() {
       await tester.tap(find.text('Añadir casa'));
       await tester.pumpAndSettle();
       expect(find.text('Sitios favoritos'.toUpperCase()), findsNothing);
-      await tester.enterText(find.byType(TextField), 'south');
-      await tester.pump(const Duration(milliseconds: 400));
+      Addresses.fetch = (_) async => [
+        {'id': '1', 'type': 'portal', 'address': 'CALLE SOUTH 1, Burgos', 'province': 'Burgos', 'lat': c.lat, 'lng': c.lon},
+      ];
+      await tester.enterText(find.byType(TextField), 'calle south');
+      await tester.pump(const Duration(milliseconds: 600));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('South'));
+      await tester.tap(find.text('Calle South 1'));
       await tester.pumpAndSettle();
       expect(prefs.of(PlaceKind.home)!.point, c);
       expect(find.text('Casa'), findsOneWidget);

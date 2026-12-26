@@ -1,0 +1,44 @@
+{
+ "candidates": [
+  {
+   "id": "07.09.G09_090590153607",
+   "type": "portal",
+   "address": "CALLE VITORIA 50, Burgos",
+   "province": "Burgos",
+   "lat": 42.342377650184766,
+   "lng": -3.69205019809203
+  },
+  {
+   "id": "90720000037",
+   "type": "callejero",
+   "address": "PLAZA MAYOR, Modúbar de la Cuesta (Carcedo de Burgos)",
+   "province": "Burgos",
+   "lat": 0.0,
+   "lng": 0.0
+  },
+  {
+   "id": "471860000390",
+   "type": "callejero",
+   "address": "VIALES HOSPITAL UNIVERSITARIO RIO HORTEGA (Valladolid)",
+   "province": "Valladolid",
+   "lat": 0.0,
+   "lng": 0.0
+  },
+  {
+   "id": "BTN_538307",
+   "type": "toponimo",
+   "address": "Centro Comercial Vallsur, Valladolid",
+   "province": "Valladolid",
+   "lat": 41.62359953597962,
+   "lng": -4.750175285214637
+  }
+ ],
+ "find": {
+  "id": "90590003104",
+  "type": "callejero",
+  "address": "MAYOR",
+  "province": "Burgos",
+  "lat": 42.34110469233856,
+  "lng": -3.701800480921315
+ }
+}

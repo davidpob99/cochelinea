@@ -46,6 +46,13 @@ class DataSourcesScreen extends StatelessWidget {
           ),
           [LinkTile(Icons.directions_bike, t('Official website'), 'https://www.auvasa.es/biki/')],
         ),
+        ..._source(
+          'CartoCiudad',
+          t(
+            'Search for addresses in Directions: CartoCiudad CC-BY 4.0 scne.es (Instituto Geográfico Nacional).',
+          ),
+          [LinkTile(Icons.location_on_outlined, t('Official website'), 'https://www.cartociudad.es/')],
+        ),
         ..._source(t('Map'), t('Map by OpenFreeMap, with data © OpenStreetMap contributors.'), [
           const LinkTile(Icons.map_outlined, 'OpenFreeMap', 'https://openfreemap.org'),
           const LinkTile(Icons.copyright, 'OpenStreetMap', 'https://www.openstreetmap.org/copyright'),

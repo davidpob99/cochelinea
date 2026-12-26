@@ -1,6 +1,6 @@
 # Política de privacidad de Coche de Línea
 
-Última actualización: 25 de diciembre de 2026
+Última actualización: 26 de diciembre de 2026
 
 Coche de Línea es una app no oficial y de código abierto para consultar horarios y tiempos de paso del transporte metropolitano de Castilla y León y de los autobuses urbanos de Valladolid (AUVASA) y Burgos, y las bicis públicas de Valladolid (BIKI). Esta política explica qué datos usa la app y qué hace con ellos.
 
@@ -26,7 +26,7 @@ Estos datos no salen de tu dispositivo. Se borran al desinstalar la app o al bor
 
 ## Ubicación
 
-La app accede a tu ubicación para centrar el mapa en ella, al abrirlo o al pulsar el botón de localización, y para calcular cómo llegar cuando eliges «Mi ubicación» como origen o destino. Las rutas se calculan en tu dispositivo: no se envía a nadie de dónde sales ni a dónde vas. La primera vez te pedirá permiso. La ubicación se procesa en el dispositivo: no se guarda ni se envía al desarrollador ni a terceros. Puedes negar o retirar el permiso en los ajustes del sistema; la app sigue funcionando sin él.
+La app accede a tu ubicación para centrar el mapa en ella, al abrirlo o al pulsar el botón de localización, y para calcular cómo llegar cuando eliges «Mi ubicación» como origen o destino. Las rutas se calculan en tu dispositivo y tu ubicación no se envía a nadie; lo que escribes para buscar un origen o un destino sí se envía al Instituto Geográfico Nacional, como se explica más abajo. La primera vez te pedirá permiso. La ubicación se procesa en el dispositivo: no se guarda ni se envía al desarrollador ni a terceros. Puedes negar o retirar el permiso en los ajustes del sistema; la app sigue funcionando sin él.
 
 ## Servicios de terceros
 
@@ -37,10 +37,11 @@ Para mostrar información, la app se conecta directamente a estos servicios:
 - **AUVASA (auvasa.es):** tiempos de paso y avisos de los autobuses urbanos de Valladolid. No se envía qué parada o línea consultas. En las apps de Android e iOS la conexión es directa y sin cifrar, porque AUVASA no ofrece otra; en la versión web pasa por Cloudflare.
 - **Ayuntamiento de Burgos (aytoburgos.es):** tiempos de paso de los autobuses urbanos de Burgos. Se envía el número de la parada que consultas. En las apps de Android e iOS la conexión es directa; en la versión web pasa por Cloudflare.
 - **BIKI (publicbikesystem.net):** bicis y huecos libres de las estaciones de Valladolid. No se envía qué estación consultas.
+- **CartoCiudad, del Instituto Geográfico Nacional (cartociudad.es):** búsqueda de direcciones en «Cómo llegar». Se envía el texto que escribes en el buscador de origen y destino a partir de cuatro letras, también si es para guardar un sitio, y la dirección que eliges si hay que situarla. No se envía tu ubicación.
 - **Cloudflare (workers.dev):** solo en la versión web, un servidor intermedio propio reenvía los datos en tiempo real de AUVASA y del Ayuntamiento de Burgos. Recibe el número de la parada de Burgos que consultas y lo reenvía al Ayuntamiento. No guarda registros ni transmite datos tuyos a ninguno de los dos.
 - **GitHub (github.com, githubusercontent.com):** aloja la versión web de la app y, en todas las versiones, las líneas, paradas, horarios y trazados de AUVASA y de los autobuses de Burgos, y los horarios de Buscyl con los que se calculan las rutas. Al abrir una línea de AUVASA o de Burgos, o una ruta que la use, se descarga su trazado.
 
-Como en cualquier conexión a internet, estos servicios reciben tu dirección IP y datos técnicos de la petición. La app no les envía ningún dato personal. Su tratamiento se rige por sus propias políticas de privacidad.
+Como en cualquier conexión a internet, estos servicios reciben tu dirección IP y datos técnicos de la petición. La app no les envía tu nombre, tu tarjeta ni tu ubicación. Su tratamiento se rige por sus propias políticas de privacidad.
 
 ## Menores
 
