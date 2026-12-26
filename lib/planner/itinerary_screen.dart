@@ -152,18 +152,23 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
         children: [
           SizedBox(
             height: 300,
-            child: FutureBuilder(
-              future: _style,
-              builder: (_, snap) => !snap.hasData
-                  ? const SizedBox()
-                  : MapLibreMap(
-                      styleString: snap.data!,
-                      initialCameraPosition: const CameraPosition(target: LatLng(41.65, -4.72), zoom: 7),
-                      onMapCreated: (c) => _map = c,
-                      onStyleLoadedCallback: () => _draw(_map!),
-                      attributionButtonPosition: AttributionButtonPosition.bottomLeft,
-                      gestureRecognizers: {Factory(EagerGestureRecognizer.new)},
-                    ),
+            child: Stack(
+              children: [
+                FutureBuilder(
+                  future: _style,
+                  builder: (_, snap) => !snap.hasData
+                      ? const SizedBox()
+                      : MapLibreMap(
+                          styleString: snap.data!,
+                          initialCameraPosition: const CameraPosition(target: LatLng(41.65, -4.72), zoom: 7),
+                          onMapCreated: (c) => _map = c,
+                          onStyleLoadedCallback: () => _draw(_map!),
+                          attributionButtonPosition: AttributionButtonPosition.bottomLeft,
+                          gestureRecognizers: {Factory(EagerGestureRecognizer.new)},
+                        ),
+                ),
+                const Positioned.fill(child: MapModalBlocker()),
+              ],
             ),
           ),
           const SizedBox(height: 12),

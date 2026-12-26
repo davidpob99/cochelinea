@@ -6,9 +6,9 @@ on:
   schedule:
     - cron: '35 4 * * *'
   workflow_dispatch:
-  # Also when the converter changes. The feature branches are temporary: remove them once merged.
+  # Also when the converter changes.
   push:
-    branches: [develop, feature/3-add-auvasa, feature/9-add-aytoburgos]
+    branches: [develop]
     paths:
       - tool/build_gtfs.dart
       - .github/workflows/gtfs.yml

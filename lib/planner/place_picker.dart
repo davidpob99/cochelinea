@@ -321,21 +321,28 @@ class _MapPickerState extends State<_MapPicker> {
         Positioned(
           right: 16,
           bottom: MediaQuery.paddingOf(context).bottom + 88,
-          child: FloatingActionButton(
-            backgroundColor: Colors.white,
-            shape: const CircleBorder(),
-            tooltip: t('My location'),
-            onPressed: _locate,
-            child: const Icon(Icons.my_location, color: Colors.black87),
+          child: MapOverlay(
+            child: FloatingActionButton(
+              backgroundColor: Colors.white,
+              shape: const CircleBorder(),
+              tooltip: t('My location'),
+              onPressed: _locate,
+              child: const Icon(Icons.my_location, color: Colors.black87),
+            ),
           ),
         ),
         Positioned(
           left: 16,
           right: 16,
           bottom: MediaQuery.paddingOf(context).bottom + 24,
-          child: FilledButton(
-            onPressed: () => Navigator.pop(context, PlannerPlace.onMap((_map?.cameraPosition ?? _start).target)),
-            child: Text(t('Use this point')),
+          child: MapOverlay(
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => Navigator.pop(context, PlannerPlace.onMap((_map?.cameraPosition ?? _start).target)),
+                child: Text(t('Use this point')),
+              ),
+            ),
           ),
         ),
       ],
