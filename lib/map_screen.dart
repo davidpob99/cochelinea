@@ -282,6 +282,7 @@ class _MapScreenState extends State<MapScreen> {
               onCameraIdle: _onCameraIdle,
               onMapLongClick: (_, point) => _onPointHeld(point),
             ),
+          const Positioned.fill(child: MapModalBlocker()),
           Positioned(
             top: top + (_zoomedOut ? 72 : 160),
             left: 0,
@@ -302,26 +303,30 @@ class _MapScreenState extends State<MapScreen> {
             child: Row(
               spacing: 8,
               children: [
-                const Material(color: Colors.white, shape: CircleBorder(), elevation: 2, child: SettingsButton()),
+                const MapOverlay(
+                  child: Material(color: Colors.white, shape: CircleBorder(), elevation: 2, child: SettingsButton()),
+                ),
                 Flexible(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 480),
-                    child: Material(
-                      color: Colors.white,
-                      elevation: 2,
-                      borderRadius: BorderRadius.circular(24),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: _openPlanner,
-                        child: Container(
-                          height: 48,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Row(
-                            spacing: 12,
-                            children: [
-                              const Icon(Icons.directions, color: accent),
-                              Text(t('Directions'), style: const TextStyle(fontSize: 16)),
-                            ],
+                    child: MapOverlay(
+                      child: Material(
+                        color: Colors.white,
+                        elevation: 2,
+                        borderRadius: BorderRadius.circular(24),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: _openPlanner,
+                          child: Container(
+                            height: 48,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Row(
+                              spacing: 12,
+                              children: [
+                                const Icon(Icons.directions, color: accent),
+                                Text(t('Directions'), style: const TextStyle(fontSize: 16)),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -336,28 +341,32 @@ class _MapScreenState extends State<MapScreen> {
               left: 12,
               top: top + 68,
               height: 48,
-              child: MapFilter(
-                buses: _buses,
-                bikes: _bikes,
-                hasBikes: _bikesInView,
-                onBuses: (on) {
-                  setState(() => _buses = on);
-                  _filterChanged(_busesKey, on);
-                },
-                onBikes: (on) {
-                  setState(() => _bikes = on);
-                  _filterChanged(_bikesKey, on);
-                },
+              child: MapOverlay(
+                child: MapFilter(
+                  buses: _buses,
+                  bikes: _bikes,
+                  hasBikes: _bikesInView,
+                  onBuses: (on) {
+                    setState(() => _buses = on);
+                    _filterChanged(_busesKey, on);
+                  },
+                  onBikes: (on) {
+                    setState(() => _bikes = on);
+                    _filterChanged(_bikesKey, on);
+                  },
+                ),
               ),
             ),
           Positioned(
             right: 16,
             bottom: 120,
-            child: FloatingActionButton(
-              backgroundColor: Colors.white,
-              shape: const CircleBorder(),
-              onPressed: _locate,
-              child: const Icon(Icons.my_location, color: Colors.black87),
+            child: MapOverlay(
+              child: FloatingActionButton(
+                backgroundColor: Colors.white,
+                shape: const CircleBorder(),
+                onPressed: _locate,
+                child: const Icon(Icons.my_location, color: Colors.black87),
+              ),
             ),
           ),
         ],
@@ -366,14 +375,16 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Widget _pill(String text) => Center(
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 8)],
+    child: MapOverlay(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 8)],
+        ),
+        child: Text(text),
       ),
-      child: Text(text),
     ),
   );
 }

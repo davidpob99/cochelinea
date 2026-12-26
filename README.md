@@ -5,8 +5,9 @@
 </p>
 
 <p align="center">
-  <a href="https://davidpob99.github.io/cochelinea/"><img src="https://img.shields.io/badge/Web_app-Abrir-4B0D1A?style=for-the-badge" alt="Abrir la web app"></a>
+  <a href="https://cochedelinea.es/"><img src="https://img.shields.io/badge/Web_app-Abrir-4B0D1A?style=for-the-badge" alt="Abrir la web app"></a>
   <a href="https://play.google.com/store/apps/details?id=es.davidpob99.cochelinea"><img src="https://img.shields.io/badge/Google_Play-Descargar-01875F?style=for-the-badge&logo=googleplay&logoColor=white" alt="Descargar en Google Play"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2Fdavidpob99%2Fcochelinea"><img src="https://img.shields.io/badge/Android-Obtainium-6750A4?style=for-the-badge&logo=android&logoColor=white" alt="Añadir a Obtainium"></a>
   <a href="https://github.com/davidpob99/cochelinea/releases/latest"><img src="https://img.shields.io/badge/iOS-AltStore-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Descargar para iOS (AltStore)"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-GPL--3.0-blue?style=for-the-badge" alt="Licencia GPL-3.0"></a>
 </p>
@@ -31,9 +32,17 @@ Disponible para Android, iOS y web. En español e inglés.
 
 Instálala desde [Google Play](https://play.google.com/store/apps/details?id=es.davidpob99.cochelinea). Requiere Android 7.0 o superior.
 
+Si prefieres no usar Google Play, [Obtainium](https://obtainium.imranr.dev) la instala desde las versiones de GitHub y te avisa cuando hay una nueva:
+
+1. Instala Obtainium en tu móvil.
+2. Abre [este enlace](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2Fdavidpob99%2Fcochelinea) desde el móvil, o añade `https://github.com/davidpob99/cochelinea` en Obtainium.
+3. Pulsa *Añadir* y después *Instalar*.
+
+También puedes descargar el archivo `.apk` de la [última versión](https://github.com/davidpob99/cochelinea/releases/latest), pero así no se actualiza sola.
+
 ### Navegador
 
-Abre [davidpob99.github.io/cochelinea](https://davidpob99.github.io/cochelinea/) y añádela a la pantalla de inicio para usarla como una app:
+Abre [cochedelinea.es](https://cochedelinea.es/) y añádela a la pantalla de inicio para usarla como una app:
 
 - **iPhone (Safari):** *Compartir → Añadir a pantalla de inicio*.
 - **Android (Chrome):** *Menú ⋮ → Añadir a pantalla de inicio* o *Instalar aplicación*.
@@ -43,7 +52,7 @@ Abre [davidpob99.github.io/cochelinea](https://davidpob99.github.io/cochelinea/)
 
 **Se recomienda usar la web app**: se instala en segundos, se actualiza sola y no necesita ordenador ni Apple ID.
 
-1. Abre [davidpob99.github.io/cochelinea](https://davidpob99.github.io/cochelinea/) en **Safari**.
+1. Abre [cochedelinea.es](https://cochedelinea.es/) en **Safari**.
 2. Pulsa el botón *Compartir* (el cuadrado con una flecha hacia arriba).
 3. Desliza hacia abajo y pulsa *Añadir a pantalla de inicio*.
 4. Pulsa *Añadir*. El icono de Coche de Línea aparecerá en tu pantalla de inicio y se abrirá a pantalla completa, como una app.
@@ -129,26 +138,13 @@ dart run tool/build_gtfs.dart https://www.aytoburgos.es/GTFS/Google_transit.zip 
 flutter run -d web-server --web-port 5050 --dart-define=GTFS_BASE=http://localhost:5050/gtfs
 ```
 
-### Publicar una versión
-
-El proyecto sigue gitflow: se trabaja en `develop` y cada push a `main` publica una versión nueva.
-
-1. Crea la rama de la versión: `git switch -c release/x.y.z develop`.
-2. Sube `version:` en `pubspec.yaml`, incrementando también el número de build (`x.y.z+N`).
-3. Fusiona en `main` y haz push. El workflow `.github/workflows/release.yml` pasa los tests, publica la web en GitHub Pages, sube el AAB a la prueba interna de Google Play y crea el tag `vx.y.z` con una release de GitHub que incluye la IPA.
-4. Fusiona `main` de vuelta en `develop`.
-
-Si el tag de la versión ya existe, el workflow falla sin publicar nada. Las versiones `0.x` se marcan como prerelease.
-
-La IPA no está firmada: se instala con [AltStore](https://altstore.io) o [Sideloadly](https://sideloadly.io), que la firman con tu Apple ID.
-
 ## Problemas y sugerencias
 
 Abre una [incidencia en GitHub](https://github.com/davidpob99/cochelinea/issues).
 
 ## Privacidad
 
-La app no recoge ni comparte datos personales. Consulta la [política de privacidad](PRIVACY.md).
+La app no tiene cuentas, publicidad ni cookies de seguimiento. La versión web cuenta las visitas de forma agregada. Consulta la [política de privacidad](PRIVACY.md).
 
 ## Agradecimientos
 
