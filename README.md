@@ -12,7 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-GPL--3.0-blue?style=for-the-badge" alt="Licencia GPL-3.0"></a>
 </p>
 
-App no oficial para consultar el transporte metropolitano de Castilla y León y los autobuses urbanos de Valladolid (AUVASA): mapa de paradas, próximas salidas en tiempo real u horario programado, líneas, favoritos, afectaciones del servicio y el código QR de tu tarjeta de transporte.
+App no oficial para consultar el transporte metropolitano de Castilla y León y los autobuses urbanos de Valladolid (AUVASA) y Burgos: mapa de paradas, próximas salidas en tiempo real u horario programado, líneas, favoritos, afectaciones del servicio y el código QR de tu tarjeta de transporte.
 
 Disponible para Android, iOS y web. En español e inglés.
 
@@ -92,19 +92,27 @@ flutter test
 
 - `lib/api.dart`: lo que usan las pantallas. Une los datos de todas las fuentes.
 - `lib/models.dart`: modelos (líneas, paradas, salidas, avisos…).
-- `lib/sources/`: fuentes de datos. `source.dart` define las interfaces y la lista de fuentes; `buscyl_source.dart` es Buscyl, y `gtfs_*.dart` sirve para cualquier operador con GTFS, como AUVASA.
+- `lib/sources/`: fuentes de datos. `source.dart` define las interfaces y la lista de fuentes; `buscyl_source.dart` es Buscyl, y `gtfs_*.dart` sirve para cualquier operador con GTFS, como AUVASA. `burgos_source.dart` le añade el tiempo real de Burgos.
 - `lib/buscyl.dart`: cliente HTTP de la API de Buscyl.
 - `lib/catalog.dart`: catálogo de operadores, líneas, trayectos y paradas de cada fuente, guardado en local y actualizado cuando cambia su versión.
 - `lib/*_screen.dart`: pantallas de la app.
 - `lib/i18n.dart`: traducciones (el texto en inglés es la clave).
 - `lib/store/`: almacenamiento del catálogo en móvil y web.
 - `tool/build_gtfs.dart`: convierte un GTFS en los archivos que descarga la app.
-- `worker/`: proxy de Cloudflare para el tiempo real de AUVASA en la web.
+- `worker/`: proxy de Cloudflare para el tiempo real de AUVASA y Burgos en la web.
 
 ### Datos de AUVASA
 
 - **Líneas, paradas y horarios:** el workflow `.github/workflows/gtfs.yml` convierte cada día el GTFS oficial y lo publica en la rama `data`. Solo se programa desde la rama por defecto del repositorio.
 - **Tiempo real y avisos:** Android e iOS leen directamente el GTFS-RT de AUVASA. La web usa el proxy, porque AUVASA no ofrece HTTPS ni CORS. Para desplegarlo: `cd worker && npx wrangler deploy`.
+
+### Datos de Burgos
+
+- **Líneas, paradas y horarios:** igual que AUVASA, desde el [GTFS del Ayuntamiento](https://www.aytoburgos.es/GTFS/Google_transit.zip). Si la conversión de un operador falla (por ejemplo, porque su horario ha caducado), el workflow conserva sus últimos datos, publica el resto y termina en error.
+- **Tiempo real:** no hay GTFS-RT. Se usa la consulta de la [web municipal](https://movilidad.aytoburgos.es/rutas-en-directo), que no está documentada y puede cambiar sin aviso; si falla, se muestra el horario. La web usa el proxy, porque la consulta no admite CORS.
+- **Avisos:** no se publican.
+
+### Añadir otro operador
 
 Para añadir otro operador con GTFS, define su `GtfsFeed`, inclúyelo en `Sources.all` y añade su conversión al workflow. Un servicio sin líneas ni horarios, como las bicis, implementa `DataSource`.
 
@@ -112,6 +120,7 @@ Para probar con datos locales:
 
 ```sh
 dart run tool/build_gtfs.dart http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile web/gtfs/auvasa auvasa 47
+dart run tool/build_gtfs.dart https://www.aytoburgos.es/GTFS/Google_transit.zip web/gtfs/burgos burgos 9
 flutter run -d web-server --web-port 5050 --dart-define=GTFS_BASE=http://localhost:5050/gtfs
 ```
 
@@ -127,6 +136,7 @@ La app no tiene cuentas, publicidad ni cookies de seguimiento. La versión web c
 
 - **Datos de transporte:** líneas, paradas, horarios y tiempos de paso proceden de los servicios públicos de la [Junta de Castilla y León](https://www.jcyl.es) (Buscyl).
 - **Autobuses urbanos de Valladolid:** Fuente: [AUVASA](https://www.auvasa.es/empresa/datos-abiertos/). Datos adaptados, con licencia [CC BY 3.0 ES](https://creativecommons.org/licenses/by/3.0/es/).
+- **Autobuses urbanos de Burgos:** Fuente: [Ayuntamiento de Burgos](https://movilidad.aytoburgos.es/). Datos adaptados.
 - **Mapa:** estilo y teselas de [OpenFreeMap](https://openfreemap.org), con datos © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright).
 - **Diseño:** la interfaz está inspirada en la app de TMB (Transports Metropolitans de Barcelona).
 

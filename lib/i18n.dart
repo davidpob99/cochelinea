@@ -70,13 +70,15 @@ const _es = {
   'Real time': 'Tiempo real',
   'Search line or stop': 'Busca una línea o parada',
   'No results.': 'Sin resultados.',
-  'Unofficial app. It does not represent the Junta de Castilla y León, AUVASA or any other public entity.':
-      'App no oficial. No representa a la Junta de Castilla y León, a AUVASA ni a ninguna otra entidad pública.',
+  'Unofficial app. It does not represent the Junta de Castilla y León, AUVASA, Burgos City Council or any other public entity.':
+      'App no oficial. No representa a la Junta de Castilla y León, a AUVASA, al Ayuntamiento de Burgos ni a ninguna otra entidad pública.',
   'Data sources': 'Orígenes de los datos',
   'Metropolitan and regional buses: lines, stops, timetables and live times. Official website of the Junta de Castilla y León.':
       'Autobuses metropolitanos y regionales: líneas, paradas, horarios y tiempo real. Web oficial de la Junta de Castilla y León.',
   'City buses of Valladolid: lines, stops, timetables, live times and alerts. Source: AUVASA. Data adapted for this app.':
       'Autobuses urbanos de Valladolid: líneas, paradas, horarios, tiempo real y avisos. Fuente: AUVASA. Datos adaptados para esta app.',
+  'City buses of Burgos: lines, stops, timetables and live times. Source: Burgos City Council. Data adapted for this app.':
+      'Autobuses urbanos de Burgos: líneas, paradas, horarios y tiempo real. Fuente: Ayuntamiento de Burgos. Datos adaptados para esta app.',
   'Official website': 'Web oficial',
   'Open data': 'Datos abiertos',
   'License: CC BY 3.0 ES': 'Licencia: CC BY 3.0 ES',

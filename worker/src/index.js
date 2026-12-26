@@ -1,12 +1,35 @@
-// Lets the web app read AUVASA's live feeds, which are plain HTTP without CORS.
-// Only these two paths are forwarded.
+// Lets the web app read the live data of AUVASA (plain HTTP) and Burgos, which lack CORS.
+// Only these paths are forwarded.
 
 // By host name: Workers cannot fetch an IP address (this is the reverse DNS of 212.170.201.204).
 const AUVASA = 'http://204.red-212-170-201.staticip.rima-tde.net:50080/GTFSRTapi/api';
 
+// Same query as lib/sources/burgos_source.dart.
+const BURGOS_PORTLET = 'as_asac_isaenext_IsaenextWebPortlet';
+const burgosEstimations = (stop) =>
+  'https://movilidad.aytoburgos.es/rutas-en-directo?' +
+  new URLSearchParams({
+    p_p_id: BURGOS_PORTLET,
+    p_p_lifecycle: '2',
+    p_p_resource_id: 'resourceEstimations',
+    p_p_cacheability: 'cacheLevelPage',
+    [`_${BURGOS_PORTLET}_tipo`]: '1',
+    [`_${BURGOS_PORTLET}_nodoIds`]: `${stop},`,
+  });
+
+const PROTOBUF = 'application/x-protobuf';
+
+// Each path's content type and upstream URL; no URL if the parameters are not valid.
 const FEEDS = {
-  '/auvasa/tripupdate': `${AUVASA}/tripupdate`,
-  '/auvasa/alert': `${AUVASA}/alert`,
+  '/auvasa/tripupdate': { type: PROTOBUF, url: () => `${AUVASA}/tripupdate` },
+  '/auvasa/alert': { type: PROTOBUF, url: () => `${AUVASA}/alert` },
+  '/burgos/estimations': {
+    type: 'application/json; charset=utf-8',
+    url: (params) => {
+      const stop = params.get('stop') ?? '';
+      return /^[0-9]{1,5}$/.test(stop) ? burgosEstimations(stop) : null;
+    },
+  },
 };
 
 const CACHE_SECONDS = 20;
@@ -17,14 +40,16 @@ const failure = (status, text, headers = {}) =>
 
 export default {
   async fetch(request) {
-    const { pathname } = new URL(request.url);
+    const { pathname, searchParams } = new URL(request.url);
     const feed = Object.hasOwn(FEEDS, pathname) ? FEEDS[pathname] : null;
     if (!feed) return failure(404, 'Not found');
     if (request.method !== 'GET') return failure(405, 'Method not allowed', { Allow: 'GET' });
+    const url = feed.url(searchParams);
+    if (!url) return failure(400, 'Bad request');
 
     try {
-      // Nothing from the visitor's request is passed on.
-      const upstream = await fetch(feed, {
+      // Nothing else from the visitor's request is passed on.
+      const upstream = await fetch(url, {
         signal: AbortSignal.timeout(8000),
         cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': CACHE_SECONDS, '300-599': 0 } },
       });
@@ -32,7 +57,7 @@ export default {
       return new Response(upstream.body, {
         headers: {
           ...CORS,
-          'Content-Type': 'application/x-protobuf',
+          'Content-Type': feed.type,
           'Cache-Control': `public, max-age=${CACHE_SECONDS}`,
           'X-Content-Type-Options': 'nosniff',
         },

@@ -35,6 +35,13 @@ class DataSourcesScreen extends StatelessWidget {
             LinkTile(Icons.copyright, t('License: CC BY 3.0 ES'), 'https://creativecommons.org/licenses/by/3.0/es/'),
           ],
         ),
+        ..._source(
+          'SMYT',
+          t(
+            'City buses of Burgos: lines, stops, timetables and live times. Source: Burgos City Council. Data adapted for this app.',
+          ),
+          [LinkTile(Icons.directions_bus_outlined, t('Official website'), 'https://movilidad.aytoburgos.es/')],
+        ),
         ..._source(t('Map'), t('Map by OpenFreeMap, with data © OpenStreetMap contributors.'), [
           const LinkTile(Icons.map_outlined, 'OpenFreeMap', 'https://openfreemap.org'),
           const LinkTile(Icons.copyright, 'OpenStreetMap', 'https://www.openstreetmap.org/copyright'),

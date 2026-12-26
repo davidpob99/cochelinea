@@ -76,6 +76,9 @@ DateTime _date(String yyyymmdd) => DateTime.parse('${_iso(yyyymmdd)}T00:00:00Z')
 
 String? _text(String? s) => s == null || s.isEmpty ? null : s;
 
+/// Public number of a stop: "PA00402" is 402 on the street and on the operator's website.
+String? _stopCode(String? s) => _text(s)?.replaceFirstMapped(RegExp(r'^[A-Za-z]+0*(\d+)$'), (m) => m[1]!);
+
 /// Most repeated value; the first one seen wins a tie.
 T _commonest<T>(Iterable<T> values) {
   final count = <T, int>{};
@@ -197,7 +200,7 @@ Output buildGtfs(Map<String, List<Row>> gtfs, {required String prefix, required 
         if (usedStops.contains(id(s['stop_id'])))
           {
             'id': id(s['stop_id']),
-            'code': _text(s['stop_code']),
+            'code': _stopCode(s['stop_code']),
             'name': s['stop_name'],
             'lat': double.parse(double.parse(s['stop_lat']!).toStringAsFixed(6)),
             'lon': double.parse(double.parse(s['stop_lon']!).toStringAsFixed(6)),

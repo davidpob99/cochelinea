@@ -2,7 +2,7 @@
 
 Última actualización: 26 de diciembre de 2026
 
-Coche de Línea es una app no oficial y de código abierto para consultar horarios y tiempos de paso del transporte metropolitano de Castilla y León y de los autobuses urbanos de Valladolid (AUVASA). Esta política explica qué datos usa la app y qué hace con ellos.
+Coche de Línea es una app no oficial y de código abierto para consultar horarios y tiempos de paso del transporte metropolitano de Castilla y León y de los autobuses urbanos de Valladolid (AUVASA) y Burgos. Esta política explica qué datos usa la app y qué hace con ellos.
 
 ## Resumen
 
@@ -34,8 +34,9 @@ Para mostrar información, la app se conecta directamente a estos servicios:
 - **Junta de Castilla y León (buscyl.es):** líneas, paradas, horarios y tiempos de paso. Se envía el identificador de la parada o la línea que consultas.
 - **OpenFreeMap (openfreemap.org):** estilo y teselas del mapa de la zona que estás viendo.
 - **AUVASA (auvasa.es):** tiempos de paso y avisos de los autobuses urbanos de Valladolid. No se envía qué parada o línea consultas. En las apps de Android e iOS la conexión es directa y sin cifrar, porque AUVASA no ofrece otra; en la versión web pasa por Cloudflare.
-- **Cloudflare (workers.dev):** solo en la versión web, un servidor intermedio propio reenvía los datos en tiempo real de AUVASA. No guarda registros ni transmite a AUVASA datos tuyos.
-- **GitHub (github.com, githubusercontent.com):** aloja la versión web de la app y, en todas las versiones, las líneas, paradas, horarios y trazados de AUVASA. Al abrir una línea de AUVASA se descarga su trazado.
+- **Ayuntamiento de Burgos (aytoburgos.es):** tiempos de paso de los autobuses urbanos de Burgos. Se envía el número de la parada que consultas. En las apps de Android e iOS la conexión es directa; en la versión web pasa por Cloudflare.
+- **Cloudflare (workers.dev):** solo en la versión web, un servidor intermedio propio reenvía los datos en tiempo real de AUVASA y del Ayuntamiento de Burgos. Recibe el número de la parada de Burgos que consultas y lo reenvía al Ayuntamiento. No guarda registros ni transmite datos tuyos a ninguno de los dos.
+- **GitHub (github.com, githubusercontent.com):** aloja la versión web de la app y, en todas las versiones, las líneas, paradas, horarios y trazados de AUVASA y de los autobuses de Burgos. Al abrir una de esas líneas se descarga su trazado.
 - **API de GitHub (api.github.com):** al abrir la app de iOS, o la de Android instalada con el archivo `.apk`, se consulta cuál es la última versión publicada para avisarte si hay una nueva.
 
 Como en cualquier conexión a internet, estos servicios reciben tu dirección IP y datos técnicos de la petición. La app no les envía ningún dato personal. Su tratamiento se rige por sus propias políticas de privacidad.

@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import '../catalog.dart';
 import '../models.dart';
+import 'burgos_source.dart';
 import 'buscyl_source.dart';
 import 'gtfs_source.dart';
 
@@ -40,7 +41,7 @@ class Sources {
   static final buscyl = BuscylSource();
 
   /// Replaceable in tests.
-  static List<DataSource> all = [buscyl, GtfsSource(auvasa)];
+  static List<DataSource> all = [buscyl, GtfsSource(auvasa), BurgosSource()];
 
   static Iterable<TransitSource> get transit => all.whereType<TransitSource>();
 

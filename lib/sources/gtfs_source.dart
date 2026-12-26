@@ -44,8 +44,8 @@ const _data = String.fromEnvironment(
 
 // AUVASA's feeds are plain HTTP without CORS. Browsers cannot read them, so on web they go
 // through the proxy in worker/. If it fails, web shows the timetable.
-const _liveProxy = String.fromEnvironment('LIVE_PROXY', defaultValue: 'https://cochelinea.davidpblcrd.workers.dev');
-const _auvasaLive = kIsWeb ? '$_liveProxy/auvasa' : 'http://212.170.201.204:50080/GTFSRTapi/api';
+const liveProxy = String.fromEnvironment('LIVE_PROXY', defaultValue: 'https://cochelinea.davidpblcrd.workers.dev');
+const _auvasaLive = kIsWeb ? '$liveProxy/auvasa' : 'http://212.170.201.204:50080/GTFSRTapi/api';
 
 /// City buses of Valladolid.
 const auvasa = GtfsFeed(
@@ -58,13 +58,22 @@ const auvasa = GtfsFeed(
   alerts: '$_auvasaLive/alert',
 );
 
+/// City buses of Burgos. Its live times are not GTFS Realtime: see BurgosSource.
+const burgos = GtfsFeed(
+  id: 'burgos',
+  name: 'SMYT',
+  mode: TransportMode.bus,
+  color: Color(0xFFD32F2F),
+  staticBase: '$_data/burgos',
+);
+
 Future<Uint8List> _get(String url, {Duration timeout = const Duration(seconds: 10)}) async {
   final res = await http.get(Uri.parse(url)).timeout(timeout);
   if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode} from $url');
   return res.bodyBytes;
 }
 
-Future<dynamic> _getJson(String url, {Duration timeout = const Duration(seconds: 10)}) async =>
+Future<dynamic> getJson(String url, {Duration timeout = const Duration(seconds: 10)}) async =>
     jsonDecode(utf8.decode(await _get(url, timeout: timeout)));
 
 class GtfsSource implements TransitSource {
@@ -76,8 +85,8 @@ class GtfsSource implements TransitSource {
   static CatalogCache<GtfsCatalog> _cacheOf(GtfsFeed feed) => CatalogCache(
     feed.id,
     format: 1,
-    version: () async => (await _getJson('${feed.staticBase}/version.json'))['version'],
-    download: () async => await _getJson('${feed.staticBase}/data.json', timeout: const Duration(seconds: 60)),
+    version: () async => (await getJson('${feed.staticBase}/version.json'))['version'],
+    download: () async => await getJson('${feed.staticBase}/data.json', timeout: const Duration(seconds: 60)),
     parse: GtfsCatalog.new,
   );
 
@@ -120,7 +129,7 @@ class GtfsSource implements TransitSource {
         _shapes,
         shape,
         () async => [
-          for (final [lon, lat] in await _getJson('${feed.staticBase}/shapes/$shape.json'))
+          for (final [lon, lat] in await getJson('${feed.staticBase}/shapes/$shape.json'))
             [(lon as num).toDouble(), (lat as num).toDouble()],
         ],
       );
