@@ -10,6 +10,7 @@ import 'i18n.dart';
 import 'lines_screen.dart';
 import 'map_screen.dart';
 import 'native_tab_bar.dart';
+import 'update_check.dart';
 import 'widgets.dart';
 
 Future<void> main() async {
@@ -61,6 +62,12 @@ class _ShellState extends State<Shell> {
     (Icons.warning_amber_rounded, 'exclamationmark.triangle', 'Alerts'),
   ];
   static final _native = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => checkForUpdate(context));
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
