@@ -1,8 +1,28 @@
 import 'package:cochelinea/api.dart';
 import 'package:cochelinea/update_check.dart';
+import 'package:cochelinea/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('map blockers add no HTML element outside the web', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Stack(
+          children: [
+            MapModalBlocker(),
+            MapOverlay(child: Text('control')),
+          ],
+        ),
+      ),
+    );
+    showDialog<void>(context: tester.element(find.text('control')), builder: (_) => const Text('dialog'));
+    await tester.pumpAndSettle();
+    expect(find.text('dialog'), findsOneWidget);
+    expect(find.text('control'), findsOneWidget);
+    expect(find.byType(HtmlElementView), findsNothing);
+  });
+
   test('parses departure and computes minutes', () {
     final t = DateTime.now().toUtc().add(const Duration(minutes: 8, seconds: 30));
     final d = Departure(lineCode: '10700', headsign: 'Zamora', time: t);

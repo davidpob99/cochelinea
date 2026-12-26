@@ -185,7 +185,9 @@ class _LineScreenState extends State<LineScreen> {
                             gestureRecognizers: {Factory(EagerGestureRecognizer.new)},
                           ),
                   ),
-                  if (_routes.length > 1) Positioned(top: 12, left: 12, right: 12, child: _directionToggle()),
+                  const Positioned.fill(child: MapModalBlocker()),
+                  if (_routes.length > 1)
+                    Positioned(top: 12, left: 12, right: 12, child: MapOverlay(child: _directionToggle())),
                 ],
               ),
             ),
