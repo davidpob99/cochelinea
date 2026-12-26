@@ -8,6 +8,7 @@ import 'departures.dart';
 import 'favorites.dart';
 import 'line_screen.dart';
 import 'sources/source.dart';
+import 'station_sheet.dart';
 import 'stop_sheet.dart';
 import 'widgets.dart';
 
@@ -21,22 +22,23 @@ class FavoritesScreen extends StatefulWidget {
 class _FavoritesScreenState extends State<FavoritesScreen> {
   final _expanded = <String>{};
   int _refresh = 0;
-  TransitSource? _source; // null = all
+  DataSource? _source; // null = all
   String _query = '';
   Timer? _searchDebounce;
-  Future<(List<Stop>, List<Line>)>? _results;
+  Future<(List<Place>, List<Line>)>? _results;
 
   void _search(String q) {
     _searchDebounce?.cancel();
     _searchDebounce = Timer(const Duration(milliseconds: 300), () {
       setState(() {
         _query = q.trim();
-        _results = _query.length < 2 ? null : (Api.searchStops(_query), Api.lines(q: _query)).wait;
+        _results = _query.length < 2 ? null : (Api.searchPlaces(_query), Api.lines(q: _query)).wait;
       });
     });
   }
 
   final _data = <String, Future<(List<Departure>, Map<String, Line>)>>{};
+  final _stations = <String, Future<BikeStation>>{};
   late final Timer _timer;
 
   @override
@@ -45,10 +47,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     _timer = Timer.periodic(const Duration(seconds: 30), (_) => _reload());
   }
 
-  void _selectSource(TransitSource? s) => setState(() => _source = s);
+  void _selectSource(DataSource? s) => setState(() => _source = s);
 
   /// Sources of the listed items, and the chosen one if it is still among them.
-  (List<TransitSource>, TransitSource?) _sourcesIn(Iterable<String> ids) {
+  (List<DataSource>, DataSource?) _sourcesIn(Iterable<String> ids) {
     final sources = sourcesOf(ids);
     return (sources, sources.contains(_source) ? _source : null);
   }
@@ -56,6 +58,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   void _reload() => setState(() {
     _refresh++;
     _data.clear();
+    _stations.clear();
   });
 
   @override
@@ -77,7 +80,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         final (sources, source) = _sourcesIn(all.map((s) => s.id));
         final stops = [
           for (final s in all)
-            if (source == null || Sources.of(s.id) == source) s,
+            if (source == null || Sources.owner(s.id) == source) s,
         ];
         return ListView(
           padding: const EdgeInsets.only(bottom: 120),
@@ -87,7 +90,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               child: TextField(
                 onChanged: _search,
                 decoration: InputDecoration(
-                  hintText: t('Search line or stop'),
+                  hintText: t('Search line, stop or station'),
                   prefixIcon: const Icon(Icons.search),
                   filled: true,
                   fillColor: Colors.white,
@@ -129,18 +132,24 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         ),
                         if (_expanded.contains(s.id) || (i == 0 && _expanded.isEmpty)) ...[
                           const Divider(indent: 20, endIndent: 20, height: 1),
-                          FutureBuilder(
-                            key: ValueKey('${s.id}-$_refresh'),
-                            future: _data.putIfAbsent(s.id, () => loadStop(s.id)),
-                            builder: (_, snap) => snap.hasData
-                                ? DepartureList(snap.data!.$1, snap.data!.$2)
-                                : Padding(
-                                    padding: const EdgeInsets.all(20),
-                                    child: snap.hasError
-                                        ? Text(t('Could not load departures'))
-                                        : const CircularProgressIndicator(),
-                                  ),
-                          ),
+                          if (Sources.owner(s.id) is StationSource)
+                            StationStatus(
+                              _stations.putIfAbsent(s.id, () => Api.station(s.id)),
+                              key: ValueKey('${s.id}-$_refresh'),
+                            )
+                          else
+                            FutureBuilder(
+                              key: ValueKey('${s.id}-$_refresh'),
+                              future: _data.putIfAbsent(s.id, () => loadStop(s.id)),
+                              builder: (_, snap) => snap.hasData
+                                  ? DepartureList(snap.data!.$1, snap.data!.$2)
+                                  : Padding(
+                                      padding: const EdgeInsets.all(20),
+                                      child: snap.hasError
+                                          ? Text(t('Could not load departures'))
+                                          : const CircularProgressIndicator(),
+                                    ),
+                            ),
                         ],
                       ],
                     ),
@@ -163,11 +172,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             child: Center(child: snap.hasError ? Text(t('Could not load stop')) : const CircularProgressIndicator()),
           );
         }
-        final (allStops, allLines) = snap.data!;
-        final (sources, source) = _sourcesIn([...allStops.map((s) => s.id), ...allLines.map((l) => l.id)]);
-        bool shown(String id) => source == null || Sources.of(id) == source;
-        final stops = allStops.where((s) => shown(s.id)).toList(), lines = allLines.where((l) => shown(l.id)).toList();
-        if (stops.isEmpty && lines.isEmpty) {
+        final (allPlaces, allLines) = snap.data!;
+        final (sources, source) = _sourcesIn([...allPlaces.map((s) => s.id), ...allLines.map((l) => l.id)]);
+        bool shown(String id) => source == null || Sources.owner(id) == source;
+        final places = allPlaces.where((s) => shown(s.id)), lines = allLines.where((l) => shown(l.id)).toList();
+        final stops = places.whereType<Stop>().toList(), stations = places.whereType<BikeStation>().toList();
+        if (places.isEmpty && lines.isEmpty) {
           return Padding(
             padding: const EdgeInsets.all(24),
             child: Center(child: Text(t('No results.'))),
@@ -192,11 +202,23 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               Material(
                 color: Colors.white,
                 child: ListTile(
-                  leading: Icon(Icons.signpost_outlined, color: Sources.of(s.id).color),
+                  leading: Icon(Icons.signpost_outlined, color: Sources.owner(s.id).color),
                   title: Text(s.name),
                   subtitle: StopSubtitle(s.id, s.code),
                   trailing: FavoriteStar(s.id, s.name, s.code),
                   onTap: () => showStopSheet(context, s),
+                ),
+              ),
+            if (stations.isNotEmpty) SectionHeader(t('Bike stations')),
+            for (final s in stations)
+              Material(
+                color: Colors.white,
+                child: ListTile(
+                  leading: Icon(Icons.directions_bike, color: Sources.owner(s.id).color),
+                  title: Text(s.name),
+                  subtitle: StopSubtitle(s.id, s.code),
+                  trailing: FavoriteStar(s.id, s.name, s.code),
+                  onTap: () => showStationSheet(context, s),
                 ),
               ),
           ],

@@ -12,14 +12,15 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-GPL--3.0-blue?style=for-the-badge" alt="Licencia GPL-3.0"></a>
 </p>
 
-App no oficial para consultar el transporte metropolitano de Castilla y León y los autobuses urbanos de Valladolid (AUVASA) y Burgos: mapa de paradas, próximas salidas en tiempo real u horario programado, líneas, favoritos, afectaciones del servicio y el código QR de tu tarjeta de transporte.
+App no oficial para consultar el transporte metropolitano de Castilla y León y los autobuses urbanos de Valladolid (AUVASA) y Burgos y las bicis públicas de Valladolid (BIKI): mapa de paradas, próximas salidas en tiempo real u horario programado, líneas, favoritos, afectaciones del servicio y el código QR de tu tarjeta de transporte.
 
 Disponible para Android, iOS y web. En español e inglés.
 
 ## Funciones
 
-- **Mapa:** paradas de la zona visible, con botón para centrar el mapa en tu ubicación.
+- **Mapa:** paradas de la zona visible, con botón para centrar el mapa en tu ubicación y filtro de buses y bicis.
 - **Tiempo real:** búsqueda de líneas y paradas, y próximas salidas de tus paradas favoritas. Si no hay estimaciones en tiempo real, se muestra el horario programado.
+- **Bicis:** bicis mecánicas, eléctricas y huecos libres de cada estación de BIKI, en el mapa y en favoritos.
 - **Líneas:** búsqueda y filtro por provincia y operador, con el recorrido, las paradas y el trazado de cada línea.
 - **Tarjeta:** muestra el número de tu tarjeta de transporte como código QR.
 - **Alertas:** líneas con el servicio suspendido, y desvíos y paradas suprimidas de AUVASA.
@@ -92,7 +93,7 @@ flutter test
 
 - `lib/api.dart`: lo que usan las pantallas. Une los datos de todas las fuentes.
 - `lib/models.dart`: modelos (líneas, paradas, salidas, avisos…).
-- `lib/sources/`: fuentes de datos. `source.dart` define las interfaces y la lista de fuentes; `buscyl_source.dart` es Buscyl, y `gtfs_*.dart` sirve para cualquier operador con GTFS, como AUVASA. `burgos_source.dart` le añade el tiempo real de Burgos.
+- `lib/sources/`: fuentes de datos. `source.dart` define las interfaces y la lista de fuentes; `buscyl_source.dart` es Buscyl, y `gtfs_*.dart` sirve para cualquier operador con GTFS, como AUVASA. `burgos_source.dart` le añade el tiempo real de Burgos. `biki_source.dart` son las bicis de BIKI.
 - `lib/buscyl.dart`: cliente HTTP de la API de Buscyl.
 - `lib/catalog.dart`: catálogo de operadores, líneas, trayectos y paradas de cada fuente, guardado en local y actualizado cuando cambia su versión.
 - `lib/*_screen.dart`: pantallas de la app.
@@ -111,6 +112,10 @@ flutter test
 - **Líneas, paradas y horarios:** igual que AUVASA, desde el [GTFS del Ayuntamiento](https://www.aytoburgos.es/GTFS/Google_transit.zip). Si la conversión de un operador falla (por ejemplo, porque su horario ha caducado), el workflow conserva sus últimos datos, publica el resto y termina en error.
 - **Tiempo real:** no hay GTFS-RT. Se usa la consulta de la [web municipal](https://movilidad.aytoburgos.es/rutas-en-directo), que no está documentada y puede cambiar sin aviso; si falla, se muestra el horario. La web usa el proxy, porque la consulta no admite CORS.
 - **Avisos:** no se publican.
+
+### Datos de BIKI
+
+- **Estaciones, bicis y huecos:** la app lee directamente el [GBFS 3.0](https://valladolid.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json) de BIKI, también en la web, porque admite CORS. No pasa por el workflow ni por el proxy.
 
 ### Añadir otro operador
 
@@ -137,6 +142,7 @@ La app no tiene cuentas, publicidad ni cookies de seguimiento. La versión web c
 - **Datos de transporte:** líneas, paradas, horarios y tiempos de paso proceden de los servicios públicos de la [Junta de Castilla y León](https://www.jcyl.es) (Buscyl).
 - **Autobuses urbanos de Valladolid:** Fuente: [AUVASA](https://www.auvasa.es/empresa/datos-abiertos/). Datos adaptados, con licencia [CC BY 3.0 ES](https://creativecommons.org/licenses/by/3.0/es/).
 - **Autobuses urbanos de Burgos:** Fuente: [Ayuntamiento de Burgos](https://movilidad.aytoburgos.es/). Datos adaptados.
+- **Bicis públicas de Valladolid:** Fuente: [BIKI](https://www.auvasa.es/biki/) (AUVASA). Datos adaptados, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Mapa:** estilo y teselas de [OpenFreeMap](https://openfreemap.org), con datos © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright).
 - **Diseño:** la interfaz está inspirada en la app de TMB (Transports Metropolitans de Barcelona).
 

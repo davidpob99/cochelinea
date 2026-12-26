@@ -37,13 +37,26 @@ class Api {
   static Future<List<Place>> placesInBox(double minLon, double minLat, double maxLon, double maxLat) =>
       _merge(Sources.all, (s) => s.placesInBox(minLon, minLat, maxLon, maxLat));
 
-  static Future<List<Stop>> searchStops(String q) async {
-    final stops = await _merge(
-      Sources.transit,
-      (s) async => [for (final j in (await s.catalog()).searchStops(q, 20)) Stop(j)],
+  /// Stops and bike stations by name or number.
+  static Future<List<Place>> searchPlaces(String q) async {
+    final places = await _merge(
+      Sources.all,
+      (s) async => <Place>[
+        ...switch (s) {
+          TransitSource() => [for (final j in (await s.catalog()).searchStops(q, 20)) Stop(j)],
+          StationSource() => (await s.searchStations(q)).take(20),
+          _ => const [],
+        },
+      ],
     );
-    return stops..sort((a, b) => a.name.compareTo(b.name));
+    return places..sort((a, b) => a.name.compareTo(b.name));
   }
+
+  /// A bike station as it is now.
+  static Future<BikeStation> station(String id) async => switch (Sources.owner(id)) {
+    final StationSource s => (await s.stations()).firstWhere((s) => s.id == id),
+    _ => throw ArgumentError.value(id, 'id', 'not a bike station'),
+  };
 
   static Future<List<Line>> lines({String? provinceId, String? stopId, String? q}) async {
     final lines = await _merge(

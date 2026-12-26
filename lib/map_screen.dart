@@ -7,8 +7,11 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import 'api.dart';
 import 'catalog.dart';
 import 'i18n.dart';
+import 'map_filter.dart';
 import 'map_style.dart';
 import 'sources/source.dart';
+import 'station_icon.dart';
+import 'station_sheet.dart';
 import 'stop_sheet.dart';
 import 'widgets.dart';
 
@@ -23,8 +26,15 @@ class MapScreen extends StatefulWidget {
 
 class _MapScreenState extends State<MapScreen> {
   MapLibreMapController? _map;
-  final _places = <String, Place>{};
+  final _stops = <String, Stop>{};
+  final _stations = <String, BikeStation>{};
+
+  /// Images already in the current style.
+  final _icons = <String, Future<void>>{};
   Timer? _debounce;
+  late final Timer _refresh;
+  bool _styleReady = false;
+  bool _buses = true, _bikes = true, _bikesInView = false;
   bool _zoomedOut = true;
   bool _located = false;
   String? _style;
@@ -42,6 +52,14 @@ class _MapScreenState extends State<MapScreen> {
         circleStrokeWidth: 5,
       ),
     );
+    _icons.clear();
+    await _map!.addGeoJsonSource('stations', {'type': 'FeatureCollection', 'features': []});
+    await _map!.addSymbolLayer(
+      'stations',
+      'stations',
+      const SymbolLayerProperties(iconImage: ['get', 'icon'], iconAllowOverlap: true, iconIgnorePlacement: true),
+    );
+    _styleReady = true;
     if (!_located) {
       _located = true;
       _locate();
@@ -54,11 +72,17 @@ class _MapScreenState extends State<MapScreen> {
     _map = c;
     c.onFeatureTapped.add((_, _, id, layerId, _) {
       final i = num.tryParse(id)?.toInt(); // feature id = index; string ids don't survive on Android
-      final place = i == null || i >= _places.length ? null : _places.values.elementAt(i);
-      if (layerId != 'stops' || place == null) return;
-      switch (place) {
-        case Stop():
-          showStopSheet(context, place);
+      final places = switch (layerId) {
+        'stops' => _stops,
+        'stations' => _stations,
+        _ => const <String, Place>{},
+      };
+      if (i == null || i >= places.length) return;
+      switch (places.values.elementAt(i)) {
+        case final Stop stop:
+          showStopSheet(context, stop);
+        case final BikeStation station:
+          showStationSheet(context, station);
       }
     });
   }
@@ -83,7 +107,7 @@ class _MapScreenState extends State<MapScreen> {
   Future<void> _loadVisible() async {
     final zoom = _map?.cameraPosition?.zoom ?? 0;
     setState(() => _zoomedOut = zoom < _minZoom);
-    if (_zoomedOut) return;
+    if (_zoomedOut || !_styleReady) return;
     final b = await _map!.getVisibleRegion();
     final found = await Api.placesInBox(
       b.southwest.longitude,
@@ -91,39 +115,88 @@ class _MapScreenState extends State<MapScreen> {
       b.northeast.longitude,
       b.northeast.latitude,
     );
-    for (final s in found) {
-      _places[s.id] = s;
+    if (!mounted || !_styleReady) return;
+    for (final place in found) {
+      switch (place) {
+        case Stop():
+          _stops[place.id] = place;
+        case BikeStation():
+          _stations[place.id] = place;
+      }
     }
-    await _map!.setGeoJsonSource('stops', {
-      'type': 'FeatureCollection',
-      'features': [
-        for (final (i, s) in _places.values.indexed)
-          {
-            'type': 'Feature',
-            'id': i,
-            'properties': {'color': cssColor(Sources.of(s.id).color)},
-            'geometry': {
-              'type': 'Point',
-              'coordinates': [s.lon, s.lat],
-            },
-          },
-      ],
-    });
+    setState(
+      () => _bikesInView = _stations.values.any(
+        (s) =>
+            s.lat >= b.southwest.latitude &&
+            s.lat <= b.northeast.latitude &&
+            s.lon >= b.southwest.longitude &&
+            s.lon <= b.northeast.longitude,
+      ),
+    );
+    await _draw();
   }
 
-  void _loadStyle() => localizedStyle().then((s) => mounted ? setState(() => _style = s) : null);
+  /// Puts the places on the map, without the kinds the user has hidden.
+  Future<void> _draw() async {
+    if (!_styleReady) return;
+    await _show('stops', _buses ? _stops.values : const <Stop>[], (s) => {'color': cssColor(Sources.of(s.id).color)});
+    if (!mounted) return;
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    await Future.wait([for (final s in _stations.values) _addIcon(ringSteps(s), pixelRatio)]);
+    if (!mounted || !_styleReady) return;
+    await _show(
+      'stations',
+      _bikes ? _stations.values : const <BikeStation>[],
+      (s) => {'icon': stationIconName(ringSteps(s))},
+    );
+  }
+
+  Future<void> _addIcon((int, int) steps, double pixelRatio) {
+    final name = stationIconName(steps);
+    return _icons[name] ??= stationIcon(steps, pixelRatio).then((png) => _map!.addImage(name, png, false, pixelRatio));
+  }
+
+  Future<void> _show<T extends Place>(String source, Iterable<T> places, Map<String, String> Function(T) properties) =>
+      _map!.setGeoJsonSource(source, {
+        'type': 'FeatureCollection',
+        'features': [
+          for (final (i, s) in places.indexed)
+            {
+              'type': 'Feature',
+              'id': i,
+              'properties': properties(s),
+              'geometry': {
+                'type': 'Point',
+                'coordinates': [s.lon, s.lat],
+              },
+            },
+        ],
+      });
+
+  void _loadStyle() => localizedStyle().then((s) {
+    if (!mounted || s == _style) return;
+    setState(() {
+      _style = s;
+      _styleReady = false;
+    });
+  });
 
   @override
   void initState() {
     super.initState();
     _loadStyle();
     lang.addListener(_loadStyle);
+    // Bikes change all the time; other tabs keep this screen alive but hidden.
+    _refresh = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (_styleReady && !_zoomedOut && Visibility.of(context)) _loadVisible();
+    });
   }
 
   @override
   void dispose() {
     lang.removeListener(_loadStyle);
     _debounce?.cancel();
+    _refresh.cancel();
     super.dispose();
   }
 
@@ -163,6 +236,27 @@ class _MapScreenState extends State<MapScreen> {
             child: Material(color: Colors.white, shape: CircleBorder(), elevation: 2, child: SettingsButton()),
           ),
         ),
+        if (!_zoomedOut)
+          Positioned(
+            left: 72,
+            top: MediaQuery.paddingOf(context).top + 6,
+            height: 48,
+            child: MapOverlay(
+              child: MapFilter(
+                buses: _buses,
+                bikes: _bikes,
+                hasBikes: _bikesInView,
+                onBuses: (on) {
+                  setState(() => _buses = on);
+                  _draw();
+                },
+                onBikes: (on) {
+                  setState(() => _bikes = on);
+                  _draw();
+                },
+              ),
+            ),
+          ),
         Positioned(
           right: 16,
           bottom: 120,

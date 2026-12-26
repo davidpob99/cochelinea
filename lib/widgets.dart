@@ -180,7 +180,7 @@ class SuspendedLabel extends StatelessWidget {
 
 Color _onColor(Color c) => ThemeData.estimateBrightnessForColor(c) == Brightness.dark ? Colors.white : Colors.black87;
 
-/// Stop code and a label with its source, in the source's color.
+/// Stop or station code and a label with its source, in the source's color.
 class StopSubtitle extends StatelessWidget {
   final String id;
   final String? code;
@@ -188,14 +188,14 @@ class StopSubtitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final source = Sources.of(id);
+    final source = Sources.owner(id);
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Wrap(
         spacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          if (code != null) Text('${t('Stop')} $code'),
+          if (code != null) Text('${t(source is StationSource ? 'Station' : 'Stop')} $code'),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(color: source.color, borderRadius: BorderRadius.circular(10)),
@@ -211,16 +211,16 @@ class StopSubtitle extends StatelessWidget {
 }
 
 /// The sources that own [ids], in the app's order.
-List<TransitSource> sourcesOf(Iterable<String> ids) {
-  final found = {for (final id in ids) Sources.of(id)};
-  return [...Sources.transit.where(found.contains)];
+List<DataSource> sourcesOf(Iterable<String> ids) {
+  final found = {for (final id in ids) Sources.owner(id)};
+  return [...Sources.all.where(found.contains)];
 }
 
 /// "All" plus one chip per source; hidden when there is nothing to choose.
 class SourceFilter extends StatelessWidget {
-  final List<TransitSource> sources;
-  final TransitSource? selected;
-  final ValueChanged<TransitSource?> onSelect;
+  final List<DataSource> sources;
+  final DataSource? selected;
+  final ValueChanged<DataSource?> onSelect;
   const SourceFilter(this.sources, this.selected, this.onSelect, {super.key});
 
   @override
@@ -235,7 +235,7 @@ class SourceFilter extends StatelessWidget {
           ),
         );
 
-  Widget _chip(TransitSource? source, String label, Color color) {
+  Widget _chip(DataSource? source, String label, Color color) {
     final on = source == selected;
     return ChoiceChip(
       label: Text(label, style: TextStyle(color: on ? _onColor(color) : Colors.black87)),

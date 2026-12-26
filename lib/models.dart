@@ -65,6 +65,29 @@ class Stop extends Place {
       );
 }
 
+/// A station of public bikes, as it is now.
+class BikeStation extends Place {
+  final String? code;
+
+  /// Bikes ready to be taken, and free docks.
+  final int mechanical, electric, docks;
+
+  /// Whether bikes can be taken and returned.
+  final bool renting, returning;
+  const BikeStation({
+    required super.id,
+    required super.name,
+    required super.lat,
+    required super.lon,
+    this.code,
+    required this.mechanical,
+    required this.electric,
+    required this.docks,
+    this.renting = true,
+    this.returning = true,
+  });
+}
+
 class Departure {
   final String? routeId, lineId, lineCode, headsign;
   final DateTime time;

@@ -48,6 +48,39 @@ class _Fake implements TransitSource {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _FakeBikes implements StationSource {
+  final bool down;
+  _FakeBikes({this.down = false});
+
+  @override
+  String get id => 'bikes';
+  @override
+  String get name => 'BIKES';
+  @override
+  Color get color => Colors.orange;
+
+  @override
+  Future<List<BikeStation>> stations() async => down
+      ? throw Exception('bikes are down')
+      : const [
+          BikeStation(
+            id: 'bikes:1',
+            name: 'Plaza Mayor',
+            lat: 41.6,
+            lon: -4.7,
+            mechanical: 13,
+            electric: 14,
+            docks: 15,
+          ),
+        ];
+
+  @override
+  Future<List<BikeStation>> searchStations(String q) => stations();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   final original = Sources.all;
   tearDown(() => Sources.all = original);
@@ -104,6 +137,38 @@ void main() {
     await tester.pump();
     expect(find.text('Stop of A'), findsNothing);
     expect(find.text('Stop of B'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox()); // Stops its refresh timer.
+  });
+
+  test('a bike station has its own source, which has no lines', () {
+    final bikes = _FakeBikes();
+    Sources.all = [Sources.buscyl, bikes];
+    expect(Sources.owner('bikes:1'), bikes);
+    expect(Sources.owner('811'), Sources.buscyl);
+    expect(Sources.transit, [Sources.buscyl]);
+  });
+
+  test('the search joins stops and bike stations, also if the bikes are down', () async {
+    Sources.all = [_Fake('a'), _FakeBikes()];
+    expect((await Api.searchPlaces('plaza')).map((p) => p.id), ['a:s', 'bikes:1']);
+    Sources.all = [_Fake('a'), _FakeBikes(down: true)];
+    expect((await Api.searchPlaces('plaza')).map((p) => p.id), ['a:s']);
+  });
+
+  testWidgets('a favorite bike station shows its bikes instead of departures', (tester) async {
+    Sources.all = [_Fake('a'), _FakeBikes()];
+    final favorites = Favorites.instance.stops;
+    addTearDown(favorites.clear);
+    favorites.addAll([FavoriteStop('bikes:1', 'Plaza Mayor', '1'), FavoriteStop('a:1', 'Stop of A', '10')]);
+    await tester.pumpWidget(const MaterialApp(home: FavoritesScreen()));
+    await tester.pump();
+    for (final n in ['13', '14', '15']) {
+      expect(find.text(n), findsOneWidget);
+    }
+    await tester.tap(find.widgetWithText(ChoiceChip, 'BIKES'));
+    await tester.pump();
+    expect(find.text('Stop of A'), findsNothing);
+    expect(find.text('Plaza Mayor'), findsOneWidget);
     await tester.pumpWidget(const SizedBox()); // Stops its refresh timer.
   });
 
