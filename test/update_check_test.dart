@@ -9,10 +9,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-final _mobile = TargetPlatformVariant({TargetPlatform.android, TargetPlatform.iOS});
+final _ios = TargetPlatformVariant.only(TargetPlatform.iOS);
 
 void main() {
-  void setUpApp({String? installer}) {
+  void setUpApp() {
     lang.value = 'es';
     SharedPreferences.setMockInitialValues({});
     PackageInfo.setMockInitialValues(
@@ -21,7 +21,6 @@ void main() {
       version: '1.1.1',
       buildNumber: '3',
       buildSignature: '',
-      installerStore: installer,
     );
   }
 
@@ -52,7 +51,7 @@ void main() {
     await tester.pumpAndSettle();
     await check(tester);
     expect(find.text('Nueva versión disponible'), findsNothing);
-  }, variant: _mobile);
+  }, variant: _ios);
 
   testWidgets('a failed check is silent and tried again', (tester) async {
     setUpApp();
@@ -60,11 +59,11 @@ void main() {
     expect(find.text('Nueva versión disponible'), findsNothing);
     await check(tester);
     expect(find.text('Nueva versión disponible'), findsOneWidget);
-  }, variant: _mobile);
+  }, variant: _ios);
 
-  testWidgets('leaves Play installs to Play', (tester) async {
-    setUpApp(installer: 'com.android.vending');
+  testWidgets('Android does not notify', (tester) async {
+    setUpApp();
     await check(tester);
     expect(find.text('Nueva versión disponible'), findsNothing);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }

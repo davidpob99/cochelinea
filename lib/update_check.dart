@@ -13,10 +13,6 @@ import 'widgets.dart';
 const _latest = 'https://api.github.com/repos/davidpob99/cochelinea/releases/latest';
 const _key = 'update_notified';
 
-/// Stores that already tell the user about updates: Google Play and Obtainium (any flavor).
-bool storeNotifies(String? installer) =>
-    installer != null && (installer == 'com.android.vending' || installer.startsWith('dev.imranr.obtainium'));
-
 List<int>? _numbers(String version) => RegExp(r'^v?\d+(\.\d+)*$').hasMatch(version)
     ? [for (final n in version.replaceFirst('v', '').split('.')) int.parse(n)]
     : null;
@@ -31,28 +27,21 @@ bool isNewer(String tag, String current) {
   return false;
 }
 
-/// The GitHub release, if it is newer than [current] and has a file for this platform.
-({String tag, String url})? updateFrom(Map release, String current, String extension) {
+/// The GitHub release, if it is newer than [current] and has the iOS file.
+({String tag, String url})? updateFrom(Map release, String current) {
   final String tag = release['tag_name'];
-  final hasFile = (release['assets'] as List).any((a) => (a['name'] as String).endsWith(extension));
+  final hasFile = (release['assets'] as List).any((a) => (a['name'] as String).endsWith('.ipa'));
   return hasFile && isNewer(tag, current) ? (tag: tag, url: release['html_url']) : null;
 }
 
-/// Tells the user about a new version, once per version. Fails silently: the next launch tries again.
+/// Tells iOS users about a new version, once per version. Fails silently: the next launch tries again.
 Future<void> checkForUpdate(BuildContext context) async {
-  if (kIsWeb) return;
-  final extension = switch (defaultTargetPlatform) {
-    TargetPlatform.android => '.apk',
-    TargetPlatform.iOS => '.ipa',
-    _ => null,
-  };
-  if (extension == null) return;
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return;
   try {
     final info = await PackageInfo.fromPlatform();
-    if (defaultTargetPlatform == TargetPlatform.android && storeNotifies(info.installerStore)) return;
     final res = await http.get(Uri.parse(_latest)).timeout(const Duration(seconds: 10));
     if (res.statusCode != 200) return;
-    final update = updateFrom(jsonDecode(utf8.decode(res.bodyBytes)), info.version, extension);
+    final update = updateFrom(jsonDecode(utf8.decode(res.bodyBytes)), info.version);
     if (update == null) return;
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getString(_key) == update.tag || !context.mounted) return;
@@ -61,7 +50,6 @@ Future<void> checkForUpdate(BuildContext context) async {
     final ok = await showAdaptiveDialog<bool>(
       context: context,
       builder: (context) => AlertDialog.adaptive(
-        backgroundColor: isIOS(context) ? null : Colors.white,
         title: Text(t('New version available')),
         content: Text('Coche de Línea ${update.tag.replaceFirst('v', '')}'),
         actions: [

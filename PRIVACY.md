@@ -21,7 +21,7 @@ La app guarda solo en el almacenamiento local de tu dispositivo (o del navegador
 - Si quieres ver los buses y las bicis en el mapa.
 - El nombre y el número de tu tarjeta de transporte, si decides añadirla, para mostrar su código QR.
 - Una copia del catálogo de líneas y paradas y de los horarios, para que la app cargue más rápido y pueda calcular rutas.
-- La última versión nueva de la que te ha avisado la app, para no repetir el aviso (solo en Android e iOS).
+- La última versión nueva de la que te ha avisado la app, para no repetir el aviso (solo en iOS).
 
 Estos datos no salen de tu dispositivo. Se borran al desinstalar la app o al borrar los datos del navegador. Puedes eliminar la tarjeta en cualquier momento desde la propia app.
 
@@ -41,7 +41,7 @@ Para mostrar información, la app se conecta directamente a estos servicios:
 - **CartoCiudad, del Instituto Geográfico Nacional (cartociudad.es):** búsqueda de direcciones en «Cómo llegar». Se envía el texto que escribes en el buscador de origen y destino a partir de cuatro letras, también si es para guardar un sitio, y la dirección que eliges si hay que situarla. No se envía tu ubicación.
 - **Cloudflare (workers.dev):** solo en la versión web, un servidor intermedio propio reenvía los datos en tiempo real de AUVASA y del Ayuntamiento de Burgos. Recibe el número de la parada de Burgos que consultas y lo reenvía al Ayuntamiento. No guarda registros ni transmite datos tuyos a ninguno de los dos.
 - **GitHub (github.com, githubusercontent.com):** aloja la versión web de la app y, en todas las versiones, las líneas, paradas, horarios y trazados de AUVASA y de los autobuses de Burgos, y los horarios de Buscyl con los que se calculan las rutas. Al abrir una línea de AUVASA o de Burgos, o una ruta que la use, se descarga su trazado.
-- **API de GitHub (api.github.com):** al abrir la app de iOS, o la de Android instalada con el archivo `.apk`, se consulta cuál es la última versión publicada para avisarte si hay una nueva.
+- **API de GitHub (api.github.com):** solo en iOS, al abrir la app se consulta cuál es la última versión publicada para avisarte si hay una nueva.
 
 Como en cualquier conexión a internet, estos servicios reciben tu dirección IP y datos técnicos de la petición. La app no les envía tu nombre, tu tarjeta ni tu ubicación. Su tratamiento se rige por sus propias políticas de privacidad.
 

@@ -50,7 +50,7 @@ void main() {
     expect(isNewer('nightly', '1.0.0'), false);
   });
 
-  test('an update needs a file for the platform', () {
+  test('an update needs the iOS file', () {
     final release = {
       'tag_name': 'v1.2.0',
       'html_url': 'https://example.com',
@@ -58,16 +58,15 @@ void main() {
         {'name': 'cochelinea-1.2.0.ipa'},
       ],
     };
-    expect(updateFrom(release, '1.1.1', '.ipa'), (tag: 'v1.2.0', url: 'https://example.com'));
-    expect(updateFrom(release, '1.1.1', '.apk'), null);
-    expect(updateFrom(release, '1.2.0', '.ipa'), null);
-  });
-
-  test('knows the stores that notify by themselves', () {
-    expect(storeNotifies('com.android.vending'), true);
-    expect(storeNotifies('dev.imranr.obtainium.fdroid'), true);
-    expect(storeNotifies('com.google.android.packageinstaller'), false);
-    expect(storeNotifies(null), false);
+    expect(updateFrom(release, '1.1.1'), (tag: 'v1.2.0', url: 'https://example.com'));
+    expect(updateFrom(release, '1.2.0'), null);
+    final apkOnly = {
+      ...release,
+      'assets': [
+        {'name': 'cochelinea-1.2.0.apk'},
+      ],
+    };
+    expect(updateFrom(apkOnly, '1.1.1'), null);
   });
 
   final base = DateTime.utc(2026, 12, 22, 18);

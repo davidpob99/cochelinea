@@ -156,18 +156,6 @@ class _LineScreenState extends State<LineScreen> {
             ),
           ),
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Center(
-                child: FilledButton.icon(
-                  onPressed: _route == null ? null : () => showScheduleSheet(context, _route!),
-                  icon: const Icon(Icons.schedule),
-                  label: Text(t('Timetable')),
-                ),
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(
             child: SizedBox(
               height: 320,
               child: Stack(
@@ -189,6 +177,19 @@ class _LineScreenState extends State<LineScreen> {
                   if (_routes.length > 1)
                     Positioned(top: 12, left: 12, right: 12, child: MapOverlay(child: _directionToggle())),
                 ],
+              ),
+            ),
+          ),
+          // Below the direction toggle: each direction has its own timetable.
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Center(
+                child: FilledButton.icon(
+                  onPressed: _route == null ? null : () => showScheduleSheet(context, _route!),
+                  icon: const Icon(Icons.schedule),
+                  label: Text(t('Timetable')),
+                ),
               ),
             ),
           ),
