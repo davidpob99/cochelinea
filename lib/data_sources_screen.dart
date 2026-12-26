@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'i18n.dart';
 import 'widgets.dart';
 
-/// Where the app's data comes from, with the credits its licenses ask for.
+/// Where the app's data comes from.
 class DataSourcesScreen extends StatelessWidget {
   const DataSourcesScreen({super.key});
 
@@ -21,7 +21,7 @@ class DataSourcesScreen extends StatelessWidget {
         ..._source(
           'Buscyl',
           t(
-            'Metropolitan and regional buses: lines, stops, timetables and live times. Official website of the Junta de Castilla y León.',
+            'Metropolitan and regional buses: lines, stops, timetables and live times. Official website of the Junta de Castilla y León. Data adapted for this app.',
           ),
           [LinkTile(Icons.account_balance_outlined, t('Official website'), 'https://www.buscyl.es/')],
         ),
@@ -30,10 +30,7 @@ class DataSourcesScreen extends StatelessWidget {
           t(
             'City buses of Valladolid: lines, stops, timetables, live times and alerts. Source: AUVASA. Data adapted for this app.',
           ),
-          [
-            LinkTile(Icons.directions_bus_outlined, t('Open data'), 'https://www.auvasa.es/empresa/datos-abiertos/'),
-            LinkTile(Icons.copyright, t('License: CC BY 3.0 ES'), 'https://creativecommons.org/licenses/by/3.0/es/'),
-          ],
+          [LinkTile(Icons.directions_bus_outlined, t('Open data'), 'https://www.auvasa.es/empresa/datos-abiertos/')],
         ),
         ..._source(
           'SMYT',
@@ -47,10 +44,14 @@ class DataSourcesScreen extends StatelessWidget {
           t(
             'Public bikes of Valladolid: stations, bikes and free docks in real time. Source: BIKI (AUVASA). Data adapted for this app.',
           ),
-          [
-            LinkTile(Icons.directions_bike, t('Official website'), 'https://www.auvasa.es/biki/'),
-            LinkTile(Icons.copyright, t('License: CC BY 4.0'), 'https://creativecommons.org/licenses/by/4.0/'),
-          ],
+          [LinkTile(Icons.directions_bike, t('Official website'), 'https://www.auvasa.es/biki/')],
+        ),
+        ..._source(
+          'CartoCiudad',
+          t(
+            'Search for addresses in Directions: CartoCiudad CC-BY 4.0 scne.es (Instituto Geográfico Nacional).',
+          ),
+          [LinkTile(Icons.location_on_outlined, t('Official website'), 'https://www.cartociudad.es/')],
         ),
         ..._source(t('Map'), t('Map by OpenFreeMap, with data © OpenStreetMap contributors.'), [
           const LinkTile(Icons.map_outlined, 'OpenFreeMap', 'https://openfreemap.org'),

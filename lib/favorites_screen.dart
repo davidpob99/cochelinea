@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
@@ -82,53 +83,71 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           for (final s in all)
             if (source == null || Sources.owner(s.id) == source) s,
         ];
-        return ListView(
+        return ReorderableListView(
           padding: const EdgeInsets.only(bottom: 120),
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-              child: TextField(
-                onChanged: _search,
-                decoration: InputDecoration(
-                  hintText: t('Search line, stop or station'),
-                  prefixIcon: const Icon(Icons.search),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(32), borderSide: BorderSide.none),
+          buildDefaultDragHandles: false,
+          onReorderStart: (_) => HapticFeedback.mediumImpact(),
+          onReorderItem: (from, to) => Favorites.instance.reorder(
+            [...stops]
+              ..removeAt(from)
+              ..insert(to, stops[from]),
+          ),
+          header: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                child: TextField(
+                  onChanged: _search,
+                  decoration: InputDecoration(
+                    hintText: t('Search line, stop or station'),
+                    prefixIcon: const Icon(Icons.search),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(32), borderSide: BorderSide.none),
+                  ),
                 ),
               ),
-            ),
-            if (_results != null)
-              ..._searchResults()
-            else ...[
-              SourceFilter(sources, source, _selectSource),
-              SectionHeader(t('My favorites')),
-              if (stops.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Text(t('Tap the star on a stop to add it here.'), textAlign: TextAlign.center),
-                ),
+              if (_results != null)
+                ..._searchResults()
+              else ...[
+                SourceFilter(sources, source, _selectSource),
+                SectionHeader(t('My favorites')),
+                if (stops.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Text(t('Tap the star on a stop to add it here.'), textAlign: TextAlign.center),
+                  ),
+              ],
+            ],
+          ),
+          children: [
+            if (_results == null)
               for (final (i, s) in stops.indexed)
                 Padding(
+                  key: ValueKey(s.id),
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Material(
                     color: Colors.white,
                     child: Column(
                       children: [
-                        ListTile(
-                          contentPadding: const EdgeInsets.fromLTRB(20, 8, 4, 8),
-                          title: Text(s.name, style: const TextStyle(fontSize: 20)),
-                          subtitle: StopSubtitle(s.id, s.code),
-                          onTap: () => setState(() {
-                            if (!_expanded.remove(s.id)) _expanded.add(s.id);
-                          }),
-                          trailing: MoreButton([
-                            (
-                              label: t('Remove'),
-                              destructive: true,
-                              onTap: () => Favorites.instance.toggle(s.id, s.name, s.code),
-                            ),
-                          ]),
+                        ReorderableDelayedDragStartListener(
+                          index: i,
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.fromLTRB(20, 8, 4, 8),
+                            title: Text(s.name, style: const TextStyle(fontSize: 20)),
+                            subtitle: StopSubtitle(s.id, s.code),
+                            onTap: () => setState(() {
+                              if (!_expanded.remove(s.id)) _expanded.add(s.id);
+                            }),
+                            trailing: MoreButton([
+                              (
+                                label: t('Remove'),
+                                destructive: true,
+                                onTap: () => Favorites.instance.toggle(s.id, s.name, s.code),
+                              ),
+                            ]),
+                          ),
                         ),
                         if (_expanded.contains(s.id) || (i == 0 && _expanded.isEmpty)) ...[
                           const Divider(indent: 20, endIndent: 20, height: 1),
@@ -155,7 +174,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     ),
                   ),
                 ),
-            ],
           ],
         );
       },

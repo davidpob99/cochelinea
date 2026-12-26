@@ -16,31 +16,34 @@ Coche de Línea es una app no oficial y de código abierto para consultar horari
 La app guarda solo en el almacenamiento local de tu dispositivo (o del navegador, en la versión web):
 
 - Tus paradas y líneas favoritas.
+- Los sitios favoritos que guardes en «Cómo llegar», como casa o trabajo: su nombre y su posición.
 - El idioma elegido.
+- Si quieres ver los buses y las bicis en el mapa.
 - El nombre y el número de tu tarjeta de transporte, si decides añadirla, para mostrar su código QR.
-- Una copia del catálogo de líneas y paradas, para que la app cargue más rápido.
+- Una copia del catálogo de líneas y paradas y de los horarios, para que la app cargue más rápido y pueda calcular rutas.
 - La última versión nueva de la que te ha avisado la app, para no repetir el aviso (solo en Android e iOS).
 
 Estos datos no salen de tu dispositivo. Se borran al desinstalar la app o al borrar los datos del navegador. Puedes eliminar la tarjeta en cualquier momento desde la propia app.
 
 ## Ubicación
 
-La app solo accede a tu ubicación cuando pulsas el botón de localización del mapa, y únicamente para centrar el mapa en ella. La primera vez te pedirá permiso. La ubicación se procesa en el dispositivo: no se guarda ni se envía al desarrollador ni a terceros. Puedes negar o retirar el permiso en los ajustes del sistema; la app sigue funcionando sin él.
+La app accede a tu ubicación para centrar el mapa en ella, al abrirlo o al pulsar el botón de localización, y para calcular cómo llegar cuando eliges «Mi ubicación» como origen o destino. Las rutas se calculan en tu dispositivo y tu ubicación no se envía a nadie; lo que escribes para buscar un origen o un destino sí se envía al Instituto Geográfico Nacional, como se explica más abajo. La primera vez te pedirá permiso. La ubicación se procesa en el dispositivo: no se guarda ni se envía al desarrollador ni a terceros. Puedes negar o retirar el permiso en los ajustes del sistema; la app sigue funcionando sin él.
 
 ## Servicios de terceros
 
 Para mostrar información, la app se conecta directamente a estos servicios:
 
-- **Junta de Castilla y León (buscyl.es):** líneas, paradas, horarios y tiempos de paso. Se envía el identificador de la parada o la línea que consultas.
+- **Junta de Castilla y León (buscyl.es):** líneas, paradas, horarios y tiempos de paso. Se envía el identificador de la parada o la línea que consultas y, al abrir una ruta, el de las líneas que usa.
 - **OpenFreeMap (openfreemap.org):** estilo y teselas del mapa de la zona que estás viendo.
 - **AUVASA (auvasa.es):** tiempos de paso y avisos de los autobuses urbanos de Valladolid. No se envía qué parada o línea consultas. En las apps de Android e iOS la conexión es directa y sin cifrar, porque AUVASA no ofrece otra; en la versión web pasa por Cloudflare.
 - **Ayuntamiento de Burgos (aytoburgos.es):** tiempos de paso de los autobuses urbanos de Burgos. Se envía el número de la parada que consultas. En las apps de Android e iOS la conexión es directa; en la versión web pasa por Cloudflare.
 - **BIKI (publicbikesystem.net):** bicis y huecos libres de las estaciones de Valladolid. No se envía qué estación consultas.
+- **CartoCiudad, del Instituto Geográfico Nacional (cartociudad.es):** búsqueda de direcciones en «Cómo llegar». Se envía el texto que escribes en el buscador de origen y destino a partir de cuatro letras, también si es para guardar un sitio, y la dirección que eliges si hay que situarla. No se envía tu ubicación.
 - **Cloudflare (workers.dev):** solo en la versión web, un servidor intermedio propio reenvía los datos en tiempo real de AUVASA y del Ayuntamiento de Burgos. Recibe el número de la parada de Burgos que consultas y lo reenvía al Ayuntamiento. No guarda registros ni transmite datos tuyos a ninguno de los dos.
-- **GitHub (github.com, githubusercontent.com):** aloja la versión web de la app y, en todas las versiones, las líneas, paradas, horarios y trazados de AUVASA y de los autobuses de Burgos. Al abrir una de esas líneas se descarga su trazado.
+- **GitHub (github.com, githubusercontent.com):** aloja la versión web de la app y, en todas las versiones, las líneas, paradas, horarios y trazados de AUVASA y de los autobuses de Burgos, y los horarios de Buscyl con los que se calculan las rutas. Al abrir una línea de AUVASA o de Burgos, o una ruta que la use, se descarga su trazado.
 - **API de GitHub (api.github.com):** al abrir la app de iOS, o la de Android instalada con el archivo `.apk`, se consulta cuál es la última versión publicada para avisarte si hay una nueva.
 
-Como en cualquier conexión a internet, estos servicios reciben tu dirección IP y datos técnicos de la petición. La app no les envía ningún dato personal. Su tratamiento se rige por sus propias políticas de privacidad.
+Como en cualquier conexión a internet, estos servicios reciben tu dirección IP y datos técnicos de la petición. La app no les envía tu nombre, tu tarjeta ni tu ubicación. Su tratamiento se rige por sus propias políticas de privacidad.
 
 ## Estadísticas de la versión web
 

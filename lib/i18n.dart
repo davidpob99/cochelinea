@@ -3,7 +3,9 @@ import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-final lang = ValueNotifier(PlatformDispatcher.instance.locale.languageCode == 'es' ? 'es' : 'en');
+final lang = ValueNotifier(
+  PlatformDispatcher.instance.locale.languageCode == 'es' ? 'es' : 'en',
+);
 
 Future<void> loadLang() async {
   final saved = (await SharedPreferences.getInstance()).getString('lang');
@@ -30,8 +32,10 @@ const _es = {
   'Language': 'Idioma',
   'My alerts': 'Mis alertas',
   'Could not load alerts': 'No se pudieron cargar las alertas',
-  'No service changes on your favorite lines.': 'No hay afectaciones en tus líneas favoritas.',
-  'No service changes in this province.': 'No hay afectaciones en esta provincia.',
+  'No service changes on your favorite lines.':
+      'No hay afectaciones en tus líneas favoritas.',
+  'No service changes in this province.':
+      'No hay afectaciones en esta provincia.',
   'Service suspended': 'Servicio suspendido',
   'Transport card': 'Tarjeta de transporte',
   'Name': 'Nombre',
@@ -41,7 +45,8 @@ const _es = {
   'Edit': 'Editar',
   'Remove': 'Eliminar',
   'My card': 'Mi tarjeta',
-  'Add your transport card to show its QR code.': 'Añade tu tarjeta de transporte para mostrar su código QR.',
+  'Add your transport card to show its QR code.':
+      'Añade tu tarjeta de transporte para mostrar su código QR.',
   'Add card': 'Añadir tarjeta',
   'No upcoming departures': 'No hay próximas salidas',
   'Live': 'Tiempo real',
@@ -51,7 +56,8 @@ const _es = {
   'Timetable not published yet': 'Horario aún no publicado',
   'Could not load timetable': 'No se pudieron cargar los horarios',
   'To': 'Dirección',
-  'Tap the star on a stop to add it here.': 'Pulsa la estrella de una parada para añadirla aquí.',
+  'Tap the star on a stop to add it here.':
+      'Pulsa la estrella de una parada para añadirla aquí.',
   'My favorites': 'Mis favoritos',
   'Could not load departures': 'No se pudieron cargar las salidas',
   'Stops': 'Paradas',
@@ -64,14 +70,17 @@ const _es = {
   'Electric bikes': 'Bicis eléctricas',
   'Free docks': 'Huecos libres',
   'Could not load station': 'No se pudo cargar la estación',
-  'Bikes cannot be taken from this station now.': 'Ahora no se pueden coger bicis en esta estación.',
-  'Bikes cannot be returned to this station now.': 'Ahora no se pueden dejar bicis en esta estación.',
+  'Bikes cannot be taken from this station now.':
+      'Ahora no se pueden coger bicis en esta estación.',
+  'Bikes cannot be returned to this station now.':
+      'Ahora no se pueden dejar bicis en esta estación.',
   'Could not load lines': 'No se pudieron cargar las líneas',
   'Search line': 'Busca una línea',
   'All': 'Todas',
   'All operators': 'Todos los operadores',
   'My favorite lines': 'Mis líneas favoritas',
-  'Tap the star on a line to add it here.': 'Pulsa la estrella de una línea para añadirla aquí.',
+  'Tap the star on a line to add it here.':
+      'Pulsa la estrella de una línea para añadirla aquí.',
   'No lines found.': 'No se han encontrado líneas.',
   'Could not load stop': 'No se pudo cargar la parada',
   'Next departures': 'Próximas salidas',
@@ -80,24 +89,73 @@ const _es = {
   'Real time': 'Tiempo real',
   'Search line, stop or station': 'Busca una línea, parada o estación',
   'No results.': 'Sin resultados.',
-  'Unofficial app. It does not represent the Junta de Castilla y León, AUVASA, Burgos City Council or any other public entity.':
-      'App no oficial. No representa a la Junta de Castilla y León, a AUVASA, al Ayuntamiento de Burgos ni a ninguna otra entidad pública.',
+  'Unofficial app. It does not represent any public entity.':
+      'App no oficial. No representa a ninguna entidad pública.',
   'Data sources': 'Orígenes de los datos',
-  'Metropolitan and regional buses: lines, stops, timetables and live times. Official website of the Junta de Castilla y León.':
-      'Autobuses metropolitanos y regionales: líneas, paradas, horarios y tiempo real. Web oficial de la Junta de Castilla y León.',
-  'City buses of Valladolid: lines, stops, timetables, live times and alerts. Source: AUVASA. Data adapted for this app.':
-      'Autobuses urbanos de Valladolid: líneas, paradas, horarios, tiempo real y avisos. Fuente: AUVASA. Datos adaptados para esta app.',
-  'City buses of Burgos: lines, stops, timetables and live times. Source: Burgos City Council. Data adapted for this app.':
-      'Autobuses urbanos de Burgos: líneas, paradas, horarios y tiempo real. Fuente: Ayuntamiento de Burgos. Datos adaptados para esta app.',
-  'Public bikes of Valladolid: stations, bikes and free docks in real time. Source: BIKI (AUVASA). Data adapted for this app.':
-      'Bicis públicas de Valladolid: estaciones, bicis y huecos libres en tiempo real. Fuente: BIKI (AUVASA). Datos adaptados para esta app.',
+  'Metropolitan and regional buses: lines, stops, timetables and live times. Official website of the Junta de Castilla y León. Data adapted for this app.': 'Autobuses metropolitanos y regionales: líneas, paradas, horarios y tiempo real. Web oficial de la Junta de Castilla y León. Datos adaptados para esta app.',
+  'City buses of Valladolid: lines, stops, timetables, live times and alerts. Source: AUVASA. Data adapted for this app.': 'Autobuses urbanos de Valladolid: líneas, paradas, horarios, tiempo real y avisos. Fuente: AUVASA. Datos adaptados para esta app.',
+  'City buses of Burgos: lines, stops, timetables and live times. Source: Burgos City Council. Data adapted for this app.': 'Autobuses urbanos de Burgos: líneas, paradas, horarios y tiempo real. Fuente: Ayuntamiento de Burgos. Datos adaptados para esta app.',
+  'Public bikes of Valladolid: stations, bikes and free docks in real time. Source: BIKI (AUVASA). Data adapted for this app.': 'Bicis públicas de Valladolid: estaciones, bicis y huecos libres en tiempo real. Fuente: BIKI (AUVASA). Datos adaptados para esta app.',
   'Official website': 'Web oficial',
+  'Directions': 'Cómo llegar',
+  'Directions to here': 'Cómo llegar hasta aquí',
+  'Directions from here': 'Cómo llegar desde aquí',
+  'From': 'Origen',
+  'Bike': 'Bici',
+  'Favorite place': 'Sitio favorito',
+  'Favorite places': 'Sitios favoritos',
+  'Home': 'Casa',
+  'Work': 'Trabajo',
+  'Add home': 'Añadir casa',
+  'Add work': 'Añadir trabajo',
+  'Add another place': 'Añadir otro sitio',
+  'Rename': 'Cambiar nombre',
+  'Change location': 'Cambiar ubicación',
+  'Destination': 'Destino',
+  'Swap': 'Intercambiar',
+  'Leave now': 'Salir ahora',
+  'Choose a place': 'Elige un lugar',
+  'My location': 'Mi ubicación',
+  'Point on the map': 'Punto del mapa',
+  'Choose on the map': 'Elegir en el mapa',
+  'Use this point': 'Usar este punto',
+  'Search address': 'Busca una dirección',
+  'Could not load addresses': 'No se pudieron cargar las direcciones',
+  'Could not find where it is. Choose it on the map.':
+      'No se ha podido situar. Elígelo en el mapa.',
+  'Looking for routes…': 'Buscando rutas…',
+  'Routes': 'Rutas',
+  'Direct': 'Directo',
+  '1 change': '1 transbordo',
+  'changes': 'transbordos',
+  'Arrival': 'Llegada',
+  'Walk to': 'Camina hasta',
+  'Walk to the destination': 'Camina hasta el destino',
+  'Walk to the bike station': 'Camina hasta la estación de bicis',
+  'Take a bike at': 'Coge una bici en',
+  'Return it at': 'Déjala en',
+  'mechanical': 'mecánicas',
+  'electric': 'eléctricas',
+  'free docks': 'huecos libres',
+  'Check then if there are bikes': 'Comprueba entonces si hay bicis',
+  'Check then if there are free docks':
+      'Comprueba entonces si hay huecos libres',
+  'stops in between': 'paradas intermedias',
+  'No bus routes found.': 'No se han encontrado rutas en autobús.',
+  'There are no stops near the origin.': 'No hay paradas cerca del origen.',
+  'There are no stops near the destination.':
+      'No hay paradas cerca del destino.',
+  'Without timetable for that day:': 'Sin horario para ese día:',
+  'Your location is not available. Choose another place.':
+      'Tu ubicación no está disponible. Elige otro lugar.',
+  'Scheduled times, without delays. Walks and bike rides are estimated in a straight line.': 'Horario programado, sin contar retrasos. Los tramos a pie y en bici son una estimación en línea recta.',
   'Open data': 'Datos abiertos',
-  'License: CC BY 4.0': 'Licencia: CC BY 4.0',
-  'License: CC BY 3.0 ES': 'Licencia: CC BY 3.0 ES',
+  'Search for addresses in Directions: CartoCiudad CC-BY 4.0 scne.es (Instituto Geográfico Nacional).':
+      'Búsqueda de direcciones en «Cómo llegar»: CartoCiudad CC-BY 4.0 scne.es (Instituto Geográfico Nacional).',
   'Map by OpenFreeMap, with data © OpenStreetMap contributors.':
       'Mapa de OpenFreeMap, con datos © colaboradores de OpenStreetMap.',
-  'This QR does not replace the official app.': 'Este QR no sustituye a la app oficial.',
+  'This QR does not replace the official app.':
+      'Este QR no sustituye a la app oficial.',
   'Source code': 'Código fuente',
   'Report a problem': 'Informar de un problema',
   'Privacy policy': 'Política de privacidad',

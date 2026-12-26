@@ -5,6 +5,7 @@ import '../models.dart';
 import 'biki_source.dart';
 import 'burgos_source.dart';
 import 'buscyl_source.dart';
+import 'gtfs_schedule.dart';
 import 'gtfs_source.dart';
 
 /// A provider of places to show on the map.
@@ -23,6 +24,9 @@ abstract interface class DataSource {
 /// Scheduled transport: lines, stops and timetables.
 abstract interface class TransitSource implements DataSource {
   Future<Catalog> catalog();
+
+  /// The whole timetable, to plan journeys with.
+  Future<GtfsSchedule> timetable();
 
   /// [lon, lat] pairs, or null if no shape.
   Future<List<List<double>>?> routeShape(String routeId);

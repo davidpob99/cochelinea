@@ -8,7 +8,7 @@ import 'widgets.dart';
 class MapFilter extends StatelessWidget {
   final bool buses, bikes;
 
-  /// Whether there are bike stations in view; without them their chip is hidden.
+  /// Whether there are bike stations in view; without them their button is hidden.
   final bool hasBikes;
   final ValueChanged<bool> onBuses, onBikes;
   const MapFilter({
@@ -25,12 +25,12 @@ class MapFilter extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     spacing: 8,
     children: [
-      _chip(context, Icons.directions_bus, t('Buses'), accent, buses, onBuses),
-      if (hasBikes) _chip(context, Icons.directions_bike, t('Bikes'), mechanicalBikeColor, bikes, onBikes),
+      _circle(context, Icons.directions_bus, t('Buses'), accent, buses, onBuses),
+      if (hasBikes) _circle(context, Icons.directions_bike, t('Bikes'), mechanicalBikeColor, bikes, onBikes),
     ],
   );
 
-  Widget _chip(
+  Widget _circle(
     BuildContext context,
     IconData icon,
     String label,
@@ -38,17 +38,22 @@ class MapFilter extends StatelessWidget {
     bool selected,
     ValueChanged<bool> onSelected,
   ) {
-    return FilterChip(
-      label: Icon(icon, size: 22, color: selected ? Colors.white : color, semanticLabel: label),
-      tooltip: label,
-      selected: selected,
-      showCheckmark: false,
-      elevation: 2,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      selectedColor: color,
-      side: BorderSide(color: color, width: 1.5),
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      onSelected: onSelected,
+    return Semantics(
+      toggled: selected,
+      child: IconButton(
+        icon: Icon(icon, size: 24),
+        tooltip: label,
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(48),
+          shape: const CircleBorder(),
+          elevation: 2,
+          shadowColor: Colors.black,
+          foregroundColor: selected ? Colors.white : color,
+          backgroundColor: selected ? color : Theme.of(context).colorScheme.surface,
+          side: BorderSide(color: color, width: 1.5),
+        ),
+        onPressed: () => onSelected(!selected),
+      ),
     );
   }
 }

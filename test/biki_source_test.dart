@@ -95,10 +95,10 @@ void main() {
       ),
     );
     await tester.pumpWidget(filter(hasBikes: false));
-    expect(find.byType(FilterChip), findsOneWidget);
+    expect(find.byType(IconButton), findsOneWidget);
     await tester.pumpWidget(filter(hasBikes: true));
-    await tester.tap(find.byType(FilterChip).first);
-    await tester.tap(find.byType(FilterChip).last);
+    await tester.tap(find.byType(IconButton).first);
+    await tester.tap(find.byType(IconButton).last);
     expect(changes, [('buses', false), ('bikes', true)]);
   });
 
