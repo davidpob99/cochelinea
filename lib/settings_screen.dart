@@ -6,7 +6,7 @@ import 'widgets.dart';
 
 const _repo = 'https://github.com/davidpob99/cochelinea';
 const _source = 'https://www.buscyl.es/';
-const _privacy = 'https://davidpob99.github.io/cochelinea/privacy.html';
+const _privacy = 'https://cochedelinea.es/privacy.html';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});

@@ -7,8 +7,8 @@ Coche de Línea es una app no oficial y de código abierto para consultar horari
 ## Resumen
 
 - No hay cuentas de usuario ni registro.
-- El desarrollador no recoge, almacena ni comparte ningún dato personal.
-- No hay publicidad, analítica ni rastreadores.
+- No hay perfiles de usuario, y el desarrollador solo ve estadísticas agregadas de visitas a la web.
+- No hay publicidad ni rastreadores. La versión web cuenta las visitas sin cookies; las apps de Android e iOS no llevan analítica.
 - Lo que guardas en la app se queda en tu dispositivo.
 
 ## Datos guardados en tu dispositivo
@@ -38,9 +38,19 @@ Para mostrar información, la app se conecta directamente a estos servicios:
 
 Como en cualquier conexión a internet, estos servicios reciben tu dirección IP y datos técnicos de la petición. La app no les envía ningún dato personal. Su tratamiento se rige por sus propias políticas de privacidad.
 
+## Estadísticas de la versión web
+
+Solo si abres la app desde el navegador, se usa Cloudflare Web Analytics para saber cuánto se usa la web.
+
+- **Qué se mide:** visitas, página de procedencia, país, navegador, sistema operativo, tipo de dispositivo y tiempos de carga. El desarrollador solo ve los totales.
+- **Qué no se envía:** tus favoritos, tu tarjeta de transporte ni tu ubicación.
+- **Cookies:** no usa cookies ni guarda nada en tu dispositivo.
+
+Al conectarse, Cloudflare recibe tu dirección IP. Puedes impedirlo con un bloqueador de contenido; la app sigue funcionando igual. Más información en la [política de privacidad de Cloudflare](https://www.cloudflare.com/privacypolicy/).
+
 ## Menores
 
-La app no está dirigida específicamente a menores y no recoge datos de ningún usuario.
+La app no está dirigida específicamente a menores.
 
 ## Cambios
 
