@@ -75,7 +75,10 @@ const _es = {
   'Source code': 'Código fuente',
   'Report a problem': 'Informar de un problema',
   'Privacy policy': 'Política de privacidad',
-  'License: GPL-3.0': 'Licencia: GPL-3.0',
+  'New version available': 'Nueva versión disponible',
+  'Update': 'Actualizar',
+  'Not now': 'Ahora no',
+  'License: GPL-3.0':'Licencia: GPL-3.0',
   'Free software under the GPL-3.0 license, without any warranty.':
       'Software libre bajo licencia GPL-3.0, sin ninguna garantía.',
 };
