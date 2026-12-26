@@ -241,18 +241,20 @@ class _MapScreenState extends State<MapScreen> {
             left: 72,
             top: MediaQuery.paddingOf(context).top + 6,
             height: 48,
-            child: MapFilter(
-              buses: _buses,
-              bikes: _bikes,
-              hasBikes: _bikesInView,
-              onBuses: (on) {
-                setState(() => _buses = on);
-                _draw();
-              },
-              onBikes: (on) {
-                setState(() => _bikes = on);
-                _draw();
-              },
+            child: MapOverlay(
+              child: MapFilter(
+                buses: _buses,
+                bikes: _bikes,
+                hasBikes: _bikesInView,
+                onBuses: (on) {
+                  setState(() => _buses = on);
+                  _draw();
+                },
+                onBikes: (on) {
+                  setState(() => _bikes = on);
+                  _draw();
+                },
+              ),
             ),
           ),
         Positioned(
