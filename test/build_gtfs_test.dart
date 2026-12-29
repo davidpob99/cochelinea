@@ -42,7 +42,7 @@ void main() {
   });
 
   test('calendar.txt weekdays and exceptions are combined', () {
-    final days = buildGtfs(
+    final schedule = buildGtfs(
       {
         ...sampleTables(),
         'calendar': parseTable(
@@ -53,8 +53,17 @@ void main() {
       },
       prefix: 'city',
       provinceId: '47',
-    ).data['schedule']['days'];
-    expect(days.keys, ['2027-01-04', '2027-01-06', '2027-01-11', '2027-01-12']);
+    ).data['schedule'];
+    expect(
+      [
+        for (final e in (schedule['services'] as Map).entries)
+          if ((e.value as List).isNotEmpty) e.key,
+      ],
+      ['2027-01-04', '2027-01-06', '2027-01-11', '2027-01-12'],
+    );
+    // The days without service are in the timetable too.
+    expect(schedule['days'], hasLength(9));
+    expect(schedule['services']['2027-01-05'], isEmpty);
   });
 
   test('shapes are ordered [lon, lat] pairs', () {
@@ -73,6 +82,18 @@ void main() {
   test('empty or expired feeds are refused', () {
     validate(data, DateTime(2027, 1, 11));
     expect(() => validate(data, DateTime(2028)), throwsFormatException);
+    final idle = buildGtfs(
+      {
+        ...sampleTables(),
+        'calendar': parseTable(
+          'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n'
+          'W,0,0,0,0,0,0,0,20270101,20281231\n',
+        ),
+      },
+      prefix: 'city',
+      provinceId: '47',
+    ).data;
+    expect(() => validate(idle, DateTime(2028)), throwsFormatException, reason: 'nothing runs any more');
     final empty = buildGtfs({...sampleTables(), 'trips': []}, prefix: 'city', provinceId: '47').data;
     expect(() => validate(empty, DateTime(2027, 1, 11)), throwsFormatException);
   });

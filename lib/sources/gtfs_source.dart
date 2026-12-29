@@ -67,6 +67,15 @@ const burgos = GtfsFeed(
   staticBase: '$dataBase/burgos',
 );
 
+/// City buses of Aranda de Duero. Only the timetable: there are no live times.
+const aranda = GtfsFeed(
+  id: 'aranda',
+  name: 'Bus Urbano Aranda',
+  mode: TransportMode.bus,
+  color: Color(0xFF0083C1),
+  staticBase: '$dataBase/aranda',
+);
+
 Future<Uint8List> _get(String url, {Duration timeout = const Duration(seconds: 10)}) async {
   final res = await http.get(Uri.parse(url)).timeout(timeout);
   if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode} from $url');

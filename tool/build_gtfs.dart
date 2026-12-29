@@ -88,23 +88,24 @@ T _commonest<T>(Iterable<T> values) {
   return count.entries.reduce((a, b) => b.value > a.value ? b : a).key;
 }
 
-/// ISO date → ids of the services running that day.
+/// ISO date → ids of the services running that day. The days calendar.txt covers are kept even
+/// if nothing runs: there is a timetable, without service.
 Map<String, Set<String>> _serviceDays(List<Row> calendar, List<Row> exceptions) {
   const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
   final days = <String, Set<String>>{};
   for (final c in calendar) {
     final end = _date(c['end_date']!);
     for (var d = _date(c['start_date']!); !d.isAfter(end); d = d.add(const Duration(days: 1))) {
-      if (c[weekdays[d.weekday - 1]] == '1') {
-        days.putIfAbsent(d.toIso8601String().substring(0, 10), () => {}).add(c['service_id']!);
-      }
+      final services = days.putIfAbsent(d.toIso8601String().substring(0, 10), () => {});
+      if (c[weekdays[d.weekday - 1]] == '1') services.add(c['service_id']!);
     }
   }
+  final covered = days.keys.toSet();
   for (final e in exceptions) {
     final services = days.putIfAbsent(_iso(e['date']!), () => {});
     e['exception_type'] == '1' ? services.add(e['service_id']!) : services.remove(e['service_id']);
   }
-  return days..removeWhere((_, services) => services.isEmpty);
+  return days..removeWhere((date, services) => services.isEmpty && !covered.contains(date));
 }
 
 Output buildGtfs(Map<String, List<Row>> gtfs, {required String prefix, required String provinceId}) {
@@ -259,7 +260,8 @@ void validate(Map<String, dynamic> data, DateTime now) {
     if ((value as List).isEmpty) throw FormatException('The feed has no $name');
   }
   final today = now.toIso8601String().substring(0, 10);
-  if (!(schedule['days'] as Map).keys.any((d) => (d as String).compareTo(today) >= 0)) {
+  final services = schedule['services'] as Map;
+  if (!services.entries.any((e) => (e.key as String).compareTo(today) >= 0 && (e.value as List).isNotEmpty)) {
     throw const FormatException('The timetable has expired');
   }
 }
