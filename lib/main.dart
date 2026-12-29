@@ -2,20 +2,23 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'alerts_screen.dart';
+import 'api.dart';
 import 'card_screen.dart';
-import 'catalog.dart';
 import 'favorites.dart';
 import 'favorites_screen.dart';
 import 'i18n.dart';
 import 'lines_screen.dart';
 import 'map_screen.dart';
 import 'native_tab_bar.dart';
+import 'planner/saved_places.dart';
+import 'update_check.dart';
 import 'widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Favorites.instance.load();
-  Catalog.load().ignore();
+  PlannerPrefs.instance.load();
+  Api.preload();
   await loadLang();
   runApp(const App());
 }
@@ -63,6 +66,12 @@ class _ShellState extends State<Shell> {
   static final _native = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => checkForUpdate(context));
+  }
+
+  @override
   Widget build(BuildContext context) => Scaffold(
     extendBody: true,
     body: IndexedStack(
@@ -76,45 +85,49 @@ class _ShellState extends State<Shell> {
             onTap: (i) => setState(() => _tab = i),
           )
         : SafeArea(
-            child: Container(
-              margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.95),
-                borderRadius: BorderRadius.circular(40),
-                border: Border.all(color: Colors.black12),
-                boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 12)],
-              ),
-              child: Row(
-                children: [
-                  for (final (i, (icon, _, label)) in _tabs.indexed)
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () => setState(() => _tab = i),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          decoration: BoxDecoration(
-                            color: i == _tab ? Colors.black.withValues(alpha: 0.07) : null,
-                            borderRadius: BorderRadius.circular(32),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(icon, color: i == _tab ? accent : Colors.black87),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  t(label),
-                                  maxLines: 1,
-                                  style: TextStyle(color: i == _tab ? accent : Colors.black87, fontSize: 13),
-                                ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: MapOverlay(
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.95),
+                    borderRadius: BorderRadius.circular(40),
+                    border: Border.all(color: Colors.black12),
+                    boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 12)],
+                  ),
+                  child: Row(
+                    children: [
+                      for (final (i, (icon, _, label)) in _tabs.indexed)
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() => _tab = i),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              decoration: BoxDecoration(
+                                color: i == _tab ? Colors.black.withValues(alpha: 0.07) : null,
+                                borderRadius: BorderRadius.circular(32),
                               ),
-                            ],
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(icon, color: i == _tab ? accent : Colors.black87),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      t(label),
+                                      maxLines: 1,
+                                      style: TextStyle(color: i == _tab ? accent : Colors.black87, fontSize: 13),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                ],
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

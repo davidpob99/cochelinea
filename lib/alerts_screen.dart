@@ -6,7 +6,7 @@ import 'favorites.dart';
 import 'line_screen.dart';
 import 'widgets.dart';
 
-/// Only source for now: lines whose name ends in "(SUSP)".
+/// Service changes: suspended lines, detours, closed stops.
 class AlertsScreen extends StatefulWidget {
   const AlertsScreen({super.key});
 
@@ -16,55 +16,45 @@ class AlertsScreen extends StatefulWidget {
 
 class _AlertsScreenState extends State<AlertsScreen> {
   String? _province; // null = favorites
-  late var _lines = Api.lines(q: '(SUSP)');
+  late var _alerts = Api.alerts();
 
   void _select(String? id) => setState(() {
     _province = id;
-    _lines = Api.lines(q: '(SUSP)', provinceId: id);
+    _alerts = Api.alerts(provinceId: id);
   });
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: const AppHeader(),
+    appBar: AppHeader(
+      action: IconButton(icon: const Icon(Icons.refresh), onPressed: () => _select(_province)),
+    ),
     body: ListenableBuilder(
       listenable: Favorites.instance,
       builder: (context, _) => FutureBuilder(
-        future: _lines,
+        future: _alerts,
         builder: (context, snap) {
           final fav = _province == null;
-          final lines = [
-            for (final l in snap.data ?? <Line>[])
-              if (!fav || Favorites.instance.hasLine(l.id)) l,
+          final loading = snap.connectionState != ConnectionState.done;
+          final alerts = [
+            for (final a in snap.data ?? const <LineAlert>[])
+              if (!fav || a.lines.any((l) => Favorites.instance.hasLine(l.id))) a,
           ];
           return ListView(
             padding: const EdgeInsets.only(bottom: 120),
             children: [
               ProvinceCircles(_province, _select),
               SectionHeader(fav ? t('My alerts') : t('Alerts')),
-              if (!snap.hasData)
+              if (loading || snap.hasError)
                 Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Center(
-                    child: snap.hasError ? Text(t('Could not load alerts')) : const CircularProgressIndicator(),
-                  ),
+                  child: Center(child: loading ? const CircularProgressIndicator() : Text(t('Could not load alerts'))),
                 )
-              else if (lines.isEmpty)
+              else if (alerts.isEmpty)
                 _empty(
                   fav ? t('No service changes on your favorite lines.') : t('No service changes in this province.'),
                 )
               else
-                for (final l in lines)
-                  Container(
-                    color: Colors.white,
-                    margin: const EdgeInsets.only(bottom: 1),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                      leading: LineBadge(l.code, l.color, size: 52),
-                      title: Text(l.name.replaceAll('(SUSP)', '').trim(), style: const TextStyle(fontSize: 17)),
-                      subtitle: const SuspendedLabel(),
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LineScreen(l))),
-                    ),
-                  ),
+                for (final a in alerts) _AlertTile(a),
             ],
           );
         },
@@ -88,4 +78,54 @@ class _AlertsScreenState extends State<AlertsScreen> {
       ],
     ),
   );
+}
+
+class _AlertTile extends StatelessWidget {
+  final LineAlert item;
+  const _AlertTile(this.item);
+
+  void _open(BuildContext context, Line line) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => LineScreen(line)));
+
+  @override
+  Widget build(BuildContext context) {
+    final (:alert, :lines) = item;
+    final description = alert.description;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 1),
+      child: Material(
+        color: Colors.white,
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          leading: lines.isEmpty
+              ? const SizedBox(width: 52, child: Icon(Icons.campaign_outlined, size: 32, color: accent))
+              : LineBadge(lines.first.code, lines.first.color, textColor: lines.first.textColor, size: 52),
+          title: Text(alert.title, style: const TextStyle(fontSize: 17)),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (alert.suspended) const SuspendedLabel(),
+              if (description != null && description.isNotEmpty) Text(description),
+              if (lines.length > 1)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final l in lines.skip(1))
+                        GestureDetector(
+                          onTap: () => _open(context, l),
+                          child: LineBadge(l.code, l.color, textColor: l.textColor, size: 32),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          onTap: lines.isEmpty ? null : () => _open(context, lines.first),
+        ),
+      ),
+    );
+  }
 }

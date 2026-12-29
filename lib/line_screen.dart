@@ -104,7 +104,7 @@ class _LineScreenState extends State<LineScreen> {
   }
 
   Future<void> _onStyleLoaded() async {
-    final color = '#${widget.line.color.toARGB32().toRadixString(16).substring(2)}';
+    final color = cssColor(widget.line.color);
     await _map!.addGeoJsonSource('route', {'type': 'FeatureCollection', 'features': []});
     await _map!.addLineLayer(
       'route',
@@ -140,7 +140,7 @@ class _LineScreenState extends State<LineScreen> {
         surfaceTintColor: Colors.white,
         centerTitle: true,
         toolbarHeight: 72,
-        title: LineBadge(line.code, line.color, size: 60),
+        title: LineBadge(line.code, line.color, textColor: line.textColor, size: 60),
         actions: [FavoriteLineStar(line), const SizedBox(width: 8)],
       ),
       body: CustomScrollView(
@@ -152,18 +152,6 @@ class _LineScreenState extends State<LineScreen> {
                 line.name,
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Center(
-                child: FilledButton.icon(
-                  onPressed: _route == null ? null : () => showScheduleSheet(context, _route!),
-                  icon: const Icon(Icons.schedule),
-                  label: Text(t('Timetable')),
-                ),
               ),
             ),
           ),
@@ -185,8 +173,23 @@ class _LineScreenState extends State<LineScreen> {
                             gestureRecognizers: {Factory(EagerGestureRecognizer.new)},
                           ),
                   ),
-                  if (_routes.length > 1) Positioned(top: 12, left: 12, right: 12, child: _directionToggle()),
+                  const Positioned.fill(child: MapModalBlocker()),
+                  if (_routes.length > 1)
+                    Positioned(top: 12, left: 12, right: 12, child: MapOverlay(child: _directionToggle())),
                 ],
+              ),
+            ),
+          ),
+          // Below the direction toggle: each direction has its own timetable.
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Center(
+                child: FilledButton.icon(
+                  onPressed: _route == null ? null : () => showScheduleSheet(context, _route!),
+                  icon: const Icon(Icons.schedule),
+                  label: Text(t('Timetable')),
+                ),
               ),
             ),
           ),

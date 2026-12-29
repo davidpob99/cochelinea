@@ -1,0 +1,55 @@
+name: Buscyl timetables
+
+# Collects the timetables the route planner needs and publishes them in buscyl/ on the `data`
+# branch. Buscyl only gives them by route and day, up to 30 days ahead, so this takes over an
+# hour. Schedules only run on the repository's default branch (main).
+on:
+  schedule:
+    - cron: '20 1 * * 1'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Days to collect at most (all if empty)
+        required: false
+  # Also when the collector changes.
+  push:
+    branches: [develop]
+    paths:
+      - tool/build_buscyl.dart
+      - tool/publish_buscyl.sh
+      - lib/buscyl.dart
+      - .github/workflows/buscyl.yml
+
+permissions:
+  contents: write
+
+# Shared with gtfs.yml: both publish on `data`, one at a time.
+concurrency:
+  group: gtfs
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: 3.50.1
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      # If Buscyl stops answering, the days already collected are published and the job fails.
+      - name: Collect and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.days }}
+        run: |
+          gh auth setup-git
+          git config user.name github-actions-bot
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tool/publish_buscyl.sh

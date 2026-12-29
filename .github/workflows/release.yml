@@ -164,6 +164,7 @@ jobs:
           # Google requires it for some uploads and rejects it for the rest.
           changesNotSentForReview: ${{ vars.PLAY_MANUAL_REVIEW == 'true' }}
 
+  # The APK is not attached here: it is uploaded by hand, signed with Google Play's key.
   release:
     needs: [version, web, ios, android]
     runs-on: ubuntu-latest
@@ -176,9 +177,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ needs.version.outputs.tag }}" "cochelinea-${{ needs.version.outputs.name }}.ipa" \
+          gh release create "${{ needs.version.outputs.tag }}" \
+            "cochelinea-${{ needs.version.outputs.name }}.ipa" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Coche de Línea ${{ needs.version.outputs.name }}" \
+            --title "${{ needs.version.outputs.tag }}" \
             --generate-notes \
             ${{ needs.version.outputs.prerelease == 'true' && '--prerelease' || '' }}

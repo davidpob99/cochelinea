@@ -42,6 +42,7 @@ class DepartureList extends StatelessWidget {
                   LineBadge(
                     g.first.lineCode ?? '?',
                     lines[g.first.lineId]?.color ?? hexColor(null),
+                    textColor: lines[g.first.lineId]?.textColor ?? Colors.white,
                     size: 52,
                   ),
                   const SizedBox(width: 16),

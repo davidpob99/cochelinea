@@ -12,17 +12,19 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-GPL--3.0-blue?style=for-the-badge" alt="Licencia GPL-3.0"></a>
 </p>
 
-App no oficial para consultar el transporte metropolitano de Castilla y León: mapa de paradas, próximas salidas en tiempo real u horario programado, líneas, favoritos, afectaciones del servicio y el código QR de tu tarjeta de transporte.
+App no oficial para consultar el transporte metropolitano de Castilla y León y los autobuses urbanos de Valladolid (AUVASA), Burgos y Aranda de Duero y las bicis públicas de Valladolid (BIKI): mapa de paradas, próximas salidas en tiempo real u horario programado, líneas, favoritos, afectaciones del servicio y el código QR de tu tarjeta de transporte.
 
 Disponible para Android, iOS y web. En español e inglés.
 
 ## Funciones
 
-- **Mapa:** paradas de la zona visible, con botón para centrar el mapa en tu ubicación.
-- **Tiempo real:** búsqueda de líneas y paradas, y próximas salidas de tus paradas favoritas. Si no hay estimaciones en tiempo real, se muestra el horario programado.
+- **Mapa:** paradas de la zona visible, con botón para centrar el mapa en tu ubicación y filtro de buses y bicis.
+- **Tiempo real:** búsqueda de líneas y paradas, y próximas salidas de tus paradas favoritas, que puedes ordenar manteniéndolas pulsadas y arrastrándolas. Si no hay estimaciones en tiempo real, se muestra el horario programado.
+- **Bicis:** bicis mecánicas, eléctricas y huecos libres de cada estación de BIKI, en el mapa y en favoritos.
+- **Cómo llegar:** rutas en autobús entre dos direcciones, paradas o puntos del mapa, combinando transporte metropolitano y urbano, con transbordos, tramos a pie y las bicis de BIKI. Permite guardar sitios favoritos, como casa o trabajo. Se calculan en el dispositivo con el horario programado.
 - **Líneas:** búsqueda y filtro por provincia y operador, con el recorrido, las paradas y el trazado de cada línea.
 - **Tarjeta:** muestra el número de tu tarjeta de transporte como código QR.
-- **Alertas:** líneas con el servicio suspendido.
+- **Alertas:** líneas con el servicio suspendido, y desvíos y paradas suprimidas de AUVASA.
 
 ## Instalación
 
@@ -81,6 +83,13 @@ flutter build ipa             # iOS (requiere iOS 15.5 o superior)
 flutter build web --release   # Web
 ```
 
+Horarios de Buscyl para «Cómo llegar» (su API solo los da por línea y día, hasta 30 días). [buscyl.yml](.github/workflows/buscyl.yml) los actualiza cada semana. También se puede hacer en local:
+
+```sh
+tool/publish_buscyl.sh                # recoge lo que falta y lo publica en la rama data
+tool/publish_buscyl.sh --no-collect   # vuelve a publicar lo ya recogido
+```
+
 Comprobaciones:
 
 ```sh
@@ -90,12 +99,50 @@ flutter test
 
 ### Estructura
 
+- `lib/api.dart`: lo que usan las pantallas. Une los datos de todas las fuentes.
+- `lib/models.dart`: modelos (líneas, paradas, salidas, avisos…).
+- `lib/sources/`: fuentes de datos. `source.dart` define las interfaces y la lista de fuentes; `buscyl_source.dart` es Buscyl, y `gtfs_*.dart` sirve para cualquier operador con GTFS, como AUVASA. `burgos_source.dart` le añade el tiempo real de Burgos. `biki_source.dart` son las bicis de BIKI.
 - `lib/buscyl.dart`: cliente HTTP de la API de Buscyl.
-- `lib/catalog.dart`: catálogo de operadores, líneas, trayectos y paradas, guardado en local y actualizado cuando cambia su versión.
-- `lib/api.dart`: modelos y consultas (salidas en tiempo real y horario programado).
+- `lib/catalog.dart`: catálogo de operadores, líneas, trayectos y paradas de cada fuente, guardado en local y actualizado cuando cambia su versión.
+- `lib/planner/`: «Cómo llegar». `planner.dart` calcula las rutas y `addresses.dart` busca direcciones en CartoCiudad.
 - `lib/*_screen.dart`: pantallas de la app.
 - `lib/i18n.dart`: traducciones (el texto en inglés es la clave).
 - `lib/store/`: almacenamiento del catálogo en móvil y web.
+- `tool/build_gtfs.dart`: convierte un GTFS en los archivos que descarga la app.
+- `worker/`: proxy de Cloudflare para el tiempo real de AUVASA y Burgos en la web.
+
+### Datos de AUVASA
+
+- **Líneas, paradas y horarios:** el workflow `.github/workflows/gtfs.yml` convierte cada día el GTFS oficial y lo publica en la rama `data`. Solo se programa desde la rama por defecto del repositorio.
+- **Tiempo real y avisos:** Android e iOS leen directamente el GTFS-RT de AUVASA. La web usa el proxy, porque AUVASA no ofrece HTTPS ni CORS. Para desplegarlo: `cd worker && npx wrangler deploy`.
+
+### Datos de Burgos
+
+- **Líneas, paradas y horarios:** igual que AUVASA, desde el [GTFS del Ayuntamiento](https://www.aytoburgos.es/GTFS/Google_transit.zip). Si la conversión de un operador falla (por ejemplo, porque su horario ha caducado), el workflow conserva sus últimos datos, publica el resto y termina en error.
+- **Tiempo real:** no hay GTFS-RT. Se usa la consulta de la [web municipal](https://movilidad.aytoburgos.es/rutas-en-directo), que no está documentada y puede cambiar sin aviso; si falla, se muestra el horario. La web usa el proxy, porque la consulta no admite CORS.
+- **Avisos:** no se publican.
+
+### Datos de Aranda de Duero
+
+- **Líneas, paradas y horarios:** igual que AUVASA, desde la última versión del [GTFS del Ayuntamiento](https://arandadeduero.github.io/gtfs-busurbano/). No hay servicio los domingos ni la mayoría de los festivos.
+- **Tiempo real y avisos:** no se publican. Se muestra el horario.
+
+### Datos de BIKI
+
+- **Estaciones, bicis y huecos:** la app lee directamente el [GBFS 3.0](https://valladolid.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json) de BIKI, también en la web, porque admite CORS. No pasa por el workflow ni por el proxy.
+
+### Añadir otro operador
+
+Para añadir otro operador con GTFS, define su `GtfsFeed`, inclúyelo en `Sources.all` y añade su conversión al workflow. Un servicio sin líneas ni horarios, como las bicis, implementa `DataSource`.
+
+Para probar con datos locales:
+
+```sh
+dart run tool/build_gtfs.dart http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile web/gtfs/auvasa auvasa 47
+dart run tool/build_gtfs.dart https://www.aytoburgos.es/GTFS/Google_transit.zip web/gtfs/burgos burgos 9
+dart run tool/build_gtfs.dart https://github.com/arandadeduero/gtfs-busurbano/releases/latest/download/latest.zip web/gtfs/aranda aranda 9
+flutter run -d web-server --web-port 5050 --dart-define=GTFS_BASE=http://localhost:5050/gtfs
+```
 
 ## Problemas y sugerencias
 
@@ -108,6 +155,11 @@ La app no tiene cuentas, publicidad ni cookies de seguimiento. La versión web c
 ## Agradecimientos
 
 - **Datos de transporte:** líneas, paradas, horarios y tiempos de paso proceden de los servicios públicos de la [Junta de Castilla y León](https://www.jcyl.es) (Buscyl).
+- **Autobuses urbanos de Valladolid:** Fuente: [AUVASA](https://www.auvasa.es/empresa/datos-abiertos/). Datos adaptados, con licencia [CC BY 3.0 ES](https://creativecommons.org/licenses/by/3.0/es/).
+- **Autobuses urbanos de Burgos:** Fuente: [Ayuntamiento de Burgos](https://movilidad.aytoburgos.es/). Datos adaptados.
+- **Autobuses urbanos de Aranda de Duero:** Fuente: [Ayuntamiento de Aranda de Duero](https://arandadeduero.github.io/gtfs-busurbano/). Datos adaptados, con licencia [EUPL 1.2](https://eupl.eu/1.2/es/).
+- **Bicis públicas de Valladolid:** Fuente: [BIKI](https://www.auvasa.es/biki/) (AUVASA). Datos adaptados, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Direcciones:** CartoCiudad [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) [scne.es](https://www.scne.es), del Instituto Geográfico Nacional.
 - **Mapa:** estilo y teselas de [OpenFreeMap](https://openfreemap.org), con datos © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright).
 - **Diseño:** la interfaz está inspirada en la app de TMB (Transports Metropolitans de Barcelona).
 

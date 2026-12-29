@@ -4,6 +4,8 @@ import 'api.dart';
 import 'departures.dart';
 import 'i18n.dart';
 import 'line_screen.dart';
+import 'planner/place_picker.dart';
+import 'planner/planner_screen.dart';
 import 'widgets.dart';
 
 /// Stop name, its lines (tap opens the line) and next departures.
@@ -23,8 +25,22 @@ void showStopSheet(BuildContext context, Stop stop) {
         children: [
           ListTile(
             title: Text(stop.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-            subtitle: stop.code == null ? null : Text('${t('Stop')} ${stop.code}'),
+            subtitle: StopSubtitle(stop.id, stop.code),
             trailing: FavoriteStar(stop.id, stop.name, stop.code),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(builder: (_) => PlannerScreen(to: PlannerPlace.of(stop))),
+                ),
+                icon: const Icon(Icons.directions),
+                label: Text(t('Directions')),
+              ),
+            ),
           ),
           FutureBuilder(
             future: data,
@@ -50,7 +66,7 @@ void showStopSheet(BuildContext context, Stop stop) {
                         for (final l in lines.values)
                           GestureDetector(
                             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LineScreen(l))),
-                            child: LineBadge(l.code, l.color, size: 40),
+                            child: LineBadge(l.code, l.color, textColor: l.textColor, size: 40),
                           ),
                       ],
                     ),

@@ -1,7 +1,29 @@
 import 'package:cochelinea/api.dart';
+import 'package:cochelinea/sources/buscyl_source.dart';
+import 'package:cochelinea/update_check.dart';
+import 'package:cochelinea/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('map blockers add no HTML element outside the web', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Stack(
+          children: [
+            MapModalBlocker(),
+            MapOverlay(child: Text('control')),
+          ],
+        ),
+      ),
+    );
+    showDialog<void>(context: tester.element(find.text('control')), builder: (_) => const Text('dialog'));
+    await tester.pumpAndSettle();
+    expect(find.text('dialog'), findsOneWidget);
+    expect(find.text('control'), findsOneWidget);
+    expect(find.byType(HtmlElementView), findsNothing);
+  });
+
   test('parses departure and computes minutes', () {
     final t = DateTime.now().toUtc().add(const Duration(minutes: 8, seconds: 30));
     final d = Departure(lineCode: '10700', headsign: 'Zamora', time: t);
@@ -10,13 +32,41 @@ void main() {
   });
 
   test('trips are sorted by departure and may lack an arrival', () {
-    final trips = Trip.parse([
+    final trips = parseTrips([
       {'iIdExpedicion': 'b', 'dtHora': '2027-01-11T15:00:00Z', 'dtHoraLlegada': null},
       {'iIdExpedicion': 'a', 'dtHora': '2027-01-11T07:25:00Z', 'dtHoraLlegada': '2027-01-11T08:20:00Z'},
     ]);
     expect([for (final t in trips) t.id], ['a', 'b']);
     expect(trips.first.arrival, DateTime.utc(2027, 1, 11, 8, 20));
     expect(trips.last.arrival, null);
+  });
+
+  test('compares versions by number', () {
+    expect(isNewer('v1.10.0', '1.9.0'), true);
+    expect(isNewer('v1.2', '1.1.9'), true);
+    expect(isNewer('v1.1.1', '1.1.1'), false);
+    expect(isNewer('v1.1', '1.1.0'), false);
+    expect(isNewer('v1.0.9', '1.1.0'), false);
+    expect(isNewer('nightly', '1.0.0'), false);
+  });
+
+  test('an update needs the iOS file', () {
+    final release = {
+      'tag_name': 'v1.2.0',
+      'html_url': 'https://example.com',
+      'assets': [
+        {'name': 'cochelinea-1.2.0.ipa'},
+      ],
+    };
+    expect(updateFrom(release, '1.1.1'), (tag: 'v1.2.0', url: 'https://example.com'));
+    expect(updateFrom(release, '1.2.0'), null);
+    final apkOnly = {
+      ...release,
+      'assets': [
+        {'name': 'cochelinea-1.2.0.apk'},
+      ],
+    };
+    expect(updateFrom(apkOnly, '1.1.1'), null);
   });
 
   final base = DateTime.utc(2026, 12, 22, 18);

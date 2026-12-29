@@ -28,7 +28,7 @@ class _ScheduleSheet extends StatefulWidget {
 
 class _ScheduleSheetState extends State<_ScheduleSheet> {
   DateTime _day = DateUtils.dateOnly(DateTime.now());
-  late Future<List<Trip>> _trips = Schedule.trips(widget.route.id, _day);
+  late Future<DayTrips> _trips = Api.trips(widget.route.id, _day);
 
   Future<void> _pickDay() async {
     final today = DateUtils.dateOnly(DateTime.now());
@@ -41,7 +41,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
     if (day == null || !mounted) return;
     setState(() {
       _day = day;
-      _trips = Schedule.trips(widget.route.id, day);
+      _trips = Api.trips(widget.route.id, day);
     });
   }
 
@@ -66,15 +66,18 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
         future: _trips,
         builder: (_, snap) {
           if (!snap.hasData) return _Pending(failed: snap.hasError);
-          if (snap.data!.isEmpty) {
+          if (snap.data!.trips.isEmpty) {
             return Padding(
               padding: const EdgeInsets.all(20),
-              child: Text(t('No service on this day'), textAlign: TextAlign.center),
+              child: Text(
+                t(snap.data!.published ? 'No service on this day' : 'Timetable not published yet'),
+                textAlign: TextAlign.center,
+              ),
             );
           }
           return Column(
             children: [
-              for (final trip in snap.data!)
+              for (final trip in snap.data!.trips)
                 ExpansionTile(
                   key: ValueKey(trip.id),
                   shape: const Border(),
@@ -103,7 +106,7 @@ class _StopTimes extends StatefulWidget {
 }
 
 class _StopTimesState extends State<_StopTimes> {
-  late final _times = Schedule.stopTimes(widget.routeId, widget.trip, widget.day);
+  late final _times = Api.stopTimes(widget.routeId, widget.trip, widget.day);
 
   @override
   Widget build(BuildContext context) => FutureBuilder(

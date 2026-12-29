@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
-Future<File> _file() async => File('${(await getApplicationSupportDirectory()).path}/catalog.json');
+Future<File> _file(String name) async => File('${(await getApplicationSupportDirectory()).path}/$name.json');
 
-Future<String?> readCatalog() async {
-  final f = await _file();
+Future<String?> readCache(String name) async {
+  final f = await _file(name);
   return f.existsSync() ? f.readAsString() : null;
 }
 
-Future<void> writeCatalog(String data) async => (await _file()).writeAsString(data);
+Future<void> writeCache(String name, String data) async => (await _file(name)).writeAsString(data);
