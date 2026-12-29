@@ -12,7 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-GPL--3.0-blue?style=for-the-badge" alt="Licencia GPL-3.0"></a>
 </p>
 
-App no oficial para consultar el transporte metropolitano de Castilla y León y los autobuses urbanos de Valladolid (AUVASA) y Burgos y las bicis públicas de Valladolid (BIKI): mapa de paradas, próximas salidas en tiempo real u horario programado, líneas, favoritos, afectaciones del servicio y el código QR de tu tarjeta de transporte.
+App no oficial para consultar el transporte metropolitano de Castilla y León y los autobuses urbanos de Valladolid (AUVASA), Burgos y Aranda de Duero y las bicis públicas de Valladolid (BIKI): mapa de paradas, próximas salidas en tiempo real u horario programado, líneas, favoritos, afectaciones del servicio y el código QR de tu tarjeta de transporte.
 
 Disponible para Android, iOS y web. En español e inglés.
 
@@ -122,6 +122,11 @@ flutter test
 - **Tiempo real:** no hay GTFS-RT. Se usa la consulta de la [web municipal](https://movilidad.aytoburgos.es/rutas-en-directo), que no está documentada y puede cambiar sin aviso; si falla, se muestra el horario. La web usa el proxy, porque la consulta no admite CORS.
 - **Avisos:** no se publican.
 
+### Datos de Aranda de Duero
+
+- **Líneas, paradas y horarios:** igual que AUVASA, desde la última versión del [GTFS del Ayuntamiento](https://arandadeduero.github.io/gtfs-busurbano/). No hay servicio los domingos ni la mayoría de los festivos.
+- **Tiempo real y avisos:** no se publican. Se muestra el horario.
+
 ### Datos de BIKI
 
 - **Estaciones, bicis y huecos:** la app lee directamente el [GBFS 3.0](https://valladolid.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json) de BIKI, también en la web, porque admite CORS. No pasa por el workflow ni por el proxy.
@@ -135,6 +140,7 @@ Para probar con datos locales:
 ```sh
 dart run tool/build_gtfs.dart http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile web/gtfs/auvasa auvasa 47
 dart run tool/build_gtfs.dart https://www.aytoburgos.es/GTFS/Google_transit.zip web/gtfs/burgos burgos 9
+dart run tool/build_gtfs.dart https://github.com/arandadeduero/gtfs-busurbano/releases/latest/download/latest.zip web/gtfs/aranda aranda 9
 flutter run -d web-server --web-port 5050 --dart-define=GTFS_BASE=http://localhost:5050/gtfs
 ```
 
@@ -151,6 +157,7 @@ La app no tiene cuentas, publicidad ni cookies de seguimiento. La versión web c
 - **Datos de transporte:** líneas, paradas, horarios y tiempos de paso proceden de los servicios públicos de la [Junta de Castilla y León](https://www.jcyl.es) (Buscyl).
 - **Autobuses urbanos de Valladolid:** Fuente: [AUVASA](https://www.auvasa.es/empresa/datos-abiertos/). Datos adaptados, con licencia [CC BY 3.0 ES](https://creativecommons.org/licenses/by/3.0/es/).
 - **Autobuses urbanos de Burgos:** Fuente: [Ayuntamiento de Burgos](https://movilidad.aytoburgos.es/). Datos adaptados.
+- **Autobuses urbanos de Aranda de Duero:** Fuente: [Ayuntamiento de Aranda de Duero](https://arandadeduero.github.io/gtfs-busurbano/). Datos adaptados, con licencia [EUPL 1.2](https://eupl.eu/1.2/es/).
 - **Bicis públicas de Valladolid:** Fuente: [BIKI](https://www.auvasa.es/biki/) (AUVASA). Datos adaptados, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Direcciones:** CartoCiudad [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) [scne.es](https://www.scne.es), del Instituto Geográfico Nacional.
 - **Mapa:** estilo y teselas de [OpenFreeMap](https://openfreemap.org), con datos © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright).

@@ -40,6 +40,13 @@ class DataSourcesScreen extends StatelessWidget {
           [LinkTile(Icons.directions_bus_outlined, t('Official website'), 'https://movilidad.aytoburgos.es/')],
         ),
         ..._source(
+          'Bus Urbano Aranda',
+          t(
+            'City buses of Aranda de Duero: lines, stops and timetables. Source: Aranda de Duero City Council, EUPL 1.2 license. Data adapted for this app.',
+          ),
+          [LinkTile(Icons.directions_bus_outlined, t('Open data'), 'https://arandadeduero.github.io/gtfs-busurbano/')],
+        ),
+        ..._source(
           'BIKI',
           t(
             'Public bikes of Valladolid: stations, bikes and free docks in real time. Source: BIKI (AUVASA). Data adapted for this app.',

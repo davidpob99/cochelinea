@@ -54,7 +54,7 @@ class Sources {
   static final buscyl = BuscylSource();
 
   /// Replaceable in tests.
-  static List<DataSource> all = [buscyl, GtfsSource(auvasa), BurgosSource(), BikiSource()];
+  static List<DataSource> all = [buscyl, GtfsSource(auvasa), BurgosSource(), GtfsSource(aranda), BikiSource()];
 
   static Iterable<TransitSource> get transit => all.whereType<TransitSource>();
 
