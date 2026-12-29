@@ -21,11 +21,21 @@ void main() {
     expect(data['variant_stops']['city:2-0'], ['city:d']);
   });
 
+  test('with longest, the trip with the most stops gives them', () {
+    final tables = sampleTables();
+    tables['stop_times']!.addAll(
+      parseTable('trip_id,departure_time,stop_id,stop_sequence\nvariant,10:10:00,b,3\nvariant,10:20:00,c,4\n'),
+    );
+    final data = buildGtfs(tables, prefix: 'city', provinceOf: (_) => '47', longest: true).data;
+    expect(data['route_stops']['city:2-0'], ['city:a', 'city:d', 'city:b', 'city:c']);
+    expect(data['routes'][0]['headsign'], 'HOSPITAL');
+  });
+
   test('stop codes are the public number', () {
     String? code(String raw) => buildGtfs(
       {...sampleTables(), 'stops': parseTable('stop_id,stop_code,stop_name,stop_lat,stop_lon\na,$raw,A,41.6,-4.7\n')},
       prefix: 'city',
-      provinceId: '47',
+      provinceOf: (_) => '47',
     ).data['stops'][0]['code'];
     expect([code('PA00402'), code('10'), code('0010'), code('A1B'), code('')], ['402', '10', '0010', 'A1B', null]);
   });
@@ -52,7 +62,7 @@ void main() {
         'calendar_dates': parseTable('service_id,date,exception_type\nW,20270105,2\nW,20270106,1\n'),
       },
       prefix: 'city',
-      provinceId: '47',
+      provinceOf: (_) => '47',
     ).data['schedule']['days'];
     expect(days.keys, ['2027-01-04', '2027-01-06', '2027-01-11', '2027-01-12']);
   });
@@ -73,7 +83,7 @@ void main() {
   test('empty or expired feeds are refused', () {
     validate(data, DateTime(2027, 1, 11));
     expect(() => validate(data, DateTime(2028)), throwsFormatException);
-    final empty = buildGtfs({...sampleTables(), 'trips': []}, prefix: 'city', provinceId: '47').data;
+    final empty = buildGtfs({...sampleTables(), 'trips': []}, prefix: 'city', provinceOf: (_) => '47').data;
     expect(() => validate(empty, DateTime(2027, 1, 11)), throwsFormatException);
   });
 }

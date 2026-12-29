@@ -12,19 +12,19 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-GPL--3.0-blue?style=for-the-badge" alt="Licencia GPL-3.0"></a>
 </p>
 
-App no oficial para consultar el transporte metropolitano de Castilla y León y los autobuses urbanos de Valladolid (AUVASA) y Burgos y las bicis públicas de Valladolid (BIKI): mapa de paradas, próximas salidas en tiempo real u horario programado, líneas, favoritos, afectaciones del servicio y el código QR de tu tarjeta de transporte.
+App no oficial para consultar el transporte metropolitano de Castilla y León y los autobuses urbanos de Valladolid (AUVASA) y Burgos, los trenes de Cercanías, Proximidad, Regional y Avant (Renfe) y las bicis públicas de Valladolid (BIKI): mapa de paradas, próximas salidas en tiempo real u horario programado, líneas, favoritos, afectaciones del servicio y el código QR de tu tarjeta de transporte.
 
 Disponible para Android, iOS y web. En español e inglés.
 
 ## Funciones
 
-- **Mapa:** paradas de la zona visible, con botón para centrar el mapa en tu ubicación y filtro de buses y bicis.
+- **Mapa:** paradas de la zona visible, con botón para centrar el mapa en tu ubicación y filtro de buses, trenes y bicis.
 - **Tiempo real:** búsqueda de líneas y paradas, y próximas salidas de tus paradas favoritas, que puedes ordenar manteniéndolas pulsadas y arrastrándolas. Si no hay estimaciones en tiempo real, se muestra el horario programado.
 - **Bicis:** bicis mecánicas, eléctricas y huecos libres de cada estación de BIKI, en el mapa y en favoritos.
-- **Cómo llegar:** rutas en autobús entre dos direcciones, paradas o puntos del mapa, combinando transporte metropolitano y urbano, con transbordos, tramos a pie y las bicis de BIKI. Permite guardar sitios favoritos, como casa o trabajo. Se calculan en el dispositivo con el horario programado.
+- **Cómo llegar:** rutas en autobús y tren entre dos direcciones, paradas o puntos del mapa, combinando transporte metropolitano, urbano y ferroviario, con transbordos, tramos a pie y las bicis de BIKI. Permite guardar sitios favoritos, como casa o trabajo. Se calculan en el dispositivo con el horario programado.
 - **Líneas:** búsqueda y filtro por provincia y operador, con el recorrido, las paradas y el trazado de cada línea.
 - **Tarjeta:** muestra el número de tu tarjeta de transporte como código QR.
-- **Alertas:** líneas con el servicio suspendido, y desvíos y paradas suprimidas de AUVASA.
+- **Alertas:** líneas con el servicio suspendido, desvíos y paradas suprimidas de AUVASA, y avisos de Cercanías.
 
 ## Instalación
 
@@ -101,15 +101,15 @@ flutter test
 
 - `lib/api.dart`: lo que usan las pantallas. Une los datos de todas las fuentes.
 - `lib/models.dart`: modelos (líneas, paradas, salidas, avisos…).
-- `lib/sources/`: fuentes de datos. `source.dart` define las interfaces y la lista de fuentes; `buscyl_source.dart` es Buscyl, y `gtfs_*.dart` sirve para cualquier operador con GTFS, como AUVASA. `burgos_source.dart` le añade el tiempo real de Burgos. `biki_source.dart` son las bicis de BIKI.
+- `lib/sources/`: fuentes de datos. `source.dart` define las interfaces y la lista de fuentes; `buscyl_source.dart` es Buscyl, y `gtfs_*.dart` sirve para cualquier operador con GTFS, como AUVASA. `burgos_source.dart` le añade el tiempo real de Burgos y `renfe_source.dart` filtra los avisos de Renfe. `biki_source.dart` son las bicis de BIKI.
 - `lib/buscyl.dart`: cliente HTTP de la API de Buscyl.
 - `lib/catalog.dart`: catálogo de operadores, líneas, trayectos y paradas de cada fuente, guardado en local y actualizado cuando cambia su versión.
 - `lib/planner/`: «Cómo llegar». `planner.dart` calcula las rutas y `addresses.dart` busca direcciones en CartoCiudad.
 - `lib/*_screen.dart`: pantallas de la app.
 - `lib/i18n.dart`: traducciones (el texto en inglés es la clave).
 - `lib/store/`: almacenamiento del catálogo en móvil y web.
-- `tool/build_gtfs.dart`: convierte un GTFS en los archivos que descarga la app.
-- `worker/`: proxy de Cloudflare para el tiempo real de AUVASA y Burgos en la web.
+- `tool/build_gtfs.dart`: convierte un GTFS en los archivos que descarga la app. `tool/build_renfe.dart` lo usa para los trenes de Renfe.
+- `worker/`: proxy de Cloudflare para el tiempo real de AUVASA, Burgos y Renfe en la web.
 
 ### Datos de AUVASA
 
@@ -121,6 +121,14 @@ flutter test
 - **Líneas, paradas y horarios:** igual que AUVASA, desde el [GTFS del Ayuntamiento](https://www.aytoburgos.es/GTFS/Google_transit.zip). Si la conversión de un operador falla (por ejemplo, porque su horario ha caducado), el workflow conserva sus últimos datos, publica el resto y termina en error.
 - **Tiempo real:** no hay GTFS-RT. Se usa la consulta de la [web municipal](https://movilidad.aytoburgos.es/rutas-en-directo), que no está documentada y puede cambiar sin aviso; si falla, se muestra el horario. La web usa el proxy, porque la consulta no admite CORS.
 - **Avisos:** no se publican.
+
+### Datos de Renfe
+
+- **Líneas, estaciones y horarios:** el mismo workflow los obtiene de los dos GTFS de [Renfe Data](https://data.renfe.com/) (Cercanías, y alta velocidad, larga y media distancia). `tool/build_renfe.dart` se queda con los trenes de Cercanías, Proximidad, Regional y Avant que paran en Castilla y León.
+- **Líneas de Regional, Proximidad y Avant:** Renfe no les da número ni nombre, así que hay una por cada par de estaciones extremas. No tienen trazado: se dibujan de estación a estación.
+- **Proximidad:** el GTFS la publica como «Regional». Se distingue por el final de su `route_id` (`VRN`), que no está documentado y puede cambiar.
+- **Tiempo real:** GTFS-RT de Renfe, sin orden de parada ni fecha. En el de media distancia la hora prevista no es fiable, así que se usa el retraso. La web usa el proxy, porque no admite CORS.
+- **Avisos:** Renfe solo publica los de Cercanías.
 
 ### Datos de BIKI
 
@@ -135,6 +143,7 @@ Para probar con datos locales:
 ```sh
 dart run tool/build_gtfs.dart http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile web/gtfs/auvasa auvasa 47
 dart run tool/build_gtfs.dart https://www.aytoburgos.es/GTFS/Google_transit.zip web/gtfs/burgos burgos 9
+dart run tool/build_renfe.dart web/gtfs/renfe
 flutter run -d web-server --web-port 5050 --dart-define=GTFS_BASE=http://localhost:5050/gtfs
 ```
 
@@ -151,6 +160,7 @@ La app no tiene cuentas, publicidad ni cookies de seguimiento. La versión web c
 - **Datos de transporte:** líneas, paradas, horarios y tiempos de paso proceden de los servicios públicos de la [Junta de Castilla y León](https://www.jcyl.es) (Buscyl).
 - **Autobuses urbanos de Valladolid:** Fuente: [AUVASA](https://www.auvasa.es/empresa/datos-abiertos/). Datos adaptados, con licencia [CC BY 3.0 ES](https://creativecommons.org/licenses/by/3.0/es/).
 - **Autobuses urbanos de Burgos:** Fuente: [Ayuntamiento de Burgos](https://movilidad.aytoburgos.es/). Datos adaptados.
+- **Trenes:** Fuente: [Renfe Operadora](https://data.renfe.com/). Datos adaptados, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Bicis públicas de Valladolid:** Fuente: [BIKI](https://www.auvasa.es/biki/) (AUVASA). Datos adaptados, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Direcciones:** CartoCiudad [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) [scne.es](https://www.scne.es), del Instituto Geográfico Nacional.
 - **Mapa:** estilo y teselas de [OpenFreeMap](https://openfreemap.org), con datos © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright).

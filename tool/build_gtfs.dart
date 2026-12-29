@@ -6,6 +6,7 @@
 // dart run tool/build_gtfs.dart <zip path or URL> <output folder> <id prefix> <province id>
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
@@ -18,11 +19,12 @@ typedef Output = ({Map<String, dynamic> data, Map<String, List<List<double>>> sh
 
 Future<void> main(List<String> args) async {
   final [source, out, prefix, province] = args;
-  final bytes = source.startsWith('http') ? await _download(Uri.parse(source)) : await File(source).readAsBytes();
-  final result = buildGtfs(readGtfs(bytes), prefix: prefix, provinceId: province);
-  validate(result.data, DateTime.now());
+  publish(buildGtfs(readGtfs(await fetch(source)), prefix: prefix, provinceOf: (_) => province), out);
+}
 
-  // Nothing is written until the feed is known to be good.
+/// Writes the files the app downloads, only if the feed is good.
+void publish(Output result, String out) {
+  validate(result.data, DateTime.now());
   final dir = Directory(out);
   Directory('${dir.path}/shapes').createSync(recursive: true);
   File('${dir.path}/data.json').writeAsStringSync(jsonEncode(result.data));
@@ -36,6 +38,10 @@ Future<void> main(List<String> args) async {
     'version ${result.data['version']}',
   );
 }
+
+/// Content of a file or a URL.
+Future<List<int>> fetch(String source) =>
+    source.startsWith('http') ? _download(Uri.parse(source)) : File(source).readAsBytes();
 
 Future<List<int>> _download(Uri uri) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
@@ -89,7 +95,7 @@ T _commonest<T>(Iterable<T> values) {
 }
 
 /// ISO date → ids of the services running that day.
-Map<String, Set<String>> _serviceDays(List<Row> calendar, List<Row> exceptions) {
+Map<String, Set<String>> serviceDays(List<Row> calendar, List<Row> exceptions) {
   const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
   final days = <String, Set<String>>{};
   for (final c in calendar) {
@@ -107,7 +113,16 @@ Map<String, Set<String>> _serviceDays(List<Row> calendar, List<Row> exceptions) 
   return days..removeWhere((_, services) => services.isEmpty);
 }
 
-Output buildGtfs(Map<String, List<Row>> gtfs, {required String prefix, required String provinceId}) {
+/// [provinceOf] tells the province of a stop of the feed, null if it is out of the region. Give
+/// [maxSpeed] (km/h) if the vehicles go faster than a bus. A route shows the stops of its
+/// commonest trip or, with [longest], of the one with the most stops.
+Output buildGtfs(
+  Map<String, List<Row>> gtfs, {
+  required String prefix,
+  required String? Function(String stopId) provinceOf,
+  int? maxSpeed,
+  bool longest = false,
+}) {
   List<Row> table(String name) => gtfs[name] ?? const [];
   String id(String? raw) => '$prefix:$raw';
 
@@ -127,11 +142,22 @@ Output buildGtfs(Map<String, List<Row>> gtfs, {required String prefix, required 
     times.sort((a, b) => int.parse(a['stop_sequence']!) - int.parse(b['stop_sequence']!));
     final routeId = id('${t['route_id']}-${_text(t['direction_id']) ?? '0'}');
 
+    // Neither boarding at the last stop nor getting off at the first one needs to be said.
+    final noBoard = [
+      for (var i = 0; i < times.length - 1; i++)
+        if (times[i]['pickup_type'] == '1') i,
+    ];
+    final noAlight = [
+      for (var i = 1; i < times.length; i++)
+        if (times[i]['drop_off_type'] == '1') i,
+    ];
     final pattern = {
       'route': routeId,
       'headsign': _text(t['trip_headsign']),
       'stops': [for (final s in times) id(s['stop_id'])],
       'seqs': [for (final s in times) int.parse(s['stop_sequence']!)],
+      if (noBoard.isNotEmpty) 'no_board': noBoard,
+      if (noAlight.isNotEmpty) 'no_alight': noAlight,
     };
     final p = patterns.putIfAbsent(jsonEncode(pattern), () {
       patternJson.add(pattern);
@@ -157,9 +183,11 @@ Output buildGtfs(Map<String, List<Row>> gtfs, {required String prefix, required 
   final routes = <Map>[];
   final routeStops = <String, List<String>>{}, variantStops = <String, List<String>>{};
   tripsByRoute.forEach((routeId, trips) {
-    final main = _commonest(trips.map((t) => t.$2));
+    int length(int pattern) => (patternJson[pattern]['stops'] as List).length;
+    final most = trips.map((t) => length(t.$2)).reduce(max);
+    final main = _commonest(trips.map((t) => t.$2).where((p) => !longest || length(p) == most));
     final stops = patternJson[main]['stops'] as List<String>;
-    final headsign = _commonest(trips.map((t) => t.$1['trip_headsign'] ?? ''));
+    final headsign = _commonest(trips.where((t) => !longest || t.$2 == main).map((t) => t.$1['trip_headsign'] ?? ''));
     routes.add({
       'id': routeId,
       'line_id': id(trips.first.$1['route_id']),
@@ -177,7 +205,7 @@ Output buildGtfs(Map<String, List<Row>> gtfs, {required String prefix, required 
   final timezone = _text(table('agency').firstOrNull?['agency_timezone']) ?? 'Europe/Madrid';
   tzdata.initializeTimeZones();
   final location = tz.getLocation(timezone);
-  final days = _serviceDays(table('calendar'), table('calendar_dates'));
+  final days = serviceDays(table('calendar'), table('calendar_dates'));
 
   final data = <String, dynamic>{
     'operators': [
@@ -204,7 +232,7 @@ Output buildGtfs(Map<String, List<Row>> gtfs, {required String prefix, required 
             'name': s['stop_name'],
             'lat': double.parse(double.parse(s['stop_lat']!).toStringAsFixed(6)),
             'lon': double.parse(double.parse(s['stop_lon']!).toStringAsFixed(6)),
-            'province_id': provinceId,
+            'province_id': provinceOf(s['stop_id']!),
           },
     ],
     'route_stops': routeStops,
@@ -224,6 +252,7 @@ Output buildGtfs(Map<String, List<Row>> gtfs, {required String prefix, required 
       'patterns': patternJson,
       'profiles': profileJson,
       'trips': tripJson,
+      'max_speed': ?maxSpeed,
     },
   };
   final shapeIds = {for (final r in routes) ?r['shape'] as String?};

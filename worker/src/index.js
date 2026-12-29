@@ -1,4 +1,4 @@
-// Lets the web app read the live data of AUVASA (plain HTTP) and Burgos, which lack CORS.
+// Lets the web app read the live data of AUVASA (plain HTTP), Burgos and Renfe, which lack CORS.
 // Only these paths are forwarded.
 
 // By host name: Workers cannot fetch an IP address (this is the reverse DNS of 212.170.201.204).
@@ -19,10 +19,15 @@ const burgosEstimations = (stop) =>
 
 const PROTOBUF = 'application/x-protobuf';
 
+const RENFE = 'https://gtfsrt.renfe.com';
+
 // Each path's content type and upstream URL; no URL if the parameters are not valid.
 const FEEDS = {
   '/auvasa/tripupdate': { type: PROTOBUF, url: () => `${AUVASA}/tripupdate` },
   '/auvasa/alert': { type: PROTOBUF, url: () => `${AUVASA}/alert` },
+  '/renfe/trip_updates.pb': { type: PROTOBUF, url: () => `${RENFE}/trip_updates.pb` },
+  '/renfe/trip_updates_LD.pb': { type: PROTOBUF, url: () => `${RENFE}/trip_updates_LD.pb` },
+  '/renfe/alerts.pb': { type: PROTOBUF, url: () => `${RENFE}/alerts.pb` },
   '/burgos/estimations': {
     type: 'application/json; charset=utf-8',
     url: (params) => {

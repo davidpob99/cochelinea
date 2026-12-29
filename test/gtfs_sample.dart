@@ -35,4 +35,4 @@ Map<String, List<Row>> sampleTables() => {
     key: parseTable(value),
 };
 
-Output sampleGtfs() => buildGtfs(sampleTables(), prefix: 'city', provinceId: '47');
+Output sampleGtfs() => buildGtfs(sampleTables(), prefix: 'city', provinceOf: (_) => '47');

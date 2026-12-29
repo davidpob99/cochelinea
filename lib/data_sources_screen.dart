@@ -40,6 +40,13 @@ class DataSourcesScreen extends StatelessWidget {
           [LinkTile(Icons.directions_bus_outlined, t('Official website'), 'https://movilidad.aytoburgos.es/')],
         ),
         ..._source(
+          'Renfe',
+          t(
+            'Cercanías, Proximidad, Regional and Avant trains that stop in Castilla y León: lines, stations, timetables, live times and alerts. Source: Renfe Operadora, CC BY 4.0. Data adapted for this app.',
+          ),
+          [LinkTile(Icons.train_outlined, t('Open data'), 'https://data.renfe.com/')],
+        ),
+        ..._source(
           'BIKI',
           t(
             'Public bikes of Valladolid: stations, bikes and free docks in real time. Source: BIKI (AUVASA). Data adapted for this app.',

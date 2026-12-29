@@ -14,11 +14,16 @@ class TripPattern {
   final String? headsign;
   final List<String> stops;
   final List<int> sequences;
+
+  /// Positions where passengers cannot get on or off.
+  final Set<int> noBoard, noAlight;
   TripPattern(Map j)
     : routeId = j['route'],
       headsign = j['headsign'],
       stops = (j['stops'] as List).cast(),
-      sequences = (j['seqs'] as List).cast();
+      sequences = (j['seqs'] as List).cast(),
+      noBoard = {...?(j['no_board'] as List?)?.cast()},
+      noAlight = {...?(j['no_alight'] as List?)?.cast()};
 }
 
 /// A trip of the timetable, on every day its service runs.
@@ -33,6 +38,9 @@ class ScheduledTrip {
 }
 
 class GtfsSchedule {
+  /// What its vehicles can reach, in km/h. Above that, the data is wrong.
+  final int maxSpeed;
+
   /// ISO date → instant GTFS times count from, in UTC seconds.
   final Map<String, int> days;
   final Map<String, Set<int>> _services;
@@ -40,7 +48,8 @@ class GtfsSchedule {
   final _tripsByRoute = <String, List<ScheduledTrip>>{}, _tripsByStop = <String, List<ScheduledTrip>>{};
 
   GtfsSchedule(Map data)
-    : days = (data['days'] as Map).cast(),
+    : maxSpeed = data['max_speed'] ?? 120,
+      days = (data['days'] as Map).cast(),
       _services = {
         for (final e in (data['services'] as Map).entries) e.key as String: (e.value as List).cast<int>().toSet(),
       } {
@@ -59,6 +68,9 @@ class GtfsSchedule {
 
   DateTime _at(String date, ScheduledTrip t, int index) =>
       DateTime.fromMillisecondsSinceEpoch((days[date]! + t.start + t.offsets[index]) * 1000, isUtc: true);
+
+  /// Limits of a live update without a date to be believed.
+  static const _maxEarly = Duration(minutes: 15), _maxLate = Duration(hours: 12);
 
   Iterable<ScheduledTrip> get trips => _tripById.values;
 
@@ -87,16 +99,23 @@ class GtfsSchedule {
       if (!days.containsKey(date)) continue;
       for (final t in _tripsByStop[stopId] ?? const <ScheduledTrip>[]) {
         if (!runs(t, date)) continue;
-        final live = delays[GtfsRealtime.key(t.id, date)] ?? delays[GtfsRealtime.key(t.id, '')];
-        if (live?.cancelled ?? false) continue;
         final p = t.pattern;
+        final dated = delays[GtfsRealtime.key(t.id, date)];
+        final live = (dated ?? delays[GtfsRealtime.key(t.id, '')])?.on(p.stops, p.sequences);
+        if (live?.cancelled ?? false) continue;
         // Nobody boards at the last stop.
         for (var i = 0; i < p.stops.length - 1; i++) {
-          if (p.stops[i] != stopId || (live?.skipped.contains(p.sequences[i]) ?? false)) continue;
-          final delay = live?.delayAt(p.sequences[i], (sequence) {
+          if (p.stops[i] != stopId || p.noBoard.contains(i) || (live?.skipped.contains(p.sequences[i]) ?? false)) {
+            continue;
+          }
+          var delay = live?.delayAt(p.sequences[i], (sequence) {
             final at = p.sequences.indexOf(sequence);
             return at < 0 ? null : _at(date, t, at);
           });
+          // Without a date it may be about the same trip of another day.
+          if (dated == null && delay != null && (delay < -_maxEarly || delay > _maxLate)) {
+            delay = null;
+          }
           final time = _at(date, t, i).add(delay ?? Duration.zero);
           if (time.isBefore(now)) continue;
           final lineId = c.routeById[p.routeId]?['line_id'];

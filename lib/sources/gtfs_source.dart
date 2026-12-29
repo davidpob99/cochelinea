@@ -24,7 +24,11 @@ class GtfsFeed {
   final String staticBase;
 
   /// GTFS Realtime feeds, if any.
-  final String? tripUpdates, alerts;
+  final List<String> tripUpdates;
+  final String? alerts;
+
+  /// Whether the times of [tripUpdates] are less reliable than their delays.
+  final bool preferDelay;
 
   const GtfsFeed({
     required this.id,
@@ -32,8 +36,9 @@ class GtfsFeed {
     required this.mode,
     required this.color,
     required this.staticBase,
-    this.tripUpdates,
+    this.tripUpdates = const [],
     this.alerts,
+    this.preferDelay = false,
   });
 }
 
@@ -42,8 +47,8 @@ const dataBase = String.fromEnvironment(
   defaultValue: 'https://raw.githubusercontent.com/davidpob99/cochelinea/data',
 );
 
-// AUVASA's feeds are plain HTTP without CORS. Browsers cannot read them, so on web they go
-// through the proxy in worker/. If it fails, web shows the timetable.
+// AUVASA's feeds are plain HTTP, and neither they nor Renfe's have CORS. Browsers cannot read
+// them, so on web they go through the proxy in worker/. If it fails, web shows the timetable.
 const liveProxy = String.fromEnvironment('LIVE_PROXY', defaultValue: 'https://cochelinea.davidpblcrd.workers.dev');
 const _auvasaLive = kIsWeb ? '$liveProxy/auvasa' : 'http://212.170.201.204:50080/GTFSRTapi/api';
 
@@ -54,7 +59,7 @@ const auvasa = GtfsFeed(
   mode: TransportMode.bus,
   color: Color(0xFF5AD2B8), // Light green of its brand; the dark one looks black on the map.
   staticBase: '$dataBase/auvasa',
-  tripUpdates: '$_auvasaLive/tripupdate',
+  tripUpdates: ['$_auvasaLive/tripupdate'],
   alerts: '$_auvasaLive/alert',
 );
 
@@ -65,6 +70,20 @@ const burgos = GtfsFeed(
   mode: TransportMode.bus,
   color: Color(0xFFD32F2F),
   staticBase: '$dataBase/burgos',
+);
+
+const _renfeLive = kIsWeb ? '$liveProxy/renfe' : 'https://gtfsrt.renfe.com';
+
+/// Cercanías, Proximidad, Regional and Avant trains that stop in the region.
+const renfe = GtfsFeed(
+  id: 'renfe',
+  name: 'Renfe',
+  mode: TransportMode.train,
+  color: Color(0xFF7A1F6B), // Purple of its brand.
+  staticBase: '$dataBase/renfe',
+  tripUpdates: ['$_renfeLive/trip_updates.pb', '$_renfeLive/trip_updates_LD.pb'],
+  alerts: '$_renfeLive/alerts.pb',
+  preferDelay: true, // The times of trip_updates_LD can be hours off.
 );
 
 Future<Uint8List> _get(String url, {Duration timeout = const Duration(seconds: 10)}) async {
@@ -143,15 +162,17 @@ class GtfsSource implements TransitSource {
 
   (DateTime, Future<Map<String, TripDelay>>)? _live;
 
-  /// One request covers the whole network, so it is shared between stops.
+  /// Each request covers a whole network, so they are shared between stops.
   Future<Map<String, TripDelay>> _delays() {
-    final url = feed.tripUpdates;
-    if (url == null) return Future.value(const {});
+    if (feed.tripUpdates.isEmpty) return Future.value(const {});
     final now = DateTime.now();
     if (_live case (final until, final delays) when now.isBefore(until)) return delays;
-    final delays = _get(url)
-        .then((bytes) => GtfsRealtime.tripUpdates(bytes, DateTime.now()))
-        .catchError((_) => const <String, TripDelay>{}); // The timetable is still useful.
+    final delays = Future.wait([
+      for (final url in feed.tripUpdates)
+        _get(url)
+            .then((bytes) => GtfsRealtime.tripUpdates(bytes, DateTime.now(), prefix: id, preferDelay: feed.preferDelay))
+            .catchError((_) => const <String, TripDelay>{}), // The timetable is still useful.
+    ]).then((all) => {for (final trips in all) ...trips});
     // A bit less than the favorites refresh (30 s), so each refresh gets new data.
     _live = (now.add(const Duration(seconds: 25)), delays);
     return delays;

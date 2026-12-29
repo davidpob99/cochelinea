@@ -21,7 +21,7 @@ import 'stop_sheet.dart';
 import 'widgets.dart';
 
 const _minZoom = 13.0;
-const _busesKey = 'map_buses', _bikesKey = 'map_bikes';
+const _busesKey = 'map_buses', _trainsKey = 'map_trains', _bikesKey = 'map_bikes';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
@@ -32,7 +32,7 @@ class MapScreen extends StatefulWidget {
 
 class _MapScreenState extends State<MapScreen> {
   MapLibreMapController? _map;
-  final _stops = <String, Stop>{};
+  final _stops = <String, Stop>{}, _trainStops = <String, Stop>{};
   final _stations = <String, BikeStation>{};
 
   /// Images already in the current style.
@@ -40,24 +40,28 @@ class _MapScreenState extends State<MapScreen> {
   Timer? _debounce;
   late final Timer _refresh;
   bool _styleReady = false;
-  bool _buses = true, _bikes = true, _bikesInView = false;
+  bool _buses = true, _trains = true, _bikes = true;
+  bool _trainsInView = false, _bikesInView = false;
   bool _zoomedOut = true;
   bool _located = false;
   String? _style;
 
   // Runs again when the language (style) changes.
   Future<void> _onStyleLoaded() async {
-    await _map!.addGeoJsonSource('stops', {'type': 'FeatureCollection', 'features': []});
-    await _map!.addCircleLayer(
-      'stops',
-      'stops',
-      const CircleLayerProperties(
-        circleColor: '#ffffff',
-        circleRadius: 5,
-        circleStrokeColor: ['get', 'color'],
-        circleStrokeWidth: 5,
-      ),
-    );
+    // The trains, on top of the buses.
+    for (final name in ['stops', 'trains']) {
+      await _map!.addGeoJsonSource(name, {'type': 'FeatureCollection', 'features': []});
+      await _map!.addCircleLayer(
+        name,
+        name,
+        const CircleLayerProperties(
+          circleColor: '#ffffff',
+          circleRadius: 5,
+          circleStrokeColor: ['get', 'color'],
+          circleStrokeWidth: 5,
+        ),
+      );
+    }
     _icons.clear();
     await _map!.addGeoJsonSource('stations', {'type': 'FeatureCollection', 'features': []});
     await _map!.addSymbolLayer(
@@ -80,6 +84,7 @@ class _MapScreenState extends State<MapScreen> {
       final i = num.tryParse(id)?.toInt(); // feature id = index; string ids don't survive on Android
       final places = switch (layerId) {
         'stops' => _stops,
+        'trains' => _trainStops,
         'stations' => _stations,
         _ => const <String, Place>{},
       };
@@ -163,27 +168,29 @@ class _MapScreenState extends State<MapScreen> {
     for (final place in found) {
       switch (place) {
         case Stop():
-          _stops[place.id] = place;
+          (Sources.of(place.id).mode == TransportMode.train ? _trainStops : _stops)[place.id] = place;
         case BikeStation():
           _stations[place.id] = place;
       }
     }
-    setState(
-      () => _bikesInView = _stations.values.any(
-        (s) =>
-            s.lat >= b.southwest.latitude &&
-            s.lat <= b.northeast.latitude &&
-            s.lon >= b.southwest.longitude &&
-            s.lon <= b.northeast.longitude,
-      ),
-    );
+    bool inView(Place p) =>
+        p.lat >= b.southwest.latitude &&
+        p.lat <= b.northeast.latitude &&
+        p.lon >= b.southwest.longitude &&
+        p.lon <= b.northeast.longitude;
+    setState(() {
+      _trainsInView = _trainStops.values.any(inView);
+      _bikesInView = _stations.values.any(inView);
+    });
     await _draw();
   }
 
   /// Puts the places on the map, without the kinds the user has hidden.
   Future<void> _draw() async {
     if (!_styleReady) return;
-    await _show('stops', _buses ? _stops.values : const <Stop>[], (s) => {'color': cssColor(Sources.of(s.id).color)});
+    Map<String, String> color(Stop s) => {'color': cssColor(Sources.of(s.id).color)};
+    await _show('stops', _buses ? _stops.values : const <Stop>[], color);
+    await _show('trains', _trains ? _trainStops.values : const <Stop>[], color);
     if (!mounted) return;
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
     await Future.wait([for (final s in _stations.values) _addIcon(ringSteps(s), pixelRatio)]);
@@ -230,6 +237,7 @@ class _MapScreenState extends State<MapScreen> {
     if (!mounted) return;
     setState(() {
       _buses = prefs.getBool(_busesKey) ?? true;
+      _trains = prefs.getBool(_trainsKey) ?? true;
       _bikes = prefs.getBool(_bikesKey) ?? true;
     });
     await _draw();
@@ -344,11 +352,17 @@ class _MapScreenState extends State<MapScreen> {
               child: MapOverlay(
                 child: MapFilter(
                   buses: _buses,
+                  trains: _trains,
                   bikes: _bikes,
+                  hasTrains: _trainsInView,
                   hasBikes: _bikesInView,
                   onBuses: (on) {
                     setState(() => _buses = on);
                     _filterChanged(_busesKey, on);
+                  },
+                  onTrains: (on) {
+                    setState(() => _trains = on);
+                    _filterChanged(_trainsKey, on);
                   },
                   onBikes: (on) {
                     setState(() => _bikes = on);

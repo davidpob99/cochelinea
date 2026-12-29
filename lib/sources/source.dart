@@ -7,6 +7,7 @@ import 'burgos_source.dart';
 import 'buscyl_source.dart';
 import 'gtfs_schedule.dart';
 import 'gtfs_source.dart';
+import 'renfe_source.dart';
 
 /// A provider of places to show on the map.
 abstract interface class DataSource {
@@ -54,7 +55,7 @@ class Sources {
   static final buscyl = BuscylSource();
 
   /// Replaceable in tests.
-  static List<DataSource> all = [buscyl, GtfsSource(auvasa), BurgosSource(), BikiSource()];
+  static List<DataSource> all = [buscyl, GtfsSource(auvasa), BurgosSource(), RenfeSource(), BikiSource()];
 
   static Iterable<TransitSource> get transit => all.whereType<TransitSource>();
 

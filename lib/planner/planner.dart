@@ -27,23 +27,23 @@ const _maxWait = Duration(hours: 4);
 /// Leaving this much earlier (s) is not worth an option of its own.
 const _sameStart = 180;
 
-/// Buscyl's data has misplaced stops and made-up times. Faster than this in a straight line,
-/// with a minute for rounding, is one of those.
-const _maxSpeed = 120 / 3.6, _minHop = 2000.0;
+/// Buscyl's data has misplaced stops and made-up times. Faster than the vehicles can go
+/// (km/h) in a straight line, with a minute for rounding, is one of those.
+const _minHop = 2000.0;
 
-bool _possible(Point a, Point b, int seconds) {
+bool _possible(Point a, Point b, int seconds, int maxSpeed) {
   final distance = metres(a, b);
-  return distance <= _minHop || distance <= _maxSpeed * (seconds + 60);
+  return distance <= _minHop || distance <= maxSpeed / 3.6 * (seconds + 60);
 }
 
 /// Positions of the stops a trip can really serve at those times; empty if too few make sense.
 /// Those without a known place are left out.
-List<int> credibleStops(List<Point?> stops, List<int> times) {
+List<int> credibleStops(List<Point?> stops, List<int> times, {int maxSpeed = 120}) {
   final known = [
     for (var i = 0; i < stops.length; i++)
       if (stops[i] != null) i,
   ];
-  bool follows(int i, int j) => _possible(stops[i]!, stops[j]!, times[j] - times[i]);
+  bool follows(int i, int j) => _possible(stops[i]!, stops[j]!, times[j] - times[i], maxSpeed);
   var fine = true;
   for (var k = 1; k < known.length && fine; k++) {
     fine = follows(known[k - 1], known[k]);
@@ -168,6 +168,9 @@ class _Track {
   final trips = <Int32List>[];
   _Track(this.pattern, this.stops);
 
+  bool canBoard(int i) => !pattern.noBoard.contains(i);
+  bool canAlight(int i) => !pattern.noAlight.contains(i);
+
   bool accepts(Int32List times) {
     if (trips.isEmpty) return true;
     final last = trips.last;
@@ -247,7 +250,11 @@ class Network {
         if (!schedule.runs(t, date) || suspended.contains(t.pattern.routeId)) continue;
         final stops = stopsOf[t.pattern] ??= [for (final id in t.pattern.stops) stopIndex(id) ?? -1];
         final (kept, key) = served[t.offsets] ??= () {
-          final kept = credibleStops([for (final s in stops) s < 0 ? null : _points[s]], t.offsets);
+          final kept = credibleStops(
+            [for (final s in stops) s < 0 ? null : _points[s]],
+            t.offsets,
+            maxSpeed: schedule.maxSpeed,
+          );
           return (kept, kept.join(','));
         }();
         if (kept.length < 2) continue;
@@ -507,14 +514,14 @@ class Network {
         for (var i = first; i < track.stops.length; i++) {
           final s = track.stops[i];
           if (s < 0) continue;
-          if (board >= 0) {
+          if (board >= 0 && track.canAlight(i)) {
             final at = track.trips[trip][i];
             if (at < bestArrival[s] && at < bestEnd) {
               bestArrival[s] = arrival[s] = at;
               by[s] = (track: track, trip: trip, board: board, alight: i);
             }
           }
-          if (ready[s] < _never) {
+          if (ready[s] < _never && track.canBoard(i)) {
             final earlier = track.firstFrom(i, ready[s]);
             if (earlier < trip) {
               trip = earlier;
@@ -570,7 +577,7 @@ class Network {
     var board = first.board, leave = -_never;
     for (var i = 0; i < first.alight; i++) {
       final walk = access[first.track.stops[i]]?.seconds;
-      if (walk == null) continue;
+      if (walk == null || !first.track.canBoard(i)) continue;
       final at = first.track.trips[first.trip][i] - walk;
       if (at > leave) (board, leave) = (i, at);
     }
@@ -580,11 +587,11 @@ class Network {
       final a = rides[k], b = rides[k + 1];
       var best = _never, alight = a.alight, boardNext = b.board;
       for (var i = a.board + 1; i < a.track.stops.length; i++) {
-        if (a.track.stops[i] < 0) continue;
+        if (a.track.stops[i] < 0 || !a.track.canAlight(i)) continue;
         final walks = {for (final (s, walk) in _transfers(a.track.stops[i])) s: walk};
         for (var j = 0; j < b.alight; j++) {
           final walk = walks[b.track.stops[j]];
-          if (walk == null || walk >= best) continue;
+          if (walk == null || walk >= best || !b.track.canBoard(j)) continue;
           if (a.track.trips[a.trip][i] + walk + _changeTime > b.track.trips[b.trip][j]) continue;
           (best, alight, boardNext) = (walk, i, j);
         }

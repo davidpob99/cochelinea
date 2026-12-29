@@ -64,6 +64,7 @@ const _es = {
   'Stop': 'Parada',
   'Station': 'Estación',
   'Buses': 'Buses',
+  'Trains': 'Trenes',
   'Bikes': 'Bicis',
   'Bike stations': 'Estaciones de bicis',
   'Mechanical bikes': 'Bicis mecánicas',
@@ -95,6 +96,7 @@ const _es = {
   'Metropolitan and regional buses: lines, stops, timetables and live times. Official website of the Junta de Castilla y León. Data adapted for this app.': 'Autobuses metropolitanos y regionales: líneas, paradas, horarios y tiempo real. Web oficial de la Junta de Castilla y León. Datos adaptados para esta app.',
   'City buses of Valladolid: lines, stops, timetables, live times and alerts. Source: AUVASA. Data adapted for this app.': 'Autobuses urbanos de Valladolid: líneas, paradas, horarios, tiempo real y avisos. Fuente: AUVASA. Datos adaptados para esta app.',
   'City buses of Burgos: lines, stops, timetables and live times. Source: Burgos City Council. Data adapted for this app.': 'Autobuses urbanos de Burgos: líneas, paradas, horarios y tiempo real. Fuente: Ayuntamiento de Burgos. Datos adaptados para esta app.',
+  'Cercanías, Proximidad, Regional and Avant trains that stop in Castilla y León: lines, stations, timetables, live times and alerts. Source: Renfe Operadora, CC BY 4.0. Data adapted for this app.': 'Trenes de Cercanías, Proximidad, Regional y Avant con parada en Castilla y León: líneas, estaciones, horarios, tiempo real y avisos. Fuente: Renfe Operadora, CC BY 4.0. Datos adaptados para esta app.',
   'Public bikes of Valladolid: stations, bikes and free docks in real time. Source: BIKI (AUVASA). Data adapted for this app.': 'Bicis públicas de Valladolid: estaciones, bicis y huecos libres en tiempo real. Fuente: BIKI (AUVASA). Datos adaptados para esta app.',
   'Official website': 'Web oficial',
   'Directions': 'Cómo llegar',
@@ -141,7 +143,7 @@ const _es = {
   'Check then if there are free docks':
       'Comprueba entonces si hay huecos libres',
   'stops in between': 'paradas intermedias',
-  'No bus routes found.': 'No se han encontrado rutas en autobús.',
+  'No routes found.': 'No se han encontrado rutas.',
   'There are no stops near the origin.': 'No hay paradas cerca del origen.',
   'There are no stops near the destination.':
       'No hay paradas cerca del destino.',

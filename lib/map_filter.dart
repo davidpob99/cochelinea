@@ -1,22 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'i18n.dart';
+import 'sources/gtfs_source.dart';
 import 'station_icon.dart';
 import 'widgets.dart';
 
-/// Shows or hides the buses and the bikes on the map.
+/// Shows or hides the buses, the trains and the bikes on the map.
 class MapFilter extends StatelessWidget {
-  final bool buses, bikes;
+  final bool buses, trains, bikes;
 
-  /// Whether there are bike stations in view; without them their button is hidden.
-  final bool hasBikes;
-  final ValueChanged<bool> onBuses, onBikes;
+  /// Whether there are train and bike stations in view; without them their button is hidden.
+  final bool hasTrains, hasBikes;
+  final ValueChanged<bool> onBuses, onTrains, onBikes;
   const MapFilter({
     super.key,
     required this.buses,
+    required this.trains,
     required this.bikes,
+    required this.hasTrains,
     required this.hasBikes,
     required this.onBuses,
+    required this.onTrains,
     required this.onBikes,
   });
 
@@ -26,6 +30,7 @@ class MapFilter extends StatelessWidget {
     spacing: 8,
     children: [
       _circle(context, Icons.directions_bus, t('Buses'), accent, buses, onBuses),
+      if (hasTrains) _circle(context, Icons.train, t('Trains'), renfe.color, trains, onTrains),
       if (hasBikes) _circle(context, Icons.directions_bike, t('Bikes'), mechanicalBikeColor, bikes, onBikes),
     ],
   );

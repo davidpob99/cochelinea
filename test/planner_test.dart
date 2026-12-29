@@ -138,6 +138,51 @@ void main() {
     expect(credibleStops([null, ...line.skip(1)], times), [1, 2, 3, 4, 5]);
   });
 
+  test('trains can go faster than a bus', () {
+    // 167 km in 50 min.
+    const far = [(lat: 41.0, lon: -4.0), (lat: 42.5, lon: -4.0)];
+    expect(credibleStops(far, [0, 3000]), isEmpty);
+    expect(credibleStops(far, [0, 3000], maxSpeed: 270), [0, 1]);
+  });
+
+  test('nobody boards or gets off where the timetable does not allow it', () {
+    GtfsSchedule only(Map<String, List<int>> limits) => GtfsSchedule({
+      'days': {'2027-01-11': day0.millisecondsSinceEpoch ~/ 1000},
+      'services': {
+        '2027-01-11': [0],
+      },
+      'patterns': [
+        {
+          'route': 'T',
+          'stops': ['village', 'mid', 'station'],
+          'seqs': [0, 1, 2],
+          ...limits,
+        },
+      ],
+      'profiles': [
+        [
+          0,
+          [0, 900, 1800],
+        ],
+      ],
+      'trips': [
+        ['t', 0, 0, 480 * 60],
+      ],
+    });
+    final free = only({}),
+        noBoard = only({
+          'no_board': [1],
+        }),
+        noAlight = only({
+          'no_alight': [1],
+        });
+    expect(plan([free], 'mid', 'station', at(7)), hasLength(1));
+    expect(plan([noBoard], 'mid', 'station', at(7)), isEmpty);
+    expect(plan([noBoard], 'village', 'mid', at(7)), hasLength(1));
+    expect(plan([noAlight], 'village', 'mid', at(7)), isEmpty);
+    expect(plan([noAlight], 'village', 'station', at(7)), hasLength(1));
+  });
+
   test('suspended routes and nights at a station are left out', () {
     final s = schedule([
       (id: 'A', stops: ['village', 'mid'], minutes: [0, 10], starts: [480]),

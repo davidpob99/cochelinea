@@ -18,6 +18,20 @@ test('forwards a feed with CORS', async () => {
   assert.deepEqual([...new Uint8Array(await res.arrayBuffer())], [1, 2, 3]);
 });
 
+test("forwards only Renfe's feeds in use", async () => {
+  const asked = [];
+  globalThis.fetch = async (url) => (asked.push(url), new Response(new Uint8Array([1])));
+  for (const file of ['trip_updates.pb', 'trip_updates_LD.pb', 'alerts.pb']) {
+    assert.equal((await call(`/renfe/${file}`)).status, 200);
+  }
+  assert.deepEqual(asked, [
+    'https://gtfsrt.renfe.com/trip_updates.pb',
+    'https://gtfsrt.renfe.com/trip_updates_LD.pb',
+    'https://gtfsrt.renfe.com/alerts.pb',
+  ]);
+  assert.equal((await call('/renfe/vehicle_positions.pb')).status, 404);
+});
+
 test('anything else is refused without contacting AUVASA', async () => {
   globalThis.fetch = () => assert.fail('must not fetch');
   for (const path of ['/', '/auvasa/GTFSFile', '/constructor', '/?url=http://example.com']) {
