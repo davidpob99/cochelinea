@@ -12,6 +12,7 @@ on:
     paths:
       - tool/build_gtfs.dart
       - tool/alsa.dart
+      - tool/build_renfe.dart
       - .github/workflows/gtfs.yml
 
 permissions:
@@ -42,8 +43,8 @@ jobs:
         env:
           NAP_API_KEY: ${{ secrets.NAP_API_KEY }}
         run: |
-          convert() { # <id> <province id> <feed URL or file> [options]
-            dart run tool/build_gtfs.dart "$3" "out/$1" "$1" "$2" "${@:4}" && return
+          convert() { # <id> <command...>
+            dart run "${@:2}" && return
             echo "::error::Could not convert $1; keeping its published data"
             echo "failed=true" >> "$GITHUB_OUTPUT"
             rm -rf "out/$1" && mkdir -p out
@@ -51,10 +52,13 @@ jobs:
             git fetch -q --depth 1 origin data || exit 1
             if git cat-file -e "FETCH_HEAD:$1" 2>/dev/null; then git archive FETCH_HEAD "$1" | tar -x -C out || exit 1; fi
           }
-          convert auvasa 47 http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile
+          gtfs() { # <id> <province id> <feed URL or file> [options]
+            convert "$1" tool/build_gtfs.dart "$3" "out/$1" "$1" "$2" "${@:4}"
+          }
+          gtfs auvasa 47 http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile
           # Through worker/: www.aytoburgos.es does not answer GitHub's runners.
-          convert burgos 9 https://cochelinea.davidpblcrd.workers.dev/burgos/gtfs
-          convert aranda 9 https://github.com/arandadeduero/gtfs-busurbano/releases/latest/download/latest.zip
+          gtfs burgos 9 https://cochelinea.davidpblcrd.workers.dev/burgos/gtfs
+          gtfs aranda 9 https://github.com/arandadeduero/gtfs-busurbano/releases/latest/download/latest.zip
           # The national access point (NAP) wants a key and answers with a temporary link to the file.
           # If it fails there is no file, and so the conversion fails.
           nap() { # <file id> <output>
@@ -63,11 +67,12 @@ jobs:
               curl -sSf --retry 2 -m 120 -o "$2" "$link"
           }
           nap 1598 "$RUNNER_TEMP/salamanca.zip" || echo "::error::Could not download salamanca from the NAP"
-          convert salamanca 37 "$RUNNER_TEMP/salamanca.zip" --merge-days
+          gtfs salamanca 37 "$RUNNER_TEMP/salamanca.zip" --merge-days
           # ALSA's national feed, with the city buses of León and Palencia.
           nap 1133 "$RUNNER_TEMP/alsa.zip" || echo "::error::Could not download leon and palencia from the NAP"
-          convert leon 24 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
-          convert palencia 34 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
+          gtfs leon 24 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
+          gtfs palencia 34 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
+          convert renfe tool/build_renfe.dart out/renfe
           # buscyl.yml publishes it: publishing here must not delete it.
           # ls-remote tells "no data branch yet" from a failure, which stops here.
           published=$(git ls-remote origin refs/heads/data)
@@ -88,6 +93,7 @@ jobs:
           - `salamanca/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de Salamanca de Transportes. Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
           - `leon/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de ALSA (ALESA). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
           - `palencia/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de ALSA (PALBUS). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
+          - `renfe/`: Fuente: Renfe Operadora (https://data.renfe.com/), CC BY 4.0. Datos transformados.
           - `buscyl/`: Fuente: Junta de Castilla y León (https://www.buscyl.es/). Datos transformados. Generados por `.github/workflows/buscyl.yml`.
           EOF
           printf '\nÚltima ejecución: %s.\n' "$(date -u +'%Y-%m-%d %H:%M UTC')" >> out/README.md

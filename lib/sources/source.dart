@@ -7,6 +7,7 @@ import 'burgos_source.dart';
 import 'buscyl_source.dart';
 import 'gtfs_schedule.dart';
 import 'gtfs_source.dart';
+import 'renfe_source.dart';
 import 'salamanca_source.dart';
 
 /// A provider of places to show on the map.
@@ -63,6 +64,7 @@ class Sources {
     SalamancaSource(),
     GtfsSource(leon),
     GtfsSource(palencia),
+    RenfeSource(),
     BikiSource(),
   ];
 

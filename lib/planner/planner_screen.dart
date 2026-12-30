@@ -245,7 +245,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
                     ? 'There are no stops near the origin.'
                     : !journeys.stopsNearTo
                     ? 'There are no stops near the destination.'
-                    : 'No bus routes found.',
+                    : 'No routes found.',
               ),
             ),
           )

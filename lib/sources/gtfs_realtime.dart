@@ -13,7 +13,35 @@ class TripDelay {
   /// Reported passing time or delay by stop sequence, in order; both null = no data from there on.
   final List<({int sequence, DateTime? time, Duration? delay})> updates;
 
-  const TripDelay({this.cancelled = false, this.skipped = const {}, this.updates = const []});
+  /// The same for feeds that tell the stops by id instead of by sequence.
+  final Set<String> skippedStops;
+  final List<({String stop, DateTime? time, Duration? delay})> stopUpdates;
+
+  const TripDelay({
+    this.cancelled = false,
+    this.skipped = const {},
+    this.updates = const [],
+    this.skippedStops = const {},
+    this.stopUpdates = const [],
+  });
+
+  /// With the ids of [stops] turned into their [sequences].
+  TripDelay on(List<String> stops, List<int> sequences) {
+    if (skippedStops.isEmpty && stopUpdates.isEmpty) return this;
+    return TripDelay(
+      cancelled: cancelled,
+      skipped: {
+        ...skipped,
+        for (final (i, s) in stops.indexed)
+          if (skippedStops.contains(s)) sequences[i],
+      },
+      updates: [
+        ...updates,
+        for (final u in stopUpdates)
+          if (stops.indexOf(u.stop) case final i when i >= 0) (sequence: sequences[i], time: u.time, delay: u.delay),
+      ]..sort((a, b) => a.sequence - b.sequence),
+    );
+  }
 
   /// Delay at a stop: the one reported at it or at the closest previous stop.
   Duration? delayAt(int sequence, DateTime? Function(int sequence) scheduled) {
@@ -33,8 +61,14 @@ class GtfsRealtime {
 
   static String key(String tripId, String isoDate) => '$tripId|$isoDate';
 
-  /// Live trips by [key]. Trips without a date use an empty one.
-  static Map<String, TripDelay> tripUpdates(Uint8List bytes, DateTime now) {
+  /// Live trips by [key]. Trips without a date use an empty one. Stop ids get the source's
+  /// [prefix]. With [preferDelay], the time is only used where there is no delay.
+  static Map<String, TripDelay> tripUpdates(
+    Uint8List bytes,
+    DateTime now, {
+    String prefix = '',
+    bool preferDelay = false,
+  }) {
     final feed = _Message(bytes);
     final sent = feed.message(1)?.integer(3);
     if (sent == null || now.difference(_time(sent)) > maxAge) return const {};
@@ -47,22 +81,26 @@ class GtfsRealtime {
       final date = trip!.text(3);
       final skipped = <int>{};
       final updates = <({int sequence, DateTime? time, Duration? delay})>[];
+      final skippedStops = <String>{};
+      final stopUpdates = <({String stop, DateTime? time, Duration? delay})>[];
       for (final stop in update!.messages(2)) {
-        final sequence = stop.integer(1);
-        if (sequence == null) continue;
+        final sequence = stop.integer(1), id = stop.text(4);
+        if (sequence == null && id == null) continue;
         final relationship = stop.integer(5) ?? 0;
         if (relationship == 1) {
-          skipped.add(sequence);
+          sequence != null ? skipped.add(sequence) : skippedStops.add('$prefix:$id');
           continue;
         }
         final event = stop.message(3) ?? stop.message(2);
-        final time = event?.integer(2), delay = event?.integer(1);
-        if (relationship != 2 && time == null && delay == null) continue;
-        updates.add((
-          sequence: sequence,
-          time: relationship == 2 || time == null ? null : _time(time),
-          delay: relationship == 2 || delay == null ? null : Duration(seconds: delay),
-        ));
+        final seconds = event?.integer(2), late = event?.integer(1);
+        if (relationship != 2 && seconds == null && late == null) continue;
+        final delay = relationship == 2 || late == null ? null : Duration(seconds: late);
+        final time = relationship == 2 || seconds == null || (preferDelay && delay != null) ? null : _time(seconds);
+        if (sequence != null) {
+          updates.add((sequence: sequence, time: time, delay: delay));
+        } else {
+          stopUpdates.add((stop: '$prefix:$id', time: time, delay: delay));
+        }
       }
       final iso = date == null || date.length != 8
           ? ''
@@ -71,6 +109,8 @@ class GtfsRealtime {
         cancelled: trip.integer(4) == 3,
         skipped: skipped,
         updates: updates..sort((a, b) => a.sequence - b.sequence),
+        skippedStops: skippedStops,
+        stopUpdates: stopUpdates,
       );
     }
     return out;
@@ -81,8 +121,10 @@ class GtfsRealtime {
     final out = <Alert>[];
     for (final entity in _Message(bytes).messages(2)) {
       final alert = entity.message(5);
-      final title = alert?.message(10)?.message(1)?.text(1)?.trim();
-      if (title == null || title.isEmpty) continue;
+      final header = alert?.message(10)?.message(1)?.text(1)?.trim() ?? '';
+      final description = alert?.message(11)?.message(1)?.text(1)?.trim();
+      final title = header.isNotEmpty ? header : description ?? '';
+      if (title.isEmpty) continue;
       final periods = alert!.messages(1);
       final active = periods.any((p) {
         final start = p.integer(1) ?? 0, end = p.integer(2) ?? 0;
@@ -93,7 +135,7 @@ class GtfsRealtime {
       out.add(
         Alert(
           title: title,
-          description: alert.message(11)?.message(1)?.text(1)?.trim(),
+          description: header.isEmpty ? null : description,
           lineIds: {
             for (final a in affected)
               if (a.text(2) case final id?) '$prefix:$id',

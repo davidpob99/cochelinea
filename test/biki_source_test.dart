@@ -81,15 +81,18 @@ void main() {
     expect(ringSteps(station(50, 1, 0)), (23, 1));
   });
 
-  testWidgets('the map filter offers bikes only where there are some', (tester) async {
+  testWidgets('the map filter offers trains and bikes only where there are some', (tester) async {
     final changes = <(String, bool)>[];
-    Widget filter({required bool hasBikes}) => MaterialApp(
+    Widget filter({required bool hasBikes, bool hasTrains = false}) => MaterialApp(
       home: Material(
         child: MapFilter(
           buses: true,
+          trains: true,
           bikes: false,
+          hasTrains: hasTrains,
           hasBikes: hasBikes,
           onBuses: (on) => changes.add(('buses', on)),
+          onTrains: (on) => changes.add(('trains', on)),
           onBikes: (on) => changes.add(('bikes', on)),
         ),
       ),
@@ -100,6 +103,9 @@ void main() {
     await tester.tap(find.byType(IconButton).first);
     await tester.tap(find.byType(IconButton).last);
     expect(changes, [('buses', false), ('bikes', true)]);
+    await tester.pumpWidget(filter(hasBikes: false, hasTrains: true));
+    await tester.tap(find.byIcon(Icons.train));
+    expect(changes.last, ('trains', false));
   });
 
   testWidgets('the ring is painted as a PNG', (tester) async {

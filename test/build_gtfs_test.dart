@@ -21,11 +21,21 @@ void main() {
     expect(data['variant_stops']['city:2-0'], ['city:d']);
   });
 
+  test('with longest, the trip with the most stops gives them', () {
+    final tables = sampleTables();
+    tables['stop_times']!.addAll(
+      parseTable('trip_id,departure_time,stop_id,stop_sequence\nvariant,10:10:00,b,3\nvariant,10:20:00,c,4\n'),
+    );
+    final data = buildGtfs(tables, prefix: 'city', provinceOf: (_) => '47', longest: true).data;
+    expect(data['route_stops']['city:2-0'], ['city:a', 'city:d', 'city:b', 'city:c']);
+    expect(data['routes'][0]['headsign'], 'HOSPITAL');
+  });
+
   test('stop codes are the public number', () {
     String? code(String raw) => buildGtfs(
       {...sampleTables(), 'stops': parseTable('stop_id,stop_code,stop_name,stop_lat,stop_lon\na,$raw,A,41.6,-4.7\n')},
       prefix: 'city',
-      provinceId: '47',
+      provinceOf: (_) => '47',
     ).data['stops'][0]['code'];
     expect([code('PA00402'), code('10'), code('0010'), code('A1B'), code('')], ['402', '10', '0010', 'A1B', null]);
   });
@@ -50,7 +60,7 @@ void main() {
         ),
       },
       prefix: 'city',
-      provinceId: '47',
+      provinceOf: (_) => '47',
     ).data;
     expect([for (final l in data['lines']) (l['id'], l['code'], l['name'])], [('city:10011', '1', 'North - South')]);
     expect(
@@ -64,7 +74,7 @@ void main() {
 
   test('without a stop code, the number in the URL is used', () {
     final stops = parseTable('stop_id,stop_name,stop_lat,stop_lon,stop_url\na,A,41.6,-4.7,http://example.com/45\n');
-    final data = buildGtfs({...sampleTables(), 'stops': stops}, prefix: 'city', provinceId: '47').data;
+    final data = buildGtfs({...sampleTables(), 'stops': stops}, prefix: 'city', provinceOf: (_) => '47').data;
     expect(data['stops'][0]['code'], '45');
   });
 
@@ -83,7 +93,7 @@ void main() {
         'calendar_dates': parseTable('service_id,date,exception_type\nM,20270111,1\nT,20270112,1\n'),
       },
       prefix: 'city',
-      provinceId: '47',
+      provinceOf: (_) => '47',
       mergeDays: mergeDays,
     ).data['schedule'];
     List<int> starts(Map s, String day) => [
@@ -118,7 +128,7 @@ void main() {
         'calendar_dates': parseTable('service_id,date,exception_type\nW,20270105,2\nW,20270106,1\n'),
       },
       prefix: 'city',
-      provinceId: '47',
+      provinceOf: (_) => '47',
     ).data['schedule'];
     expect(
       [
@@ -157,10 +167,10 @@ void main() {
         ),
       },
       prefix: 'city',
-      provinceId: '47',
+      provinceOf: (_) => '47',
     ).data;
     expect(() => validate(idle, DateTime(2028)), throwsFormatException, reason: 'nothing runs any more');
-    final empty = buildGtfs({...sampleTables(), 'trips': []}, prefix: 'city', provinceId: '47').data;
+    final empty = buildGtfs({...sampleTables(), 'trips': []}, prefix: 'city', provinceOf: (_) => '47').data;
     expect(() => validate(empty, DateTime(2027, 1, 11)), throwsFormatException);
   });
 }

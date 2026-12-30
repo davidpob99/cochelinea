@@ -51,7 +51,7 @@ void main() {
             ),
           },
           prefix: 'city',
-          provinceId: '47',
+          provinceOf: (_) => '47',
         ).data,
       );
       final sunday = c.schedule.tripsOn('city:2-0', '2027-01-17');
@@ -71,7 +71,7 @@ void main() {
             ),
           },
           prefix: 'city',
-          provinceId: '47',
+          provinceOf: (_) => '47',
         ).data,
       );
       final today = c.schedule.departures(c, 'city:a', now, const {}).where((d) => d.time.day == 11);
@@ -144,7 +144,7 @@ void main() {
             ],
         },
         prefix: 'city',
-        provinceId: '47',
+        provinceOf: (_) => '47',
       ).data,
     );
     expect(c.queryLines(q: '2 north'), hasLength(1));

@@ -4,6 +4,8 @@ import 'package:cochelinea/favorites.dart';
 import 'package:cochelinea/favorites_screen.dart';
 import 'package:cochelinea/lines_screen.dart';
 import 'package:cochelinea/sources/source.dart';
+import 'package:cochelinea/stop_sheet.dart';
+import 'package:cochelinea/widgets.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -235,5 +237,23 @@ void main() {
   test('fails when every source is down', () {
     Sources.all = [_Fake('a', down: true), _Fake('b', down: true)];
     expect(Api.lines(), throwsException);
+  });
+
+  testWidgets('lines with the same badge share it, and are chosen by name', (tester) async {
+    Line line(String id, String code, String name) => Line({'id': id, 'code': code, 'name': name, 'color': 'C2500A'});
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Material(
+          child: LineBadges([line('x:1', 'R', 'Soria'), line('x:2', 'R', 'León'), line('x:3', 'C1', 'Cistierna')]),
+        ),
+      ),
+    );
+    expect(find.byType(LineBadge), findsNWidgets(2));
+    expect(find.text('León'), findsNothing);
+    await tester.tap(find.text('R'));
+    await tester.pumpAndSettle();
+    expect(find.text('León'), findsOneWidget);
+    expect(find.text('Soria'), findsOneWidget);
+    expect(find.text('Cistierna'), findsNothing);
   });
 }

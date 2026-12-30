@@ -41,7 +41,7 @@ Map<String, List<Row>> feed(
 }
 
 Map<String, dynamic> build(String city, Map<String, List<Row>> gtfs) =>
-    buildGtfs(selectAlsa(gtfs, city), prefix: city, provinceId: '1', mergeDays: true).data;
+    buildGtfs(selectAlsa(gtfs, city), prefix: city, provinceOf: (_) => '1', mergeDays: true).data;
 
 List<(String, String)> routesOf(Map<String, dynamic> data, String line) => [
   for (final r in data['routes'])

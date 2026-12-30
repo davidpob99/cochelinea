@@ -1,5 +1,5 @@
-// Lets the web app read the live data of AUVASA (plain HTTP), Burgos and Salamanca, which lack CORS, and
-// .github/workflows/gtfs.yml download Burgos' GTFS, whose server does not answer GitHub.
+// Lets the web app read the live data of AUVASA (plain HTTP), Burgos, Salamanca and Renfe, which lack
+// CORS, and .github/workflows/gtfs.yml download Burgos' GTFS, whose server does not answer GitHub.
 // Only these paths are forwarded.
 
 // By host name: Workers cannot fetch an IP address (this is the reverse DNS of 212.170.201.204).
@@ -25,11 +25,16 @@ const SALAMANCA_HEADERS = { 'User-Agent': 'bus-times-proxy/1.0' };
 
 const PROTOBUF = 'application/x-protobuf';
 
+const RENFE = 'https://gtfsrt.renfe.com';
+
 // Each path's content type and upstream URL; no URL if the parameters are not valid.
 // `timeout` in ms, if it needs more than the default. `headers` for the upstream, if any.
 const FEEDS = {
   '/auvasa/tripupdate': { type: PROTOBUF, url: () => `${AUVASA}/tripupdate` },
   '/auvasa/alert': { type: PROTOBUF, url: () => `${AUVASA}/alert` },
+  '/renfe/trip_updates.pb': { type: PROTOBUF, url: () => `${RENFE}/trip_updates.pb` },
+  '/renfe/trip_updates_LD.pb': { type: PROTOBUF, url: () => `${RENFE}/trip_updates_LD.pb` },
+  '/renfe/alerts.pb': { type: PROTOBUF, url: () => `${RENFE}/alerts.pb` },
   '/burgos/estimations': {
     type: 'application/json; charset=utf-8',
     url: (params) => {
