@@ -3,7 +3,10 @@
 //   data.json             catalog (same shape as lib/catalog.dart expects) + timetable
 //   shapes/<shape>.json   [[lon, lat], ...] of each route
 //
-// dart run tool/build_gtfs.dart <zip path or URL> <output folder> <id prefix> <province id>
+// dart run tool/build_gtfs.dart <zip path or URL> <output folder> <id prefix> <province id> [--merge-days]
+//
+// --merge-days: for feeds that repeat each trip with another id every day. It drops the trip
+// ids, so it does not suit operators with GTFS Realtime.
 import 'dart:convert';
 import 'dart:io';
 
@@ -17,9 +20,10 @@ typedef Row = Map<String, String>;
 typedef Output = ({Map<String, dynamic> data, Map<String, List<List<double>>> shapes});
 
 Future<void> main(List<String> args) async {
-  final [source, out, prefix, province] = args;
+  final mergeDays = args.contains('--merge-days');
+  final [source, out, prefix, province] = [...args.where((a) => a != '--merge-days')];
   final bytes = source.startsWith('http') ? await _download(Uri.parse(source)) : await File(source).readAsBytes();
-  final result = buildGtfs(readGtfs(bytes), prefix: prefix, provinceId: province);
+  final result = buildGtfs(readGtfs(bytes), prefix: prefix, provinceId: province, mergeDays: mergeDays);
   validate(result.data, DateTime.now());
 
   // Nothing is written until the feed is known to be good.
@@ -79,6 +83,12 @@ String? _text(String? s) => s == null || s.isEmpty ? null : s;
 /// Public number of a stop: "PA00402" is 402 on the street and on the operator's website.
 String? _stopCode(String? s) => _text(s)?.replaceFirstMapped(RegExp(r'^[A-Za-z]+0*(\d+)$'), (m) => m[1]!);
 
+/// Some feeds only have that number at the end of the stop's URL.
+String? _codeInUrl(String? url) => RegExp(r'/(\d+)$').firstMatch(url ?? '')?[1];
+
+/// "Garrido (69) > San José (82)" is "Garrido - San José": the numbers are stop codes.
+String? _lineName(String? s) => s?.replaceAll(RegExp(r'\s*\(\d+\)?'), '').replaceAll(RegExp(r'\s*>\s*'), ' - ').trim();
+
 /// Most repeated value; the first one seen wins a tie.
 T _commonest<T>(Iterable<T> values) {
   final count = <T, int>{};
@@ -108,13 +118,54 @@ Map<String, Set<String>> _serviceDays(List<Row> calendar, List<Row> exceptions) 
   return days..removeWhere((date, services) => services.isEmpty && !covered.contains(date));
 }
 
-Output buildGtfs(Map<String, List<Row>> gtfs, {required String prefix, required String provinceId}) {
+/// Joins the trips that only differ in the day: each one gets a service with all its days.
+({List<List> trips, Map<String, Set<int>> services}) _mergeDays(List<List> trips, Map<String, Set<int>> services) {
+  final datesOf = <int, List<String>>{};
+  for (final date in services.keys.toList()..sort()) {
+    for (final s in services[date]!) {
+      datesOf.putIfAbsent(s, () => []).add(date);
+    }
+  }
+  final merged = <(int, int), Set<String>>{};
+  for (final [_, int service, int profile, int start] in trips) {
+    merged.putIfAbsent((profile, start), () => {}).addAll(datesOf[service] ?? const []);
+  }
+  final ids = <String, int>{};
+  final out = <List>[], days = {for (final date in services.keys) date: <int>{}};
+  merged.forEach((trip, dates) {
+    final (profile, start) = trip;
+    final service = ids.putIfAbsent((dates.toList()..sort()).join(','), () => ids.length);
+    for (final date in dates) {
+      days[date]!.add(service);
+    }
+    out.add(['$profile-$start', service, profile, start]);
+  });
+  return (trips: out, services: days);
+}
+
+Output buildGtfs(
+  Map<String, List<Row>> gtfs, {
+  required String prefix,
+  required String provinceId,
+  bool mergeDays = false,
+}) {
   List<Row> table(String name) => gtfs[name] ?? const [];
   String id(String? raw) => '$prefix:$raw';
 
   final timesByTrip = <String, List<Row>>{};
   for (final s in table('stop_times')) {
     timesByTrip.putIfAbsent(s['trip_id']!, () => []).add(s);
+  }
+
+  // Some feeds have a route for each variant of a line: those with the same number are one line.
+  final variants = <String, List<Row>>{}; // by the id of the first one, which is the line's
+  final lineOf = <String, String>{};
+  final firstOf = <(String?, String), String>{};
+  for (final r in table('routes')) {
+    final routeId = r['route_id']!, code = _text(r['route_short_name']);
+    final line = code == null ? routeId : firstOf.putIfAbsent((r['agency_id'], code), () => routeId);
+    lineOf[routeId] = line;
+    variants.putIfAbsent(line, () => []).add(r);
   }
 
   final services = <String, int>{};
@@ -156,18 +207,26 @@ Output buildGtfs(Map<String, List<Row>> gtfs, {required String prefix, required 
 
   final usedStops = {for (final p in patternJson) ...p['stops'] as List<String>};
   final routes = <Map>[];
+  final busiest = <String, int>{}; // trips of each line's busiest route
+  for (final trips in tripsByRoute.values) {
+    final line = lineOf[trips.first.$1['route_id']]!;
+    if (trips.length > (busiest[line] ?? 0)) busiest[line] = trips.length;
+  }
   final routeStops = <String, List<String>>{}, variantStops = <String, List<String>>{};
   tripsByRoute.forEach((routeId, trips) {
     final main = _commonest(trips.map((t) => t.$2));
     final stops = patternJson[main]['stops'] as List<String>;
     final headsign = _commonest(trips.map((t) => t.$1['trip_headsign'] ?? ''));
+    final rawId = trips.first.$1['route_id']!, line = lineOf[rawId]!;
+    // Several variants can have the same headsign: their own name tells them apart.
+    final variant = variants[line]!.length > 1 ? variants[line]!.firstWhere((r) => r['route_id'] == rawId) : null;
     routes.add({
       'id': routeId,
-      'line_id': id(trips.first.$1['route_id']),
-      'public_id': routeId.substring(routeId.lastIndexOf('-') + 1),
-      'name': headsign,
+      'line_id': id(line),
+      'public_id': variant == null ? routeId.substring(routeId.lastIndexOf('-') + 1) : rawId,
+      'name': _text(_lineName(variant?['route_long_name'])) ?? headsign,
       'headsign': headsign,
-      'is_main': true,
+      'is_main': variant == null || trips.length * 2 >= busiest[line]!,
       'shape': _text(_commonest(trips.where((t) => t.$2 == main).map((t) => t.$1['shape_id'] ?? ''))),
     });
     routeStops[routeId] = stops;
@@ -179,21 +238,28 @@ Output buildGtfs(Map<String, List<Row>> gtfs, {required String prefix, required 
   tzdata.initializeTimeZones();
   final location = tz.getLocation(timezone);
   final days = _serviceDays(table('calendar'), table('calendar_dates'));
+  var trips = tripJson;
+  var servicesOn = {
+    for (final date in days.keys) date: {for (final s in days[date]!) ?services[s]},
+  };
+  if (mergeDays) (:trips, services: servicesOn) = _mergeDays(trips, servicesOn);
 
   final data = <String, dynamic>{
     'operators': [
       for (final a in table('agency')) {'id': id(a['agency_id']), 'name': a['agency_name']},
     ],
     'lines': [
-      for (final r in table('routes'))
-        {
-          'id': id(r['route_id']),
-          'code': _text(r['route_short_name']) ?? r['route_id'],
-          'name': r['route_long_name'],
-          'color': _text(r['route_color'])?.toUpperCase(),
-          'text_color': _text(r['route_text_color'])?.toUpperCase(),
-          'operator_id': id(r['agency_id']),
-        },
+      for (final MapEntry(key: line, value: [r, ...others]) in variants.entries)
+        // A line split into variants may have none running now.
+        if (others.isEmpty || busiest.containsKey(line))
+          {
+            'id': id(line),
+            'code': _text(r['route_short_name']) ?? r['route_id'],
+            'name': _lineName(r['route_long_name']),
+            'color': _text(r['route_color'])?.toUpperCase(),
+            'text_color': _text(r['route_text_color'])?.toUpperCase(),
+            'operator_id': id(r['agency_id']),
+          },
     ],
     'routes': routes,
     'stops': [
@@ -201,7 +267,7 @@ Output buildGtfs(Map<String, List<Row>> gtfs, {required String prefix, required 
         if (usedStops.contains(id(s['stop_id'])))
           {
             'id': id(s['stop_id']),
-            'code': _stopCode(s['stop_code']),
+            'code': _stopCode(s['stop_code']) ?? _codeInUrl(s['stop_url']),
             'name': s['stop_name'],
             'lat': double.parse(double.parse(s['stop_lat']!).toStringAsFixed(6)),
             'lon': double.parse(double.parse(s['stop_lon']!).toStringAsFixed(6)),
@@ -219,12 +285,10 @@ Output buildGtfs(Map<String, List<Row>> gtfs, {required String prefix, required 
             return tz.TZDateTime(location, y, m, d, 12).millisecondsSinceEpoch ~/ 1000 - 12 * 3600;
           }(),
       },
-      'services': {
-        for (final date in days.keys.toList()..sort()) date: [for (final s in days[date]!) ?services[s]]..sort(),
-      },
+      'services': {for (final date in days.keys.toList()..sort()) date: servicesOn[date]!.toList()..sort()},
       'patterns': patternJson,
       'profiles': profileJson,
-      'trips': tripJson,
+      'trips': trips,
     },
   };
   final shapeIds = {for (final r in routes) ?r['shape'] as String?};
