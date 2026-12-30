@@ -119,7 +119,7 @@ flutter test
 
 ### Datos de Burgos
 
-- **Líneas, paradas y horarios:** igual que AUVASA, desde el [GTFS del Ayuntamiento](https://www.aytoburgos.es/GTFS/Google_transit.zip). El workflow lo descarga a través del proxy, porque el servidor municipal no responde a GitHub Actions. Si la conversión de un operador falla (por ejemplo, porque su horario ha caducado), el workflow conserva sus últimos datos, publica el resto y termina en error.
+- **Líneas, paradas y horarios:** igual que AUVASA, desde el [GTFS del Ayuntamiento](https://www.aytoburgos.es/GTFS/Google_transit.zip). El workflow lo descarga a través del proxy, porque el servidor municipal no responde a GitHub Actions. Por lo mismo, el proxy se ejecuta siempre cerca de España (`placement` en `worker/wrangler.toml`). Si la conversión de un operador falla (por ejemplo, porque su horario ha caducado), el workflow conserva sus últimos datos, publica el resto y termina en error.
 - **Tiempo real:** no hay GTFS-RT. Se usa la consulta de la [web municipal](https://movilidad.aytoburgos.es/rutas-en-directo), que no está documentada y puede cambiar sin aviso; si falla, se muestra el horario. La web usa el proxy, porque la consulta no admite CORS.
 - **Avisos:** no se publican.
 
