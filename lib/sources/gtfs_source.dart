@@ -76,6 +76,15 @@ const aranda = GtfsFeed(
   staticBase: '$dataBase/aranda',
 );
 
+/// City buses of Salamanca. Its live times are not GTFS Realtime: see SalamancaSource.
+const salamanca = GtfsFeed(
+  id: 'salamanca',
+  name: 'Salamanca de Transportes',
+  mode: TransportMode.bus,
+  color: Color(0xFF2EA2E5), // Light blue of its brand.
+  staticBase: '$dataBase/salamanca',
+);
+
 Future<Uint8List> _get(String url, {Duration timeout = const Duration(seconds: 10)}) async {
   final res = await http.get(Uri.parse(url)).timeout(timeout);
   if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode} from $url');

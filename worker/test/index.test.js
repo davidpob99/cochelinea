@@ -44,6 +44,20 @@ test('an invalid stop is refused without contacting Burgos', async () => {
   }
 });
 
+test('asks Salamanca only for the given stop, with a user agent', async () => {
+  let asked, headers;
+  globalThis.fetch = async (url, init) => ((asked = url), (headers = init.headers), new Response('{"data":[]}'));
+  const res = await call('/salamanca/arrivals?stop=45&other=1');
+  assert.equal(res.status, 200);
+  assert.equal(asked, 'https://salamancadetransportes.com/api/siri/arrivals?stop=45');
+  assert.ok(headers['User-Agent']);
+
+  globalThis.fetch = () => assert.fail('must not fetch');
+  for (const query of ['', '?stop=', '?stop=1%262', '?stop=123456']) {
+    assert.equal((await call(`/salamanca/arrivals${query}`)).status, 400);
+  }
+});
+
 test('forwards the Burgos GTFS zip', async () => {
   let asked;
   globalThis.fetch = async (url) => ((asked = url), new Response(new Uint8Array([80, 75, 3, 4])));

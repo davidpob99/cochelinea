@@ -47,6 +47,17 @@ class DataSourcesScreen extends StatelessWidget {
           [LinkTile(Icons.directions_bus_outlined, t('Open data'), 'https://arandadeduero.github.io/gtfs-busurbano/')],
         ),
         ..._source(
+          'Salamanca de Transportes',
+          t(
+            'City buses of Salamanca: lines, stops, timetables and live times. Sources: MITRAMS (National Access Point) and Salamanca de Transportes. Data adapted for this app.',
+          ),
+          [
+            LinkTile(Icons.directions_bus_outlined, t('Official website'), 'https://salamancadetransportes.com/'),
+            // The data license asks for this text and link.
+            const LinkTile(Icons.account_balance_outlined, 'Powered by MITRAMS', 'https://www.transportes.gob.es//'),
+          ],
+        ),
+        ..._source(
           'BIKI',
           t(
             'Public bikes of Valladolid: stations, bikes and free docks in real time. Source: BIKI (AUVASA). Data adapted for this app.',
@@ -55,9 +66,7 @@ class DataSourcesScreen extends StatelessWidget {
         ),
         ..._source(
           'CartoCiudad',
-          t(
-            'Search for addresses in Directions: CartoCiudad CC-BY 4.0 scne.es (Instituto Geográfico Nacional).',
-          ),
+          t('Search for addresses in Directions: CartoCiudad CC-BY 4.0 scne.es (Instituto Geográfico Nacional).'),
           [LinkTile(Icons.location_on_outlined, t('Official website'), 'https://www.cartociudad.es/')],
         ),
         ..._source(t('Map'), t('Map by OpenFreeMap, with data © OpenStreetMap contributors.'), [
