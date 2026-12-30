@@ -58,6 +58,28 @@ class DataSourcesScreen extends StatelessWidget {
           ],
         ),
         ..._source(
+          'ALESA',
+          t(
+            'City buses of León: lines, stops and timetables. Sources: MITRAMS (National Access Point) and ALSA. Data adapted for this app.',
+          ),
+          [
+            LinkTile(Icons.directions_bus_outlined, t('Official website'), 'https://www.alsa.es/'),
+            // The data license asks for this text and link.
+            const LinkTile(Icons.account_balance_outlined, 'Powered by MITRAMS', 'https://www.transportes.gob.es//'),
+          ],
+        ),
+        ..._source(
+          'PALBUS',
+          t(
+            'City buses of Palencia: lines, stops and timetables. Sources: MITRAMS (National Access Point) and ALSA. Data adapted for this app.',
+          ),
+          [
+            LinkTile(Icons.directions_bus_outlined, t('Official website'), 'https://www.alsa.es/'),
+            // The data license asks for this text and link.
+            const LinkTile(Icons.account_balance_outlined, 'Powered by MITRAMS', 'https://www.transportes.gob.es//'),
+          ],
+        ),
+        ..._source(
           'BIKI',
           t(
             'Public bikes of Valladolid: stations, bikes and free docks in real time. Source: BIKI (AUVASA). Data adapted for this app.',

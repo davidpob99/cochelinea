@@ -11,6 +11,7 @@ on:
     branches: [develop]
     paths:
       - tool/build_gtfs.dart
+      - tool/alsa.dart
       - .github/workflows/gtfs.yml
 
 permissions:
@@ -63,6 +64,10 @@ jobs:
           }
           nap 1598 "$RUNNER_TEMP/salamanca.zip" || echo "::error::Could not download salamanca from the NAP"
           convert salamanca 37 "$RUNNER_TEMP/salamanca.zip" --merge-days
+          # ALSA's national feed, with the city buses of León and Palencia.
+          nap 1133 "$RUNNER_TEMP/alsa.zip" || echo "::error::Could not download leon and palencia from the NAP"
+          convert leon 24 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
+          convert palencia 34 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
           # buscyl.yml publishes it: publishing here must not delete it.
           # ls-remote tells "no data branch yet" from a failure, which stops here.
           published=$(git ls-remote origin refs/heads/data)
@@ -81,6 +86,8 @@ jobs:
           - `burgos/`: Fuente: Ayuntamiento de Burgos (https://movilidad.aytoburgos.es/). Datos transformados.
           - `aranda/`: Fuente: Ayuntamiento de Aranda de Duero (https://arandadeduero.github.io/gtfs-busurbano/), EUPL 1.2 (https://eupl.eu/1.2/es/). Datos transformados.
           - `salamanca/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de Salamanca de Transportes. Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
+          - `leon/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de ALSA (ALESA). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
+          - `palencia/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de ALSA (PALBUS). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
           - `buscyl/`: Fuente: Junta de Castilla y León (https://www.buscyl.es/). Datos transformados. Generados por `.github/workflows/buscyl.yml`.
           EOF
           printf '\nÚltima ejecución: %s.\n' "$(date -u +'%Y-%m-%d %H:%M UTC')" >> out/README.md
