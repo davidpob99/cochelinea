@@ -85,6 +85,24 @@ const salamanca = GtfsFeed(
   staticBase: '$dataBase/salamanca',
 );
 
+/// City buses of León. Only the timetable: there are no live times.
+const leon = GtfsFeed(
+  id: 'leon',
+  name: 'ALESA',
+  mode: TransportMode.bus,
+  color: Color(0xFF3FC8EB), // The one of its lines in the feed.
+  staticBase: '$dataBase/leon',
+);
+
+/// City buses of Palencia. Only the timetable: there are no live times.
+const palencia = GtfsFeed(
+  id: 'palencia',
+  name: 'PALBUS',
+  mode: TransportMode.bus,
+  color: Color(0xFF3FC8EB), // The one of its lines in the feed.
+  staticBase: '$dataBase/palencia',
+);
+
 Future<Uint8List> _get(String url, {Duration timeout = const Duration(seconds: 10)}) async {
   final res = await http.get(Uri.parse(url)).timeout(timeout);
   if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode} from $url');

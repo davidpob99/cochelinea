@@ -3,10 +3,11 @@
 //   data.json             catalog (same shape as lib/catalog.dart expects) + timetable
 //   shapes/<shape>.json   [[lon, lat], ...] of each route
 //
-// dart run tool/build_gtfs.dart <zip path or URL> <output folder> <id prefix> <province id> [--merge-days]
+// dart run tool/build_gtfs.dart <zip path or URL> <output folder> <id prefix> <province id> [--merge-days] [--alsa]
 //
 // --merge-days: for feeds that repeat each trip with another id every day. It drops the trip
 // ids, so it does not suit operators with GTFS Realtime.
+// --alsa: takes from ALSA's national feed the city lines that tool/alsa.dart lists for the id prefix.
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,14 +17,18 @@ import 'package:csv/csv.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'alsa.dart';
+
 typedef Row = Map<String, String>;
 typedef Output = ({Map<String, dynamic> data, Map<String, List<List<double>>> shapes});
 
 Future<void> main(List<String> args) async {
   final mergeDays = args.contains('--merge-days');
-  final [source, out, prefix, province] = [...args.where((a) => a != '--merge-days')];
+  final [source, out, prefix, province] = [...args.where((a) => !a.startsWith('--'))];
   final bytes = source.startsWith('http') ? await _download(Uri.parse(source)) : await File(source).readAsBytes();
-  final result = buildGtfs(readGtfs(bytes), prefix: prefix, provinceId: province, mergeDays: mergeDays);
+  var gtfs = readGtfs(bytes);
+  if (args.contains('--alsa')) gtfs = selectAlsa(gtfs, prefix);
+  final result = buildGtfs(gtfs, prefix: prefix, provinceId: province, mergeDays: mergeDays);
   validate(result.data, DateTime.now());
 
   // Nothing is written until the feed is known to be good.

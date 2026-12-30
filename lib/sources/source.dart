@@ -61,6 +61,8 @@ class Sources {
     BurgosSource(),
     GtfsSource(aranda),
     SalamancaSource(),
+    GtfsSource(leon),
+    GtfsSource(palencia),
     BikiSource(),
   ];
 
