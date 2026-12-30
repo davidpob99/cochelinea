@@ -49,7 +49,8 @@ jobs:
             if git cat-file -e "FETCH_HEAD:$1" 2>/dev/null; then git archive FETCH_HEAD "$1" | tar -x -C out || exit 1; fi
           }
           convert auvasa 47 http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile
-          convert burgos 9 https://www.aytoburgos.es/GTFS/Google_transit.zip
+          # Through worker/: www.aytoburgos.es does not answer GitHub's runners.
+          convert burgos 9 https://cochelinea.davidpblcrd.workers.dev/burgos/gtfs
           convert aranda 9 https://github.com/arandadeduero/gtfs-busurbano/releases/latest/download/latest.zip
           # buscyl.yml publishes it: publishing here must not delete it.
           # ls-remote tells "no data branch yet" from a failure, which stops here.
