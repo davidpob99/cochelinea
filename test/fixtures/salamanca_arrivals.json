@@ -1,0 +1,74 @@
+{
+ "data": [
+  {
+   "lineCode": "1",
+   "lineName": "Chinchibarra - Buenos Aires (Por centro)",
+   "distance": "-93",
+   "expectedArrival": "2026-12-30T11:38:38.955Z",
+   "aimedArrival": "2026-12-30T11:33:00Z",
+   "vehicleId": "176",
+   "bearing": "206",
+   "speed": "6.94",
+   "longitude": "-5.6611767",
+   "latitude": "40.9639683",
+   "directionName": "Buenos Aires",
+   "delay": "PT5M"
+  },
+  {
+   "lineCode": "4",
+   "lineName": "Cementerio - Puente Ladrillo",
+   "distance": "329",
+   "expectedArrival": "2026-12-30T11:40:42.719Z",
+   "aimedArrival": "2026-12-30T11:32:00Z",
+   "vehicleId": "196",
+   "bearing": "205",
+   "speed": "6.94",
+   "longitude": "-5.6593417",
+   "latitude": "40.9669533",
+   "directionName": "Cementerio",
+   "delay": "PT7M"
+  },
+  {
+   "lineCode": "3",
+   "lineName": "Garrido - San José (Por centro)",
+   "distance": "323",
+   "expectedArrival": "2026-12-30T11:41:16.020Z",
+   "aimedArrival": "2026-12-30T11:35:00Z",
+   "vehicleId": "195",
+   "bearing": "200",
+   "speed": "5.28",
+   "longitude": "-5.6591283",
+   "latitude": "40.9673283",
+   "directionName": "",
+   "delay": "PT4M"
+  },
+  {
+   "lineCode": "9",
+   "lineName": "Capuchinos - Zurguén",
+   "distance": "388",
+   "expectedArrival": "2026-12-30T11:42:10.773Z",
+   "aimedArrival": "2026-12-30T11:32:00Z",
+   "vehicleId": "205",
+   "bearing": "212",
+   "speed": "4.17",
+   "longitude": "-5.6588183",
+   "latitude": "40.96787",
+   "directionName": "Zurguen",
+   "delay": "PT8M"
+  },
+  {
+   "lineCode": "4",
+   "lineName": "Cementerio - Puente Ladrillo",
+   "distance": "585",
+   "expectedArrival": "2026-12-30T11:43:19.316Z",
+   "aimedArrival": "2026-12-30T11:42:00Z",
+   "vehicleId": "197",
+   "bearing": "339",
+   "speed": "3.33",
+   "longitude": "-5.658175",
+   "latitude": "40.9676883",
+   "directionName": "Cementerio",
+   "delay": "PT0M"
+  }
+ ]
+}

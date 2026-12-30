@@ -72,6 +72,42 @@ const burgos = GtfsFeed(
   staticBase: '$dataBase/burgos',
 );
 
+/// City buses of Aranda de Duero. Only the timetable: there are no live times.
+const aranda = GtfsFeed(
+  id: 'aranda',
+  name: 'Bus Urbano Aranda',
+  mode: TransportMode.bus,
+  color: Color(0xFF0083C1),
+  staticBase: '$dataBase/aranda',
+);
+
+/// City buses of Salamanca. Its live times are not GTFS Realtime: see SalamancaSource.
+const salamanca = GtfsFeed(
+  id: 'salamanca',
+  name: 'Salamanca de Transportes',
+  mode: TransportMode.bus,
+  color: Color(0xFF2EA2E5), // Light blue of its brand.
+  staticBase: '$dataBase/salamanca',
+);
+
+/// City buses of León. Only the timetable: there are no live times.
+const leon = GtfsFeed(
+  id: 'leon',
+  name: 'ALESA',
+  mode: TransportMode.bus,
+  color: Color(0xFF3FC8EB), // The one of its lines in the feed.
+  staticBase: '$dataBase/leon',
+);
+
+/// City buses of Palencia. Only the timetable: there are no live times.
+const palencia = GtfsFeed(
+  id: 'palencia',
+  name: 'PALBUS',
+  mode: TransportMode.bus,
+  color: Color(0xFF3FC8EB), // The one of its lines in the feed.
+  staticBase: '$dataBase/palencia',
+);
+
 const _renfeLive = kIsWeb ? '$liveProxy/renfe' : 'https://gtfsrt.renfe.com';
 
 /// Cercanías, Proximidad, Regional and Avant trains that stop in the region.

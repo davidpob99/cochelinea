@@ -22,7 +22,8 @@ class Catalog {
   final Map<String, List<Map>> routesByLine = {};
   final Map<String, List<String>> stopsByRoute = {};
   final Map<String, Set<String>> routesByStop = {}, linesByStop = {}, provincesByLine = {};
-  final Map<String, String> foldedName = {};
+  // Apart: in a GTFS feed a line and a stop can have the same id.
+  final Map<String, String> _foldedLine = {}, _foldedStop = {};
 
   Catalog(Map data)
     : operators = (data['operators'] as List).cast(),
@@ -30,11 +31,11 @@ class Catalog {
       stops = (data['stops'] as List).cast() {
     for (final l in lines) {
       lineById[l['id']] = l;
-      foldedName[l['id']] = fold('${l['code']} ${l['name']}');
+      _foldedLine[l['id']] = fold('${l['code']} ${l['name']}');
     }
     for (final s in stops) {
       stopById[s['id']] = s;
-      foldedName[s['id']] = fold(s['name'] ?? '');
+      _foldedStop[s['id']] = fold(s['name'] ?? '');
     }
     for (final Map r in data['routes']) {
       routeById[r['id']] = r;
@@ -69,7 +70,7 @@ class Catalog {
     final byStop = stopId == null ? null : linesByStop[stopId] ?? const {};
     return [
       for (final l in lines)
-        if ((fq == null || foldedName[l['id']]!.contains(fq)) &&
+        if ((fq == null || _foldedLine[l['id']]!.contains(fq)) &&
             (byStop == null || byStop.contains(l['id'])) &&
             (provinceId == null || (provincesByLine[l['id']]?.contains(provinceId) ?? false)))
           l,
@@ -80,7 +81,7 @@ class Catalog {
     final fq = fold(q);
     return ([
       for (final s in stops)
-        if (s['code'] == q || foldedName[s['id']]!.contains(fq)) s,
+        if (s['code'] == q || _foldedStop[s['id']]!.contains(fq)) s,
     ]..sort((a, b) => (a['name'] ?? '').compareTo(b['name'] ?? ''))).take(limit).toList();
   }
 

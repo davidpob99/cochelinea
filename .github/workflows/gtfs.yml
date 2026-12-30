@@ -11,6 +11,7 @@ on:
     branches: [develop]
     paths:
       - tool/build_gtfs.dart
+      - tool/alsa.dart
       - tool/build_renfe.dart
       - .github/workflows/gtfs.yml
 
@@ -39,6 +40,8 @@ jobs:
       # If a feed is down, incomplete or expired, its published data is kept and the others go on.
       - name: Convert
         id: convert
+        env:
+          NAP_API_KEY: ${{ secrets.NAP_API_KEY }}
         run: |
           convert() { # <id> <command...>
             dart run "${@:2}" && return
@@ -49,8 +52,26 @@ jobs:
             git fetch -q --depth 1 origin data || exit 1
             if git cat-file -e "FETCH_HEAD:$1" 2>/dev/null; then git archive FETCH_HEAD "$1" | tar -x -C out || exit 1; fi
           }
-          convert auvasa tool/build_gtfs.dart http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile out/auvasa auvasa 47
-          convert burgos tool/build_gtfs.dart https://www.aytoburgos.es/GTFS/Google_transit.zip out/burgos burgos 9
+          gtfs() { # <id> <province id> <feed URL or file> [options]
+            convert "$1" tool/build_gtfs.dart "$3" "out/$1" "$1" "$2" "${@:4}"
+          }
+          gtfs auvasa 47 http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile
+          # Through worker/: www.aytoburgos.es does not answer GitHub's runners.
+          gtfs burgos 9 https://cochelinea.davidpblcrd.workers.dev/burgos/gtfs
+          gtfs aranda 9 https://github.com/arandadeduero/gtfs-busurbano/releases/latest/download/latest.zip
+          # The national access point (NAP) wants a key and answers with a temporary link to the file.
+          # If it fails there is no file, and so the conversion fails.
+          nap() { # <file id> <output>
+            local link
+            link=$(curl -sSf --retry 2 -m 60 -H "ApiKey: $NAP_API_KEY" "https://nap.transportes.gob.es/api/Fichero/downloadLink/$1") &&
+              curl -sSf --retry 2 -m 120 -o "$2" "$link"
+          }
+          nap 1598 "$RUNNER_TEMP/salamanca.zip" || echo "::error::Could not download salamanca from the NAP"
+          gtfs salamanca 37 "$RUNNER_TEMP/salamanca.zip" --merge-days
+          # ALSA's national feed, with the city buses of León and Palencia.
+          nap 1133 "$RUNNER_TEMP/alsa.zip" || echo "::error::Could not download leon and palencia from the NAP"
+          gtfs leon 24 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
+          gtfs palencia 34 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
           convert renfe tool/build_renfe.dart out/renfe
           # buscyl.yml publishes it: publishing here must not delete it.
           # ls-remote tells "no data branch yet" from a failure, which stops here.
@@ -68,9 +89,14 @@ jobs:
 
           - `auvasa/`: Fuente: AUVASA (https://www.auvasa.es/empresa/datos-abiertos/), CC BY 3.0 ES. Datos transformados.
           - `burgos/`: Fuente: Ayuntamiento de Burgos (https://movilidad.aytoburgos.es/). Datos transformados.
+          - `aranda/`: Fuente: Ayuntamiento de Aranda de Duero (https://arandadeduero.github.io/gtfs-busurbano/), EUPL 1.2 (https://eupl.eu/1.2/es/). Datos transformados.
+          - `salamanca/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de Salamanca de Transportes. Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
+          - `leon/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de ALSA (ALESA). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
+          - `palencia/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de ALSA (PALBUS). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
           - `renfe/`: Fuente: Renfe Operadora (https://data.renfe.com/), CC BY 4.0. Datos transformados.
           - `buscyl/`: Fuente: Junta de Castilla y León (https://www.buscyl.es/). Datos transformados. Generados por `.github/workflows/buscyl.yml`.
           EOF
+          printf '\nÚltima ejecución: %s.\n' "$(date -u +'%Y-%m-%d %H:%M UTC')" >> out/README.md
           cd out
           git init -q -b data
           git config user.name github-actions-bot

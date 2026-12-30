@@ -197,6 +197,7 @@ Output buildRenfe(Map<String, List<Row>> cercanias, Map<String, List<Row>> longD
     prefix: 'renfe',
     provinceOf: provinceOf,
     maxSpeed: _maxSpeed,
+    groupByCode: false, // All the regional lines are "R".
     longest: true, // Many trains only cover part of the line or skip its halts.
   );
 }

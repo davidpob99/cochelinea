@@ -12,7 +12,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-GPL--3.0-blue?style=for-the-badge" alt="Licencia GPL-3.0"></a>
 </p>
 
-App no oficial para consultar el transporte metropolitano de Castilla y León y los autobuses urbanos de Valladolid (AUVASA) y Burgos, los trenes de Cercanías, Proximidad, Regional y Avant (Renfe) y las bicis públicas de Valladolid (BIKI): mapa de paradas, próximas salidas en tiempo real u horario programado, líneas, favoritos, afectaciones del servicio y el código QR de tu tarjeta de transporte.
+App no oficial para consultar el transporte metropolitano de Castilla y León y los autobuses urbanos de Valladolid (AUVASA), Burgos, Aranda de Duero, Salamanca, León y Palencia, los trenes de Cercanías, Proximidad, Regional y Avant (Renfe) y las bicis públicas de Valladolid (BIKI): mapa de paradas, próximas salidas en tiempo real u horario programado, líneas, favoritos, afectaciones del servicio y el código QR de tu tarjeta de transporte.
 
 Disponible para Android, iOS y web. En español e inglés.
 
@@ -101,7 +101,7 @@ flutter test
 
 - `lib/api.dart`: lo que usan las pantallas. Une los datos de todas las fuentes.
 - `lib/models.dart`: modelos (líneas, paradas, salidas, avisos…).
-- `lib/sources/`: fuentes de datos. `source.dart` define las interfaces y la lista de fuentes; `buscyl_source.dart` es Buscyl, y `gtfs_*.dart` sirve para cualquier operador con GTFS, como AUVASA. `burgos_source.dart` le añade el tiempo real de Burgos y `renfe_source.dart` filtra los avisos de Renfe. `biki_source.dart` son las bicis de BIKI.
+- `lib/sources/`: fuentes de datos. `source.dart` define las interfaces y la lista de fuentes; `buscyl_source.dart` es Buscyl, y `gtfs_*.dart` sirve para cualquier operador con GTFS, como AUVASA. `burgos_source.dart` y `salamanca_source.dart` le añaden el tiempo real de Burgos y Salamanca, y `renfe_source.dart` filtra los avisos de Renfe. `biki_source.dart` son las bicis de BIKI.
 - `lib/buscyl.dart`: cliente HTTP de la API de Buscyl.
 - `lib/catalog.dart`: catálogo de operadores, líneas, trayectos y paradas de cada fuente, guardado en local y actualizado cuando cambia su versión.
 - `lib/planner/`: «Cómo llegar». `planner.dart` calcula las rutas y `addresses.dart` busca direcciones en CartoCiudad.
@@ -109,7 +109,8 @@ flutter test
 - `lib/i18n.dart`: traducciones (el texto en inglés es la clave).
 - `lib/store/`: almacenamiento del catálogo en móvil y web.
 - `tool/build_gtfs.dart`: convierte un GTFS en los archivos que descarga la app. `tool/build_renfe.dart` lo usa para los trenes de Renfe.
-- `worker/`: proxy de Cloudflare para el tiempo real de AUVASA, Burgos y Renfe en la web.
+- `tool/alsa.dart`: líneas urbanas de León y Palencia que se sacan del GTFS nacional de ALSA.
+- `worker/`: proxy de Cloudflare para el tiempo real de AUVASA, Burgos, Salamanca y Renfe en la web, y para descargar el GTFS de Burgos desde GitHub Actions.
 
 ### Datos de AUVASA
 
@@ -118,9 +119,27 @@ flutter test
 
 ### Datos de Burgos
 
-- **Líneas, paradas y horarios:** igual que AUVASA, desde el [GTFS del Ayuntamiento](https://www.aytoburgos.es/GTFS/Google_transit.zip). Si la conversión de un operador falla (por ejemplo, porque su horario ha caducado), el workflow conserva sus últimos datos, publica el resto y termina en error.
+- **Líneas, paradas y horarios:** igual que AUVASA, desde el [GTFS del Ayuntamiento](https://www.aytoburgos.es/GTFS/Google_transit.zip). El workflow lo descarga a través del proxy, porque el servidor municipal no responde a GitHub Actions. Si la conversión de un operador falla (por ejemplo, porque su horario ha caducado), el workflow conserva sus últimos datos, publica el resto y termina en error.
 - **Tiempo real:** no hay GTFS-RT. Se usa la consulta de la [web municipal](https://movilidad.aytoburgos.es/rutas-en-directo), que no está documentada y puede cambiar sin aviso; si falla, se muestra el horario. La web usa el proxy, porque la consulta no admite CORS.
 - **Avisos:** no se publican.
+
+### Datos de Aranda de Duero
+
+- **Líneas, paradas y horarios:** igual que AUVASA, desde la última versión del [GTFS del Ayuntamiento](https://arandadeduero.github.io/gtfs-busurbano/). No hay servicio los domingos ni la mayoría de los festivos.
+- **Tiempo real y avisos:** no se publican. Se muestra el horario.
+
+### Datos de Salamanca
+
+- **Líneas, paradas y horarios:** igual que AUVASA, desde el [Punto de Acceso Nacional](https://nap.transportes.gob.es/) (NAP, fichero 1598). El workflow necesita una clave de su API en el secreto `NAP_API_KEY`. El GTFS trae una ruta por cada variante de una línea y repite los viajes cada día: `build_gtfs.dart` une las variantes y, con `--merge-days`, los viajes.
+- **Tiempo real:** no hay GTFS-RT. Se usa la consulta de la [web de Salamanca de Transportes](https://salamancadetransportes.com/tiempos-de-llegada), que no está documentada y puede cambiar sin aviso; si falla, se muestra el horario. No sigue todos los buses: los que faltan salen con su hora programada. La web usa el proxy, porque la consulta no admite CORS.
+- **Avisos:** no se publican.
+
+### Datos de León y Palencia
+
+- **Líneas, paradas y horarios:** igual que Salamanca, desde el NAP (fichero 1133), con la misma clave. Es el GTFS de todos los servicios de ALSA: con `--alsa`, `build_gtfs.dart` toma solo las líneas urbanas de `tool/alsa.dart`. Las metropolitanas (M1, M2…) ya están en Buscyl. Esa lista también limpia los nombres, une la ida y la vuelta de Palencia y separa los sentidos que el GTFS mezcla en León. Si ALSA cambia el identificador de una línea, la conversión falla y hay que actualizar la lista.
+- **Caducidad:** el fichero solo trae horarios para unos 30 días.
+- **Trazados y números de parada:** no se publican. El mapa une las paradas con rectas.
+- **Tiempo real y avisos:** no se publican. Se muestra el horario.
 
 ### Datos de Renfe
 
@@ -143,6 +162,13 @@ Para probar con datos locales:
 ```sh
 dart run tool/build_gtfs.dart http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile web/gtfs/auvasa auvasa 47
 dart run tool/build_gtfs.dart https://www.aytoburgos.es/GTFS/Google_transit.zip web/gtfs/burgos burgos 9
+dart run tool/build_gtfs.dart https://github.com/arandadeduero/gtfs-busurbano/releases/latest/download/latest.zip web/gtfs/aranda aranda 9
+# Salamanca: con una clave del NAP. El primer comando devuelve el enlace de descarga del zip.
+curl -H "ApiKey: $NAP_API_KEY" https://nap.transportes.gob.es/api/Fichero/downloadLink/1598
+dart run tool/build_gtfs.dart salamanca.zip web/gtfs/salamanca salamanca 37 --merge-days
+# León y Palencia: igual, con el fichero 1133.
+dart run tool/build_gtfs.dart alsa.zip web/gtfs/leon leon 24 --merge-days --alsa
+dart run tool/build_gtfs.dart alsa.zip web/gtfs/palencia palencia 34 --merge-days --alsa
 dart run tool/build_renfe.dart web/gtfs/renfe
 flutter run -d web-server --web-port 5050 --dart-define=GTFS_BASE=http://localhost:5050/gtfs
 ```
@@ -160,6 +186,9 @@ La app no tiene cuentas, publicidad ni cookies de seguimiento. La versión web c
 - **Datos de transporte:** líneas, paradas, horarios y tiempos de paso proceden de los servicios públicos de la [Junta de Castilla y León](https://www.jcyl.es) (Buscyl).
 - **Autobuses urbanos de Valladolid:** Fuente: [AUVASA](https://www.auvasa.es/empresa/datos-abiertos/). Datos adaptados, con licencia [CC BY 3.0 ES](https://creativecommons.org/licenses/by/3.0/es/).
 - **Autobuses urbanos de Burgos:** Fuente: [Ayuntamiento de Burgos](https://movilidad.aytoburgos.es/). Datos adaptados.
+- **Autobuses urbanos de Aranda de Duero:** Fuente: [Ayuntamiento de Aranda de Duero](https://arandadeduero.github.io/gtfs-busurbano/). Datos adaptados, con licencia [EUPL 1.2](https://eupl.eu/1.2/es/).
+- **Autobuses urbanos de Salamanca:** Fuentes: MITRAMS ([Punto de Acceso Nacional](https://nap.transportes.gob.es/)), con su [licencia de datos abiertos](https://nap.transportes.gob.es/licencia-datos), y [Salamanca de Transportes](https://salamancadetransportes.com/). Datos adaptados. [Powered by MITRAMS](https://www.transportes.gob.es//).
+- **Autobuses urbanos de León y Palencia:** Fuentes: MITRAMS ([Punto de Acceso Nacional](https://nap.transportes.gob.es/)), con su [licencia de datos abiertos](https://nap.transportes.gob.es/licencia-datos), y [ALSA](https://www.alsa.es/) (ALESA y PALBUS). Datos adaptados. [Powered by MITRAMS](https://www.transportes.gob.es//).
 - **Trenes:** Fuente: [Renfe Operadora](https://data.renfe.com/). Datos adaptados, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Bicis públicas de Valladolid:** Fuente: [BIKI](https://www.auvasa.es/biki/) (AUVASA). Datos adaptados, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Direcciones:** CartoCiudad [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) [scne.es](https://www.scne.es), del Instituto Geográfico Nacional.

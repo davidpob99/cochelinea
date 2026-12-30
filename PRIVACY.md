@@ -1,8 +1,8 @@
 # Política de privacidad de Coche de Línea
 
-Última actualización: 28 de diciembre de 2026
+Última actualización: 30 de diciembre de 2026
 
-Coche de Línea es una app no oficial y de código abierto para consultar horarios y tiempos de paso del transporte metropolitano de Castilla y León y de los autobuses urbanos de Valladolid (AUVASA) y Burgos, los trenes de Renfe y las bicis públicas de Valladolid (BIKI). Esta política explica qué datos usa la app y qué hace con ellos.
+Coche de Línea es una app no oficial y de código abierto para consultar horarios y tiempos de paso del transporte metropolitano de Castilla y León y de los autobuses urbanos de Valladolid (AUVASA), Burgos, Aranda de Duero, Salamanca, León y Palencia, los trenes de Renfe y las bicis públicas de Valladolid (BIKI). Esta política explica qué datos usa la app y qué hace con ellos.
 
 ## Resumen
 
@@ -37,11 +37,12 @@ Para mostrar información, la app se conecta directamente a estos servicios:
 - **OpenFreeMap (openfreemap.org):** estilo y teselas del mapa de la zona que estás viendo.
 - **AUVASA (auvasa.es):** tiempos de paso y avisos de los autobuses urbanos de Valladolid. No se envía qué parada o línea consultas. En las apps de Android e iOS la conexión es directa y sin cifrar, porque AUVASA no ofrece otra; en la versión web pasa por Cloudflare.
 - **Ayuntamiento de Burgos (aytoburgos.es):** tiempos de paso de los autobuses urbanos de Burgos. Se envía el número de la parada que consultas. En las apps de Android e iOS la conexión es directa; en la versión web pasa por Cloudflare.
+- **Salamanca de Transportes (salamancadetransportes.com):** tiempos de paso de los autobuses urbanos de Salamanca. Se envía el número de la parada que consultas. En las apps de Android e iOS la conexión es directa; en la versión web pasa por Cloudflare.
 - **Renfe (renfe.com):** retrasos y avisos de los trenes. No se envía qué estación o línea consultas. En las apps de Android e iOS la conexión es directa; en la versión web pasa por Cloudflare.
 - **BIKI (publicbikesystem.net):** bicis y huecos libres de las estaciones de Valladolid. No se envía qué estación consultas.
 - **CartoCiudad, del Instituto Geográfico Nacional (cartociudad.es):** búsqueda de direcciones en «Cómo llegar». Se envía el texto que escribes en el buscador de origen y destino a partir de cuatro letras, también si es para guardar un sitio, y la dirección que eliges si hay que situarla. No se envía tu ubicación.
-- **Cloudflare (workers.dev):** solo en la versión web, un servidor intermedio propio reenvía los datos en tiempo real de AUVASA, del Ayuntamiento de Burgos y de Renfe. Recibe el número de la parada de Burgos que consultas y lo reenvía al Ayuntamiento. No guarda registros ni transmite datos tuyos a ninguno de los tres.
-- **GitHub (github.com, githubusercontent.com):** aloja la versión web de la app y, en todas las versiones, las líneas, paradas, horarios y trazados de AUVASA, de los autobuses de Burgos y de los trenes de Renfe, y los horarios de Buscyl con los que se calculan las rutas. Al abrir una línea de AUVASA, de Burgos o de Cercanías, o una ruta que la use, se descarga su trazado.
+- **Cloudflare (workers.dev):** solo en la versión web, un servidor intermedio propio reenvía los datos en tiempo real de AUVASA, del Ayuntamiento de Burgos, de Salamanca de Transportes y de Renfe. Recibe el número de la parada de Burgos o de Salamanca que consultas y lo reenvía al Ayuntamiento o a Salamanca de Transportes. No guarda registros ni transmite datos tuyos a ninguno de ellos.
+- **GitHub (github.com, githubusercontent.com):** aloja la versión web de la app y, en todas las versiones, las líneas, paradas, horarios y trazados de AUVASA, de los autobuses de Burgos, Aranda de Duero, Salamanca, León y Palencia (de estas dos, sin trazados) y de los trenes de Renfe, y los horarios de Buscyl con los que se calculan las rutas. Al abrir una línea de AUVASA, de Burgos, de Aranda de Duero, de Salamanca o de Cercanías, o una ruta que la use, se descarga su trazado.
 - **API de GitHub (api.github.com):** solo en iOS, al abrir la app se consulta cuál es la última versión publicada para avisarte si hay una nueva.
 
 Como en cualquier conexión a internet, estos servicios reciben tu dirección IP y datos técnicos de la petición. La app no les envía tu nombre, tu tarjeta ni tu ubicación. Su tratamiento se rige por sus propias políticas de privacidad.

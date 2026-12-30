@@ -22,9 +22,9 @@
 </head>
 <body>
   <h1>Política de privacidad de Coche de Línea</h1>
-  <p class="updated">Última actualización: 28 de diciembre de 2026</p>
+  <p class="updated">Última actualización: 30 de diciembre de 2026</p>
 
-  <p>Coche de Línea es una app no oficial y de código abierto para consultar horarios y tiempos de paso del transporte metropolitano de Castilla y León y de los autobuses urbanos de Valladolid (AUVASA) y Burgos, los trenes de Renfe y las bicis públicas de Valladolid (BIKI). Esta política explica qué datos usa la app y qué hace con ellos.</p>
+  <p>Coche de Línea es una app no oficial y de código abierto para consultar horarios y tiempos de paso del transporte metropolitano de Castilla y León y de los autobuses urbanos de Valladolid (AUVASA), Burgos, Aranda de Duero, Salamanca, León y Palencia, los trenes de Renfe y las bicis públicas de Valladolid (BIKI). Esta política explica qué datos usa la app y qué hace con ellos.</p>
 
   <h2>Resumen</h2>
   <ul>
@@ -57,11 +57,12 @@
     <li><strong>OpenFreeMap (openfreemap.org):</strong> estilo y teselas del mapa de la zona que estás viendo.</li>
     <li><strong>AUVASA (auvasa.es):</strong> tiempos de paso y avisos de los autobuses urbanos de Valladolid. No se envía qué parada o línea consultas. En las apps de Android e iOS la conexión es directa y sin cifrar, porque AUVASA no ofrece otra; en la versión web pasa por Cloudflare.</li>
     <li><strong>Ayuntamiento de Burgos (aytoburgos.es):</strong> tiempos de paso de los autobuses urbanos de Burgos. Se envía el número de la parada que consultas. En las apps de Android e iOS la conexión es directa; en la versión web pasa por Cloudflare.</li>
+    <li><strong>Salamanca de Transportes (salamancadetransportes.com):</strong> tiempos de paso de los autobuses urbanos de Salamanca. Se envía el número de la parada que consultas. En las apps de Android e iOS la conexión es directa; en la versión web pasa por Cloudflare.</li>
     <li><strong>Renfe (renfe.com):</strong> retrasos y avisos de los trenes. No se envía qué estación o línea consultas. En las apps de Android e iOS la conexión es directa; en la versión web pasa por Cloudflare.</li>
     <li><strong>BIKI (publicbikesystem.net):</strong> bicis y huecos libres de las estaciones de Valladolid. No se envía qué estación consultas.</li>
     <li><strong>CartoCiudad, del Instituto Geográfico Nacional (cartociudad.es):</strong> búsqueda de direcciones en «Cómo llegar». Se envía el texto que escribes en el buscador de origen y destino a partir de cuatro letras, también si es para guardar un sitio, y la dirección que eliges si hay que situarla. No se envía tu ubicación.</li>
-    <li><strong>Cloudflare (workers.dev):</strong> solo en la versión web, un servidor intermedio propio reenvía los datos en tiempo real de AUVASA, del Ayuntamiento de Burgos y de Renfe. Recibe el número de la parada de Burgos que consultas y lo reenvía al Ayuntamiento. No guarda registros ni transmite datos tuyos a ninguno de los tres.</li>
-    <li><strong>GitHub (github.com, githubusercontent.com):</strong> aloja la versión web de la app y, en todas las versiones, las líneas, paradas, horarios y trazados de AUVASA, de los autobuses de Burgos y de los trenes de Renfe, y los horarios de Buscyl con los que se calculan las rutas. Al abrir una línea de AUVASA, de Burgos o de Cercanías, o una ruta que la use, se descarga su trazado.</li>
+    <li><strong>Cloudflare (workers.dev):</strong> solo en la versión web, un servidor intermedio propio reenvía los datos en tiempo real de AUVASA, del Ayuntamiento de Burgos, de Salamanca de Transportes y de Renfe. Recibe el número de la parada de Burgos o de Salamanca que consultas y lo reenvía al Ayuntamiento o a Salamanca de Transportes. No guarda registros ni transmite datos tuyos a ninguno de ellos.</li>
+    <li><strong>GitHub (github.com, githubusercontent.com):</strong> aloja la versión web de la app y, en todas las versiones, las líneas, paradas, horarios y trazados de AUVASA, de los autobuses de Burgos, Aranda de Duero, Salamanca, León y Palencia (de estas dos, sin trazados) y de los trenes de Renfe, y los horarios de Buscyl con los que se calculan las rutas. Al abrir una línea de AUVASA, de Burgos, de Aranda de Duero, de Salamanca o de Cercanías, o una ruta que la use, se descarga su trazado.</li>
     <li><strong>API de GitHub (api.github.com):</strong> solo en iOS, al abrir la app se consulta cuál es la última versión publicada para avisarte si hay una nueva.</li>
   </ul>
   <p>Como en cualquier conexión a internet, estos servicios reciben tu dirección IP y datos técnicos de la petición. La app no les envía tu nombre, tu tarjeta ni tu ubicación. Su tratamiento se rige por sus propias políticas de privacidad.</p>

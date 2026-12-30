@@ -6,6 +6,7 @@ import 'package:cochelinea/sources/gtfs_realtime.dart';
 import 'package:cochelinea/sources/gtfs_schedule.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../tool/build_gtfs.dart';
 import 'gtfs_sample.dart';
 
 void main() {
@@ -37,6 +38,44 @@ void main() {
       expect(schedule.tripsOn('city:2-0', '2027-01-11').trips, hasLength(4));
       expect(schedule.tripsOn('city:other-0', '2027-01-11').published, true);
       expect(schedule.tripsOn('city:2-0', '2027-01-13').published, false);
+    });
+
+    test('a day covered by the calendar without trips has no service', () {
+      final c = GtfsCatalog(
+        buildGtfs(
+          {
+            ...sampleTables(),
+            'calendar': parseTable(
+              'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n'
+              'W,1,1,1,1,1,1,0,20270111,20270117\n',
+            ),
+          },
+          prefix: 'city',
+          provinceOf: (_) => '47',
+        ).data,
+      );
+      final sunday = c.schedule.tripsOn('city:2-0', '2027-01-17');
+      expect(sunday.published, true);
+      expect(sunday.trips, isEmpty);
+    });
+
+    test('a circular trip departs from its first stop but not from the same stop at the end', () {
+      final c = GtfsCatalog(
+        buildGtfs(
+          {
+            ...sampleTables(),
+            'trips': parseTable('route_id,service_id,trip_id,trip_headsign,direction_id\n2,W,loop,CENTRE,0\n'),
+            'stop_times': parseTable(
+              'trip_id,arrival_time,departure_time,stop_id,stop_sequence\n'
+              'loop,08:10:00,08:10:00,a,1\nloop,08:20:00,08:20:00,b,2\nloop,08:30:00,08:30:00,a,3\n',
+            ),
+          },
+          prefix: 'city',
+          provinceOf: (_) => '47',
+        ).data,
+      );
+      final today = c.schedule.departures(c, 'city:a', now, const {}).where((d) => d.time.day == 11);
+      expect([for (final d in today) d.time], [DateTime.utc(2027, 1, 11, 7, 10)]);
     });
 
     test('stop times go past 24:00', () {
@@ -93,6 +132,24 @@ void main() {
       expect(alerts.first.lineIds, {'auvasa:10'});
       expect(alerts.first.stopIds, {'auvasa:462'});
     });
+  });
+
+  test('a line and a stop with the same id are searched by their own names', () {
+    final c = GtfsCatalog(
+      buildGtfs(
+        {
+          for (final e in sampleTables().entries)
+            e.key: [
+              for (final row in e.value) {...row, if (row['stop_id'] == 'a') 'stop_id': '2'},
+            ],
+        },
+        prefix: 'city',
+        provinceOf: (_) => '47',
+      ).data,
+    );
+    expect(c.queryLines(q: '2 north'), hasLength(1));
+    expect(c.queryLines(q: 'plaza'), isEmpty);
+    expect([for (final s in c.searchStops('plaza', 9)) s['id']], ['city:2']);
   });
 
   test('line codes sort by number', () {
