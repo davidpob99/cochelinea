@@ -91,7 +91,9 @@ void main() {
   test('lines have a name and a readable color', () {
     expect(line('R-17000-82100')['name'], 'Madrid - Soria');
     expect(line('PR-10500-10600')['code'], 'PR');
-    expect([for (final l in data['lines']) l['color']], isNot(contains('F2F5F5')));
+    for (final l in data['lines']) {
+      expect(l['color'], l['id'] == 'renfe:47C1' ? 'D7001E' : '7A1F6B', reason: l['id']);
+    }
   });
 
   test('a repeated train is only kept the days the longer one does not run', () {

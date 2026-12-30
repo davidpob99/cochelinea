@@ -30,11 +30,14 @@ const _provinces = {
   'zamora': '49',
 };
 
+/// Purple of its brand, as in lib/sources/gtfs_source.dart. Only Cercanías has its own color.
+const _purple = '7A1F6B';
+
 typedef _Product = ({String code, String name, String color});
 const _cercaniasProduct = (code: 'C', name: 'Cercanías', color: 'D7001E');
-const _proximidad = (code: 'PR', name: 'Proximidad', color: '00796B');
-const _regional = (code: 'R', name: 'Regional', color: 'C2500A');
-const _avant = (code: 'AV', name: 'Avant', color: '7A1F6B');
+const _proximidad = (code: 'PR', name: 'Proximidad', color: _purple);
+const _regional = (code: 'R', name: 'Regional', color: _purple);
+const _avant = (code: 'AV', name: 'Avant', color: _purple);
 
 Future<void> main(List<String> args) async {
   final sources = args.length > 1 ? args.sublist(1) : const [_cercanias, _longDistance, _stations];
