@@ -44,6 +44,16 @@ test('an invalid stop is refused without contacting Burgos', async () => {
   }
 });
 
+test('forwards the Burgos GTFS zip', async () => {
+  let asked;
+  globalThis.fetch = async (url) => ((asked = url), new Response(new Uint8Array([80, 75, 3, 4])));
+  const res = await call('/burgos/gtfs?url=http://example.com');
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'application/zip');
+  assert.equal(asked, 'https://www.aytoburgos.es/GTFS/Google_transit.zip');
+  assert.deepEqual([...new Uint8Array(await res.arrayBuffer())], [80, 75, 3, 4]);
+});
+
 test('upstream errors become an uncached 502', async () => {
   for (const fake of [async () => new Response('', { status: 500 }), async () => { throw new Error('down'); }]) {
     globalThis.fetch = fake;
