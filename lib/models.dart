@@ -38,7 +38,16 @@ int compareCodes(String a, String b) {
 
 class Operator {
   final String id, name;
-  Operator(Map j) : id = j['id'], name = j['company'] ?? j['name'] ?? j['id'];
+
+  /// Business group and contact details; only Buscyl gives them.
+  final String? group, phone, url, bookingUrl;
+  Operator(Map j)
+    : id = j['id'],
+      name = j['company'] ?? j['name'] ?? j['id'],
+      group = j['group'],
+      phone = j['phone'],
+      url = j['url'],
+      bookingUrl = j['booking_url'];
 }
 
 class BusRoute {
