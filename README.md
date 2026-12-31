@@ -22,7 +22,7 @@ Disponible para Android, iOS y web. En español e inglés.
 - **Tiempo real:** búsqueda de líneas y paradas, y próximas salidas de tus paradas favoritas, que puedes ordenar manteniéndolas pulsadas y arrastrándolas. Si no hay estimaciones en tiempo real, se muestra el horario programado.
 - **Bicis:** bicis mecánicas, eléctricas y huecos libres de cada estación de BIKI, en el mapa y en favoritos.
 - **Cómo llegar:** rutas en autobús y tren entre dos direcciones, paradas o puntos del mapa, combinando transporte metropolitano, urbano y ferroviario, con transbordos, tramos a pie y las bicis de BIKI. Permite guardar sitios favoritos, como casa o trabajo. Se calculan en el dispositivo con el horario programado.
-- **Líneas:** búsqueda y filtro por provincia y operador, con el recorrido, las paradas y el trazado de cada línea.
+- **Líneas:** agrupadas por tipo, con búsqueda y filtro por provincia y operador, y con el recorrido, las paradas y el trazado de cada línea.
 - **Tarjeta:** muestra el número de tu tarjeta de transporte como código QR.
 - **Alertas:** líneas con el servicio suspendido, desvíos y paradas suprimidas de AUVASA, y avisos de Cercanías.
 
@@ -116,6 +116,7 @@ flutter test
 
 | Operador | Líneas, paradas y horarios | Tiempo real | Avisos | Proxy en la web |
 | --- | --- | --- | --- | --- |
+| **Buscyl** | API de [Buscyl](https://www.buscyl.es/), sin GTFS | API de Buscyl | Solo líneas suspendidas | No |
 | **AUVASA** | [GTFS oficial](https://www.auvasa.es/empresa/datos-abiertos/) | GTFS-RT | Sí | Sí |
 | **Burgos** | [GTFS del Ayuntamiento](https://www.aytoburgos.es/GTFS/Google_transit.zip), descargado a través del proxy | [Web municipal](https://movilidad.aytoburgos.es/rutas-en-directo) (\*) | No | Sí |
 | **Aranda de Duero** | [GTFS del Ayuntamiento](https://arandadeduero.github.io/gtfs-busurbano/) | No | No | No |

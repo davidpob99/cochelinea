@@ -34,6 +34,13 @@ class Api {
   static Future<List<Operator>> operators() =>
       _merge(Sources.transit, (s) async => [for (final o in (await s.catalog()).operators) Operator(o)]);
 
+  /// The company that runs a line, if known.
+  static Future<Operator?> operatorOf(Line line) async {
+    final catalog = await Sources.of(line.id).catalog();
+    final found = catalog.operators.where((o) => o['id'] == line.operatorId).firstOrNull;
+    return found == null ? null : Operator(found);
+  }
+
   static Future<List<Place>> placesInBox(double minLon, double minLat, double maxLon, double maxLat) =>
       _merge(Sources.all, (s) => s.placesInBox(minLon, minLat, maxLon, maxLat));
 

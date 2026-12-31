@@ -28,7 +28,7 @@ class BuscylSource implements TransitSource {
   Color get color => const Color(0xFF4B0D1A); // CyL maroon
 
   // The name predates other sources; kept so existing installs reuse their copy.
-  static final _cache = CatalogCache('catalog', format: 1, version: _version, download: _download, parse: Catalog.new);
+  static final _cache = CatalogCache('catalog', format: 2, version: _version, download: _download, parse: Catalog.new);
 
   @override
   Future<Catalog> catalog() => _cache.load();
@@ -227,6 +227,22 @@ class Schedule {
 
 String? _str(dynamic v) => v is String && v.trim().isNotEmpty ? v.trim() : null;
 
+/// An operator as the catalog stores it.
+Map<String, dynamic> operatorJson(Map o) {
+  final url = _str(o['sUrl']), booking = _str(o['sAdvanceBookingUrl']);
+  String? page(String? url) => url?.replaceFirst(RegExp(r'/+$'), '');
+  return {
+    'id': (o['iIdOperator'] as String).trim(),
+    'name': _str(o['sName']),
+    'company': _str(o['sOperator'])?.replaceAll(RegExp(r'\s+'), ' '),
+    'group': _str(o['sBusinessGroup']),
+    'phone': _str(o['sPhone']),
+    'url': url,
+    // Often just the website again.
+    'booking_url': page(booking) == page(url) ? null : booking,
+  };
+}
+
 Future<String> _version() async {
   final v = await Buscyl.version();
   return jsonEncode([for (final k in _versionKeys) v[k]]);
@@ -239,10 +255,7 @@ Future<Map<String, dynamic>> _download() async {
     seqs.putIfAbsent(rs['iIdTrayecto'], () => []).add(((rs['iOrdenEnTrayecto'] as num).toInt(), rs['iIdParada']));
   }
   return {
-    'operators': [
-      for (final o in r.$1)
-        {'id': (o['iIdOperator'] as String).trim(), 'name': _str(o['sName']), 'company': _str(o['sOperator'])},
-    ],
+    'operators': [for (final o in r.$1) operatorJson(o)],
     'lines': [
       for (final l in r.$2)
         {

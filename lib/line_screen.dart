@@ -6,10 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:maplibre_gl/maplibre_gl.dart' hide Line;
 
 import 'api.dart';
+import 'line_type.dart';
 import 'map_style.dart';
+import 'operator_sheet.dart';
 import 'schedule_sheet.dart';
 import 'stop_sheet.dart';
 import 'i18n.dart';
+import 'sources/source.dart';
 import 'widgets.dart';
 
 class LineScreen extends StatefulWidget {
@@ -28,6 +31,9 @@ class _LineScreenState extends State<LineScreen> {
   bool _styleReady = false;
   final _style = localizedStyle();
 
+  /// Only for Buscyl: in the other networks it is the network itself.
+  Operator? _operator;
+
   @override
   void initState() {
     super.initState();
@@ -35,6 +41,11 @@ class _LineScreenState extends State<LineScreen> {
       if (r.isNotEmpty) _selectRoute(r.first);
       setState(() => _routes = r);
     });
+    if (Sources.of(widget.line.id) == Sources.buscyl) {
+      Api.operatorOf(widget.line).then((o) {
+        if (mounted) setState(() => _operator = o);
+      }).ignore();
+    }
   }
 
   Future<void> _selectRoute(BusRoute r) async {
@@ -148,10 +159,29 @@ class _LineScreenState extends State<LineScreen> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-              child: Text(
-                line.name,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+              child: Column(
+                children: [
+                  Text(
+                    line.name,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+                  ),
+                  if (_operator case final operator?)
+                    TextButton.icon(
+                      onPressed: () => showOperatorSheet(context, operator),
+                      style: TextButton.styleFrom(foregroundColor: accent),
+                      iconAlignment: IconAlignment.end,
+                      icon: const Icon(Icons.info_outline, size: 18),
+                      label: Text(operator.name, textAlign: TextAlign.center),
+                    )
+                  else
+                    const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+                    child: Text(lineGroup(line).label),
+                  ),
+                ],
               ),
             ),
           ),
@@ -183,13 +213,15 @@ class _LineScreenState extends State<LineScreen> {
           // Below the direction toggle: each direction has its own timetable.
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Center(
-                child: FilledButton.icon(
-                  onPressed: _route == null ? null : () => showScheduleSheet(context, _route!),
-                  icon: const Icon(Icons.schedule),
-                  label: Text(t('Timetable')),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: FilledButton.icon(
+                onPressed: _route == null ? null : () => showScheduleSheet(context, _route!),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
+                icon: const Icon(Icons.schedule),
+                label: Text(t('Timetable')),
               ),
             ),
           ),
