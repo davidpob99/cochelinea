@@ -41,6 +41,46 @@ class _Fake implements TransitSource {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// A line of Buscyl with two routes to the north and one to the south.
+class _Variants extends _Fake {
+  _Variants() : super(0);
+
+  @override
+  String get id => 'buscyl';
+
+  @override
+  Future<DayTrips> trips(String routeId, DateTime day) async => DayTrips([
+    Trip(id: routeId, departure: DateTime(day.year, day.month, day.day, routeId == 'buscyl:short' ? 9 : 8)),
+  ]);
+
+  @override
+  Future<Catalog> catalog() async => Catalog({
+    'operators': [],
+    'lines': [
+      {'id': 'buscyl:1', 'code': '1', 'name': 'Centro'},
+    ],
+    'routes': [
+      for (final (i, (id, headsign)) in [('Long', 'NORTH'), ('Back', 'SOUTH'), ('Short', 'NORTH')].indexed)
+        {
+          'id': 'buscyl:${id.toLowerCase()}',
+          'line_id': 'buscyl:1',
+          'is_main': i < 2,
+          'public_id': '$i',
+          'name': id,
+          'headsign': headsign,
+        },
+    ],
+    'stops': [
+      for (var i = 0; i < 3; i++) {'id': 'buscyl:s$i', 'name': 'Stop $i', 'lat': 41.6 + i * 0.01, 'lon': -4.7},
+    ],
+    'route_stops': {
+      'buscyl:long': ['buscyl:s0', 'buscyl:s1', 'buscyl:s2'],
+      'buscyl:back': ['buscyl:s2', 'buscyl:s1', 'buscyl:s0'],
+      'buscyl:short': ['buscyl:s0', 'buscyl:s1'],
+    },
+  });
+}
+
 void main() {
   final original = Sources.all;
   setUp(() => Sources.all = [_Fake(2)]);
@@ -83,6 +123,50 @@ void main() {
     expectDirection(15, 0);
     expect(find.text('Direction 15').hitTestable(), findsOneWidget);
     expect(find.text('Direction 0').hitTestable(), findsNothing);
+  });
+
+  testWidgets('the routes of a direction are chosen apart', (tester) async {
+    Sources.all = [_Variants()];
+    await show(tester, LineScreen(Line({'id': 'buscyl:1', 'code': '1'}), routeId: 'buscyl:short'));
+    // The toggle only has the directions; the given route is the one shown.
+    expect(find.text('NORTH'), findsOneWidget);
+    expect(find.text('SOUTH'), findsOneWidget);
+    expect(find.text('Short', skipOffstage: false), findsOneWidget);
+    expect(find.text('Stop 2', skipOffstage: false), findsNothing);
+
+    final picker = find.byType(DropdownButtonFormField<String>, skipOffstage: false);
+    await tester.ensureVisible(picker);
+    await settle(tester);
+    await tester.tap(picker);
+    await settle(tester);
+    await tester.tap(find.text('Long').last);
+    await settle(tester);
+    expect(find.text('Stop 2', skipOffstage: false), findsOneWidget);
+
+    Future<void> expectTimetable(List<String> departures) async {
+      await tester.tap(find.byIcon(Icons.schedule));
+      await settle(tester);
+      for (final time in ['08:00', '09:00']) {
+        expect(find.text(time), departures.contains(time) ? findsOneWidget : findsNothing);
+      }
+      Navigator.pop(tester.element(find.byType(DraggableScrollableSheet)));
+      await settle(tester);
+    }
+
+    // The timetable is the one of the chosen route, or of all of them.
+    await expectTimetable(['08:00']);
+    await tester.tap(picker);
+    await settle(tester);
+    await tester.tap(find.text('All routes').last);
+    await settle(tester);
+    await expectTimetable(['08:00', '09:00']);
+
+    // A direction with a single route has nothing to choose.
+    await tester.ensureVisible(find.text('SOUTH', skipOffstage: false));
+    await settle(tester);
+    await tester.tap(find.text('SOUTH'));
+    await settle(tester);
+    expect(picker, findsNothing);
   });
 
   final departure = Departure(

@@ -52,8 +52,22 @@ class Operator {
 
 class BusRoute {
   final String id, name;
-  BusRoute(Map j) : id = j['id'], name = j['name'] ?? j['headsign'] ?? '';
+  final String? headsign;
+
+  /// How many stops it has, if known.
+  final int? stopCount;
+  BusRoute(Map j, {this.stopCount}) : id = j['id'], name = j['name'] ?? j['headsign'] ?? '', headsign = j['headsign'];
 }
+
+/// A way a line runs, with the routes that go that way: the main one first.
+class Direction {
+  final String name;
+  final List<BusRoute> routes;
+  const Direction(this.name, this.routes);
+}
+
+/// Trips of every route of a direction on one day, by departure time.
+typedef DirectionTrips = ({bool published, List<(BusRoute, Trip)> trips});
 
 /// Something a source puts on the map.
 sealed class Place {
@@ -146,6 +160,8 @@ class Trip {
   final DateTime? arrival;
   const Trip({required this.id, required this.departure, this.arrival});
 }
+
+Trip earliest(List<Trip> trips) => trips.reduce((a, b) => b.departure.isBefore(a.departure) ? b : a);
 
 /// Trips of a route on one day, by departure time.
 class DayTrips {

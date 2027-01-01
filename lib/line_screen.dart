@@ -18,7 +18,7 @@ import 'widgets.dart';
 class LineScreen extends StatefulWidget {
   final Line line;
 
-  /// The direction to open; the first one if null or not of this line.
+  /// The route to open, in its direction; the first one if null or not of this line.
   final String? routeId;
   const LineScreen(this.line, {this.routeId, super.key});
 
@@ -27,8 +27,14 @@ class LineScreen extends StatefulWidget {
 }
 
 class _LineScreenState extends State<LineScreen> {
-  List<BusRoute> _routes = [];
+  List<Direction> _directions = [];
+  Direction? _direction;
+
+  /// The one of [_direction] whose stops are shown.
   BusRoute? _route;
+
+  /// Whether the timetable is of every route of [_direction], and not only of [_route].
+  bool _allRoutes = true;
   List<Stop>? _stops;
   MapLibreMapController? _map;
   bool _styleReady = false;
@@ -41,10 +47,17 @@ class _LineScreenState extends State<LineScreen> {
   @override
   void initState() {
     super.initState();
-    Api.routes(widget.line.id).then((r) {
+    Api.directions(widget.line.id).then((directions) {
       if (!mounted) return;
-      if (r.isNotEmpty) _selectRoute(r.firstWhere((r) => r.id == widget.routeId, orElse: () => r.first));
-      setState(() => _routes = r);
+      final all = [
+        for (final d in directions)
+          for (final r in d.routes) (d, r),
+      ];
+      if (all.isNotEmpty) {
+        final (direction, route) = all.firstWhere((e) => e.$2.id == widget.routeId, orElse: () => all.first);
+        _selectRoute(direction, route, all: route.id != widget.routeId);
+      }
+      setState(() => _directions = directions);
       // It can be out of sight in the toggle when the line has many.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_selectedDirection.currentContext case final selected?) Scrollable.ensureVisible(selected, alignment: 0.5);
@@ -57,8 +70,10 @@ class _LineScreenState extends State<LineScreen> {
     }
   }
 
-  Future<void> _selectRoute(BusRoute r) async {
+  Future<void> _selectRoute(Direction direction, BusRoute r, {bool all = true}) async {
     setState(() {
+      _direction = direction;
+      _allRoutes = all;
       _route = r;
       _stops = null;
     });
@@ -213,18 +228,20 @@ class _LineScreenState extends State<LineScreen> {
                           ),
                   ),
                   const Positioned.fill(child: MapModalBlocker()),
-                  if (_routes.length > 1)
+                  if (_directions.length > 1)
                     Positioned(top: 12, left: 12, right: 12, child: MapOverlay(child: _directionToggle())),
                 ],
               ),
             ),
           ),
-          // Below the direction toggle: each direction has its own timetable.
+          // Below the direction toggle and above what depends on the route.
+          if (_direction case final direction? when direction.routes.length > 1)
+            SliverToBoxAdapter(child: _routePicker(direction)),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: FilledButton.icon(
-                onPressed: _route == null ? null : () => showScheduleSheet(context, _route!),
+                onPressed: _direction == null ? null : () => showScheduleSheet(context, _timetable(_direction!)),
                 style: FilledButton.styleFrom(
                   backgroundColor: bg,
                   foregroundColor: Colors.black87,
@@ -238,6 +255,17 @@ class _LineScreenState extends State<LineScreen> {
             ),
           ),
           SliverToBoxAdapter(child: SectionHeader(t('Stops'))),
+          // With all the routes chosen, the stops are still the ones of a single route.
+          if (_direction case final direction? when direction.routes.length > 1 && _allRoutes)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(
+                  '${t('Route')}: ${routeLabel(direction, _route!)}',
+                  style: const TextStyle(color: Colors.black54),
+                ),
+              ),
+            ),
           if (_stops == null)
             const SliverToBoxAdapter(child: Center(child: CircularProgressIndicator()))
           else
@@ -251,6 +279,42 @@ class _LineScreenState extends State<LineScreen> {
     );
   }
 
+  /// What the timetable is about: the direction, or only the chosen route.
+  Direction _timetable(Direction direction) => _allRoutes || direction.routes.length == 1
+      ? direction
+      : Direction('${direction.name}: ${routeLabel(direction, _route!)}', [_route!]);
+
+  /// Each route of the direction has its own stops, way and timetable.
+  Widget _routePicker(Direction direction) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+    child: DropdownButtonFormField<String>(
+      // Another direction has other routes: its state cannot be reused.
+      key: ValueKey(direction),
+      initialValue: _allRoutes ? '' : _route!.id,
+      isExpanded: true,
+      // The names can take several lines.
+      itemHeight: null,
+      decoration: InputDecoration(labelText: t('Route'), border: const OutlineInputBorder()),
+      selectedItemBuilder: (_) => [
+        Text(t('All routes'), overflow: TextOverflow.ellipsis),
+        for (final r in direction.routes) Text(routeLabel(direction, r), overflow: TextOverflow.ellipsis),
+      ],
+      items: [
+        DropdownMenuItem(value: '', child: Text(t('All routes'))),
+        for (final r in direction.routes)
+          DropdownMenuItem(
+            value: r.id,
+            child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(routeLabel(direction, r))),
+          ),
+      ],
+      onChanged: (id) => _selectRoute(
+        direction,
+        direction.routes.firstWhere((r) => r.id == id, orElse: () => direction.routes.first),
+        all: id!.isEmpty,
+      ),
+    ),
+  );
+
   Widget _directionToggle() => Container(
     height: 56,
     decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(28)),
@@ -260,23 +324,26 @@ class _LineScreenState extends State<LineScreen> {
       padding: const EdgeInsets.all(4),
       child: Row(
         children: [
-          for (final r in _routes)
+          for (final d in _directions)
             GestureDetector(
-              key: r == _route ? _selectedDirection : null,
-              onTap: () => _selectRoute(r),
+              key: d == _direction ? _selectedDirection : null,
+              onTap: () => _selectRoute(d, d.routes.first),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 alignment: Alignment.center,
                 constraints: const BoxConstraints(maxWidth: 220),
-                decoration: BoxDecoration(color: r == _route ? accent : null, borderRadius: BorderRadius.circular(24)),
+                decoration: BoxDecoration(
+                  color: d == _direction ? accent : null,
+                  borderRadius: BorderRadius.circular(24),
+                ),
                 child: Text(
-                  r.name,
+                  d.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: r == _route ? Colors.white : Colors.black54,
-                    fontWeight: r == _route ? FontWeight.bold : null,
+                    color: d == _direction ? Colors.white : Colors.black54,
+                    fontWeight: d == _direction ? FontWeight.bold : null,
                   ),
                 ),
               ),

@@ -3,17 +3,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import 'store/store.dart';
+import 'text.dart';
 
-String fold(String s) {
-  const from = 'áàäâéèëêíìïîóòöôúùüûñç';
-  const to = 'aaaaeeeeiiiioooouuuunc';
-  final out = StringBuffer();
-  for (final c in s.toLowerCase().split('')) {
-    final i = from.indexOf(c);
-    out.write(i < 0 ? c : to[i]);
-  }
-  return out.toString();
-}
+export 'text.dart';
 
 /// Index of a source's operators, lines, routes and stops.
 class Catalog {

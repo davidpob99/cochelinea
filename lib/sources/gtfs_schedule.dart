@@ -87,19 +87,20 @@ class GtfsSchedule {
     published: days.containsKey(date),
   );
 
-  /// The first day with service after [after] and up to [last]; null if none of them has a timetable.
-  NextService? nextService(String routeId, DateTime after, DateTime last) {
+  /// See [TransitSource.nextService].
+  NextService? nextService(List<String> routeIds, DateTime after, DateTime last) {
     DateTime? until;
     var gap = false, skipped = false;
     for (var day = nextDay(after); !day.isAfter(last); day = nextDay(day)) {
-      final DayTrips(:published, :trips) = tripsOn(routeId, isoDate(day));
-      if (!published) {
+      final date = isoDate(day);
+      if (!days.containsKey(date)) {
         gap = true;
         continue;
       }
       until = day;
       skipped = gap;
-      if (trips.isNotEmpty) return NextService(found: (day, trips.first), until: day, skipped: skipped);
+      final trips = [for (final id in routeIds) ...tripsOn(id, date).trips];
+      if (trips.isNotEmpty) return NextService(found: (day, earliest(trips)), until: day, skipped: skipped);
     }
     return until == null ? null : NextService(until: until, skipped: skipped);
   }

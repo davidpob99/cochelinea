@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:ui';
 
 import '../buscyl.dart';
@@ -115,9 +116,18 @@ class BuscylSource implements TransitSource {
 
   // Not from [timetable], which can be days old and lacks some trips.
   @override
-  Future<NextService?> nextService(String routeId, DateTime after, DateTime last) async {
+  Future<NextService?> nextService(List<String> routeIds, DateTime after, DateTime last) async {
     final c = await catalog(), limit = _lastDay();
-    return searchService((day) => Schedule.trips(c, routeId, day), after, last.isAfter(limit) ? limit : last);
+    Future<List<Trip>> tripsOn(DateTime day) async => [
+      for (final trips in await Future.wait([for (final id in routeIds) Schedule.trips(c, id, day)])) ...trips,
+    ];
+    return searchService(
+      tripsOn,
+      after,
+      last.isAfter(limit) ? limit : last,
+      // Each route is another request.
+      daysAtOnce: max(1, 7 ~/ routeIds.length),
+    );
   }
 
   @override
@@ -141,23 +151,24 @@ Trip _trip(Map j) => Trip(
 List<Trip> parseTrips(List json) =>
     [for (final j in json) _trip(j)]..sort((a, b) => a.departure.compareTo(b.departure));
 
-/// The first day with trips after [after] and up to [last], asking for a week at a time.
+/// The first day with trips after [after] and up to [last], asking for some days at a time.
 Future<NextService?> searchService(
   Future<List<Trip>> Function(DateTime day) tripsOn,
   DateTime after,
-  DateTime last,
-) async {
+  DateTime last, {
+  int daysAtOnce = 7,
+}) async {
   DateTime? until;
-  for (var start = nextDay(after); !start.isAfter(last); start = nextDay(start, 7)) {
-    final week = [
-      for (var i = 0; i < 7; i++)
+  for (var start = nextDay(after); !start.isAfter(last); start = nextDay(start, daysAtOnce)) {
+    final asking = [
+      for (var i = 0; i < daysAtOnce; i++)
         if (nextDay(start, i) case final day when !day.isAfter(last)) (day, tripsOn(day)..ignore()),
     ];
     // In order: a failure only matters if no earlier day has service.
-    for (final (day, asked) in week) {
+    for (final (day, asked) in asking) {
       final trips = await asked;
       until = day;
-      if (trips.isNotEmpty) return NextService(found: (day, trips.first), until: day);
+      if (trips.isNotEmpty) return NextService(found: (day, earliest(trips)), until: day);
     }
   }
   return until == null ? null : NextService(until: until);
