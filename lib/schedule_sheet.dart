@@ -30,19 +30,27 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
   DateTime _day = DateUtils.dateOnly(DateTime.now());
   late Future<DayTrips> _trips = Api.trips(widget.route.id, _day);
 
+  /// Last day that can be chosen.
+  static DateTime _lastDay() {
+    final today = DateTime.now();
+    return DateTime(today.year + 1, today.month, today.day);
+  }
+
+  void _show(DateTime day) => setState(() {
+    _day = day;
+    _trips = Api.trips(widget.route.id, day);
+  });
+
   Future<void> _pickDay() async {
     final today = DateUtils.dateOnly(DateTime.now());
     final day = await showDatePicker(
       context: context,
       initialDate: _day.isBefore(today) ? today : _day,
       firstDate: today,
-      lastDate: DateTime(today.year + 1, today.month, today.day),
+      lastDate: _lastDay(),
     );
     if (day == null || !mounted) return;
-    setState(() {
-      _day = day;
-      _trips = Api.trips(widget.route.id, day);
-    });
+    _show(day);
   }
 
   @override
@@ -67,12 +75,18 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
         builder: (_, snap) {
           if (!snap.hasData) return _Pending(failed: snap.hasError);
           if (snap.data!.trips.isEmpty) {
-            return Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(
-                t(snap.data!.published ? 'No service on this day' : 'Timetable not published yet'),
-                textAlign: TextAlign.center,
-              ),
+            final published = snap.data!.published;
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(
+                    t(published ? 'No service on this day' : 'Timetable not published yet'),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                if (published) _NextService(widget.route.id, _day, _lastDay(), onTap: _show),
+              ],
             );
           }
           return Column(
@@ -92,6 +106,48 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
         },
       ),
     ],
+  );
+}
+
+/// The next departure after a day without service; tapping it shows its day.
+class _NextService extends StatefulWidget {
+  final String routeId;
+  final DateTime after, last;
+  final ValueChanged<DateTime> onTap;
+  const _NextService(this.routeId, this.after, this.last, {required this.onTap});
+
+  @override
+  State<_NextService> createState() => _NextServiceState();
+}
+
+class _NextServiceState extends State<_NextService> {
+  late final _next = Api.nextService(widget.routeId, widget.after, widget.last);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _next,
+    builder: (context, snap) {
+      if (snap.connectionState != ConnectionState.done) return const _Pending(failed: false);
+      final next = snap.data;
+      // After a failure nothing is known about the other days.
+      if (next == null) return const SizedBox();
+      final format = MaterialLocalizations.of(context).formatFullDate;
+      if (next.found case (final day, final trip)) {
+        // The trips after midnight leave the day after the one of their timetable.
+        final time = trip.departure.toLocal();
+        return ListTile(
+          leading: const Icon(Icons.event_available_outlined),
+          title: Text(t(next.skipped ? 'Next published departure' : 'Next departure')),
+          subtitle: Text('${format(time)}, ${hhmm(time)}'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => widget.onTap(day),
+        );
+      }
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Text('${t('No departures published until')} ${format(next.until)}', textAlign: TextAlign.center),
+      );
+    },
   );
 }
 

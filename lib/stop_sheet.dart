@@ -11,6 +11,7 @@ import 'widgets.dart';
 /// Stop name, its lines (tap opens the line) and next departures.
 void showStopSheet(BuildContext context, Stop stop) {
   final data = loadStop(stop.id);
+  final later = data.then((d) => Api.laterDepartures(stop.id, {for (final n in d.$1) ?n.lineId}))..ignore();
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -60,6 +61,7 @@ void showStopSheet(BuildContext context, Stop stop) {
                   Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: LineBadges(lines.values)),
                   SectionHeader(t('Next departures')),
                   DepartureList(next, lines),
+                  LaterDepartures(later, lines),
                 ],
               );
             },

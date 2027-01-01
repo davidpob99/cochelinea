@@ -40,6 +40,92 @@ void main() {
       expect(schedule.tripsOn('city:2-0', '2027-01-13').published, false);
     });
 
+    group('next service', () {
+      final last = DateTime(2027, 12, 31);
+
+      test('is the first trip of the following day with service', () {
+        final next = schedule.nextService('city:2-0', DateTime(2027, 1, 11), last)!;
+        expect(next.found!.$1, DateTime(2027, 1, 12));
+        expect(next.found!.$2.departure, DateTime.utc(2027, 1, 12, 7));
+        expect(next.skipped, false);
+      });
+
+      test('tells when it skips days without timetable', () {
+        final next = schedule.nextService('city:2-0', DateTime(2027, 1, 12), last)!;
+        expect(next.found!.$1, DateTime(2027, 3, 28));
+        expect(next.skipped, true);
+      });
+
+      test('without trips, gives the last published day', () {
+        final next = schedule.nextService('city:other-0', DateTime(2027, 1, 11), last)!;
+        expect((next.found, next.until), (null, DateTime(2027, 3, 28)));
+      });
+
+      test('does not go past the last day, nor guess without timetable', () {
+        expect(schedule.nextService('city:2-0', DateTime(2027, 1, 12), DateTime(2027, 3, 27)), null);
+        expect(schedule.nextService('city:2-0', DateTime(2027, 3, 28), last), null);
+      });
+
+      test('a trip after midnight belongs to the day of its timetable', () {
+        final c = GtfsCatalog(
+          buildGtfs(
+            {
+              ...sampleTables(),
+              'trips': parseTable('route_id,service_id,trip_id,trip_headsign,direction_id\n2,W,night,SOUTH,0\n'),
+            },
+            prefix: 'city',
+            provinceOf: (_) => '47',
+          ).data,
+        );
+        final (day, trip) = c.schedule.nextService('city:2-0', DateTime(2027, 1, 11), last)!.found!;
+        expect((day, trip.departure), (DateTime(2027, 1, 12), DateTime.utc(2027, 1, 12, 23, 50)));
+      });
+    });
+
+    group('later departures of a stop', () {
+      Future<List<(DateTime, bool)>> later(
+        DateTime at, {
+        String stop = 'b',
+        Set<String> shown = const {},
+        Future<DateTime?> Function(StopCall)? confirm,
+      }) async => [
+        for (final l in await schedule.laterDepartures(catalog, 'city:$stop', at, shown: shown, confirm: confirm))
+          (l.departure.time, l.skipped),
+      ];
+      final sunday = DateTime.utc(2027, 1, 10, 11), after = DateTime.utc(2027, 1, 13, 11);
+      final monday = DateTime.utc(2027, 1, 11, 7, 10);
+
+      test('the next one of each line, with its line', () async {
+        final found = await schedule.laterDepartures(catalog, 'city:b', sunday);
+        expect(found.single.departure.time, monday);
+        expect(found.single.departure.lineId, 'city:2');
+        expect(found.single.departure.headsign, 'SOUTH');
+      });
+
+      test('tells when it skips days without timetable', () async {
+        expect(await later(after), [(DateTime.utc(2027, 3, 28, 6, 10), true)]);
+      });
+
+      test('not for lines with more today, already shown or that end there', () async {
+        expect(await later(now), isEmpty);
+        expect(await later(sunday, shown: {'city:2'}), isEmpty);
+        expect(await later(sunday, stop: 'd'), isEmpty);
+      });
+
+      test('goes on to the next one if it is not confirmed', () async {
+        final asked = <String>{};
+        final found = await later(
+          sunday,
+          confirm: (call) async {
+            asked.add(call.date);
+            return call.date == '2027-01-11' ? null : call.time.add(const Duration(minutes: 5));
+          },
+        );
+        expect(found.single.$1, DateTime.utc(2027, 1, 12, 7, 15));
+        expect(asked, {'2027-01-11', '2027-01-12'});
+      });
+    });
+
     test('a day covered by the calendar without trips has no service', () {
       final c = GtfsCatalog(
         buildGtfs(
