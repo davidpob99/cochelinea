@@ -83,10 +83,11 @@ flutter build ipa             # iOS (requiere iOS 15.5 o superior)
 flutter build web --release   # Web
 ```
 
-Horarios de Buscyl para «Cómo llegar» (su API solo los da por línea y día, hasta 30 días). [buscyl.yml](.github/workflows/buscyl.yml) los actualiza cada semana. También se puede hacer en local:
+Horarios de Buscyl para «Cómo llegar». Su API solo los da por trayecto y día, hasta 30 días, así que se recogen poco a poco: cada noche, solo las fechas a las que toca revisar. Se ejecuta siempre en el mismo equipo, que guarda lo ya recogido:
 
 ```sh
-tool/publish_buscyl.sh                # recoge lo que falta y lo publica en la rama data
+tool/publish_buscyl.sh                # recoge lo que toca y lo publica en la rama data
+tool/publish_buscyl.sh --no-publish   # solo lo recoge
 tool/publish_buscyl.sh --no-collect   # vuelve a publicar lo ya recogido
 ```
 
