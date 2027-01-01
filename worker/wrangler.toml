@@ -2,3 +2,7 @@ name = "cochelinea"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
+
+# Burgos' server does not answer the locations near GitHub's runners: run always near Spain.
+[placement]
+region = "aws:eu-south-2"
