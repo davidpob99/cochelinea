@@ -21,7 +21,7 @@ class _Fake implements TransitSource {
   Future<DayTrips> trips(String routeId, DateTime day) async => DayTrips([if (day == this.day) _tripOn(day)]);
 
   @override
-  Future<NextService?> nextService(String routeId, DateTime after, DateTime last) => next();
+  Future<NextService?> nextService(List<String> routeIds, DateTime after, DateTime last) => next();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -40,7 +40,12 @@ void main() {
     Future<void> open(WidgetTester tester, Future<NextService?> Function() next) async {
       Sources.all = [_Fake(day, next)];
       await tester.pumpWidget(const MaterialApp(home: Scaffold(body: Text('home'))));
-      showScheduleSheet(tester.element(find.text('home')), BusRoute({'id': 'city:1', 'name': 'Route'}));
+      showScheduleSheet(
+        tester.element(find.text('home')),
+        Direction('North', [
+          BusRoute({'id': 'city:1', 'name': 'Route'}),
+        ]),
+      );
       await tester.pumpAndSettle();
       expect(find.text('No service on this day'), findsOneWidget);
     }
@@ -86,6 +91,23 @@ void main() {
       final next = await searchService(service({12, 14}), after, last);
       expect(next!.found!.$1, DateTime(2027, 1, 12));
       expect(asked, [for (var d = 2; d <= 15; d++) d]);
+    });
+
+    test('takes the earliest trip, asking for fewer days at a time', () async {
+      Trip at(DateTime day, int hour) => Trip(id: '$hour', departure: DateTime(day.year, day.month, day.day, hour));
+      final next = await searchService(
+        (day) async {
+          asked.add(day.day);
+          return [
+            if (day.day == 4) ...[at(day, 9), at(day, 8)],
+          ];
+        },
+        after,
+        last,
+        daysAtOnce: 2,
+      );
+      expect(next!.found!.$2.departure.hour, 8);
+      expect(asked, [2, 3, 4, 5]);
     });
 
     test('without service, looks at every day until the last one', () async {

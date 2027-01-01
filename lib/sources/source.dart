@@ -42,8 +42,9 @@ abstract interface class TransitSource implements DataSource {
 
   Future<DayTrips> trips(String routeId, DateTime day);
 
-  /// The first day with service after [after] and up to [last]; null if none of them has a timetable.
-  Future<NextService?> nextService(String routeId, DateTime after, DateTime last);
+  /// The first day any of the routes runs after [after] and up to [last]; null if none of them
+  /// has a timetable.
+  Future<NextService?> nextService(List<String> routeIds, DateTime after, DateTime last);
 
   /// Passing time at each stop of [trip], in order.
   Future<List<(Stop, DateTime)>> stopTimes(String routeId, Trip trip, DateTime day);

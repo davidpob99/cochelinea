@@ -44,26 +44,31 @@ void main() {
       final last = DateTime(2027, 12, 31);
 
       test('is the first trip of the following day with service', () {
-        final next = schedule.nextService('city:2-0', DateTime(2027, 1, 11), last)!;
+        final next = schedule.nextService(['city:2-0'], DateTime(2027, 1, 11), last)!;
         expect(next.found!.$1, DateTime(2027, 1, 12));
         expect(next.found!.$2.departure, DateTime.utc(2027, 1, 12, 7));
         expect(next.skipped, false);
       });
 
+      test('of several routes, is the earliest', () {
+        final next = schedule.nextService(['city:other-0', 'city:2-0'], DateTime(2027, 1, 11), last)!;
+        expect(next.found!.$1, DateTime(2027, 1, 12));
+      });
+
       test('tells when it skips days without timetable', () {
-        final next = schedule.nextService('city:2-0', DateTime(2027, 1, 12), last)!;
+        final next = schedule.nextService(['city:2-0'], DateTime(2027, 1, 12), last)!;
         expect(next.found!.$1, DateTime(2027, 3, 28));
         expect(next.skipped, true);
       });
 
       test('without trips, gives the last published day', () {
-        final next = schedule.nextService('city:other-0', DateTime(2027, 1, 11), last)!;
+        final next = schedule.nextService(['city:other-0'], DateTime(2027, 1, 11), last)!;
         expect((next.found, next.until), (null, DateTime(2027, 3, 28)));
       });
 
       test('does not go past the last day, nor guess without timetable', () {
-        expect(schedule.nextService('city:2-0', DateTime(2027, 1, 12), DateTime(2027, 3, 27)), null);
-        expect(schedule.nextService('city:2-0', DateTime(2027, 3, 28), last), null);
+        expect(schedule.nextService(['city:2-0'], DateTime(2027, 1, 12), DateTime(2027, 3, 27)), null);
+        expect(schedule.nextService(['city:2-0'], DateTime(2027, 3, 28), last), null);
       });
 
       test('a trip after midnight belongs to the day of its timetable', () {
@@ -77,7 +82,7 @@ void main() {
             provinceOf: (_) => '47',
           ).data,
         );
-        final (day, trip) = c.schedule.nextService('city:2-0', DateTime(2027, 1, 11), last)!.found!;
+        final (day, trip) = c.schedule.nextService(['city:2-0'], DateTime(2027, 1, 11), last)!.found!;
         expect((day, trip.departure), (DateTime(2027, 1, 12), DateTime.utc(2027, 1, 12, 23, 50)));
       });
     });

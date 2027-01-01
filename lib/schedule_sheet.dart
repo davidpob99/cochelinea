@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'i18n.dart';
 
-/// Trips of a route on a chosen day; tapping one shows its time at each stop.
-void showScheduleSheet(BuildContext context, BusRoute route) => showModalBottomSheet<void>(
+/// Trips of a direction on a chosen day; tapping one shows its time at each stop.
+void showScheduleSheet(BuildContext context, Direction direction) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
@@ -13,14 +13,23 @@ void showScheduleSheet(BuildContext context, BusRoute route) => showModalBottomS
     expand: false,
     initialChildSize: 0.6,
     maxChildSize: 0.9,
-    builder: (_, scroll) => _ScheduleSheet(route, scroll),
+    builder: (_, scroll) => _ScheduleSheet(direction, scroll),
   ),
 );
 
+/// Tells a route from the others of its direction: by its name, and by its stops if another one
+/// has the same name.
+String routeLabel(Direction direction, BusRoute route) {
+  final namesakes = direction.routes.where((r) => r.name == route.name).length;
+  if (namesakes == 1 || route.stopCount == null) return route.name;
+  final stops = '${route.stopCount} ${t('stops')}';
+  return namesakes == direction.routes.length ? stops : '${route.name}, $stops';
+}
+
 class _ScheduleSheet extends StatefulWidget {
-  final BusRoute route;
+  final Direction direction;
   final ScrollController scroll;
-  const _ScheduleSheet(this.route, this.scroll);
+  const _ScheduleSheet(this.direction, this.scroll);
 
   @override
   State<_ScheduleSheet> createState() => _ScheduleSheetState();
@@ -28,7 +37,7 @@ class _ScheduleSheet extends StatefulWidget {
 
 class _ScheduleSheetState extends State<_ScheduleSheet> {
   DateTime _day = DateUtils.dateOnly(DateTime.now());
-  late Future<DayTrips> _trips = Api.trips(widget.route.id, _day);
+  late Future<DirectionTrips> _trips = Api.directionTrips(widget.direction, _day);
 
   /// Last day that can be chosen.
   static DateTime _lastDay() {
@@ -38,7 +47,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
 
   void _show(DateTime day) => setState(() {
     _day = day;
-    _trips = Api.trips(widget.route.id, day);
+    _trips = Api.directionTrips(widget.direction, day);
   });
 
   Future<void> _pickDay() async {
@@ -60,7 +69,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
     children: [
       ListTile(
         title: Text(t('Timetable'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-        subtitle: Text(widget.route.name),
+        subtitle: Text(widget.direction.name),
       ),
       ListTile(
         leading: const Icon(Icons.calendar_today_outlined),
@@ -85,21 +94,22 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
                     textAlign: TextAlign.center,
                   ),
                 ),
-                if (published) _NextService(widget.route.id, _day, _lastDay(), onTap: _show),
+                if (published) _NextService(widget.direction, _day, _lastDay(), onTap: _show),
               ],
             );
           }
           return Column(
             children: [
-              for (final trip in snap.data!.trips)
+              for (final (route, trip) in snap.data!.trips)
                 ExpansionTile(
-                  key: ValueKey(trip.id),
+                  key: ValueKey((route.id, trip.id)),
                   shape: const Border(),
                   title: Text(
                     [trip.departure, ?trip.arrival].map(hhmm).join(' → '),
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  children: [_StopTimes(widget.route.id, trip, _day)],
+                  subtitle: widget.direction.routes.length > 1 ? Text(routeLabel(widget.direction, route)) : null,
+                  children: [_StopTimes(route.id, trip, _day)],
                 ),
             ],
           );
@@ -111,17 +121,17 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
 
 /// The next departure after a day without service; tapping it shows its day.
 class _NextService extends StatefulWidget {
-  final String routeId;
+  final Direction direction;
   final DateTime after, last;
   final ValueChanged<DateTime> onTap;
-  const _NextService(this.routeId, this.after, this.last, {required this.onTap});
+  const _NextService(this.direction, this.after, this.last, {required this.onTap});
 
   @override
   State<_NextService> createState() => _NextServiceState();
 }
 
 class _NextServiceState extends State<_NextService> {
-  late final _next = Api.nextService(widget.routeId, widget.after, widget.last);
+  late final _next = Api.nextService(widget.direction, widget.after, widget.last);
 
   @override
   Widget build(BuildContext context) => FutureBuilder(

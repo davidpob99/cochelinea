@@ -231,8 +231,8 @@ class GtfsSource implements TransitSource {
       (await catalog()).schedule.tripsOn(routeId, isoDate(day));
 
   @override
-  Future<NextService?> nextService(String routeId, DateTime after, DateTime last) async =>
-      (await catalog()).schedule.nextService(routeId, after, last);
+  Future<NextService?> nextService(List<String> routeIds, DateTime after, DateTime last) async =>
+      (await catalog()).schedule.nextService(routeIds, after, last);
 
   @override
   Future<List<(Stop, DateTime)>> stopTimes(String routeId, Trip trip, DateTime day) async {
