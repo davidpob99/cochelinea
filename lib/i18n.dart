@@ -117,6 +117,16 @@ const _es = {
   'Next departures': 'Próximas salidas',
   'Zoom in to see stops': 'Acerca el mapa para ver paradas',
   'About': 'Acerca de',
+  'Version': 'Versión',
+  'Version copied': 'Versión copiada',
+  'Coche de Línea helps you get around Castilla y León by public transport: check stops, next departures, lines and alerts, and find out how to get to your destination from your phone.': 'Coche de Línea te ayuda a moverte en transporte público por Castilla y León: consulta paradas, próximas salidas, líneas y avisos, y calcula cómo llegar a tu destino desde el móvil.',
+  'It includes:': 'Incluye:',
+  'Intercity and metropolitan transport of Castilla y León':
+      'Transporte interurbano y metropolitano de Castilla y León',
+  'City buses of Valladolid, Burgos, Aranda de Duero, Salamanca, León and Palencia': 'Autobuses urbanos de Valladolid, Burgos, Aranda de Duero, Salamanca, León y Palencia',
+  'Cercanías, Proximidad, Regional and Avant trains (Renfe)':
+      'Trenes de Cercanías, Proximidad, Regional y Avant (Renfe)',
+  'Public bikes of Valladolid (BIKI)': 'Bicis públicas de Valladolid (BIKI)',
   'Real time': 'Tiempo real',
   'Search line, stop or station': 'Busca una línea, parada o estación',
   'No results.': 'Sin resultados.',
@@ -186,8 +196,7 @@ const _es = {
       'Tu ubicación no está disponible. Elige otro lugar.',
   'Scheduled times, without delays. Walks and bike rides are estimated in a straight line.': 'Horario programado, sin contar retrasos. Los tramos a pie y en bici son una estimación en línea recta.',
   'Open data': 'Datos abiertos',
-  'Search for addresses in Directions: CartoCiudad CC-BY 4.0 scne.es (Instituto Geográfico Nacional).':
-      'Búsqueda de direcciones en «Cómo llegar»: CartoCiudad CC-BY 4.0 scne.es (Instituto Geográfico Nacional).',
+  'Search for addresses in Directions: CartoCiudad CC-BY 4.0 scne.es (Instituto Geográfico Nacional).': 'Búsqueda de direcciones en «Cómo llegar»: CartoCiudad CC-BY 4.0 scne.es (Instituto Geográfico Nacional).',
   'Map by OpenFreeMap, with data © OpenStreetMap contributors.':
       'Mapa de OpenFreeMap, con datos © colaboradores de OpenStreetMap.',
   'This QR does not replace the official app.':
@@ -198,7 +207,7 @@ const _es = {
   'New version available': 'Nueva versión disponible',
   'Update': 'Actualizar',
   'Not now': 'Ahora no',
-  'License: GPL-3.0':'Licencia: GPL-3.0',
+  'License: GPL-3.0': 'Licencia: GPL-3.0',
   'Free software under the GPL-3.0 license, without any warranty.':
       'Software libre bajo licencia GPL-3.0, sin ninguna garantía.',
 };
