@@ -82,7 +82,10 @@ class _DepartureRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: switch (line) {
-      final line? => () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => LineScreen(line))),
+      final line? => () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => LineScreen(line, routeId: departure.routeId)),
+      ),
       null => null,
     },
     child: Padding(
