@@ -30,6 +30,23 @@ void main() {
     expect(find.text('Next published departure'), findsOneWidget);
   });
 
+  testWidgets('lines with the same code and headsign have their own row', (tester) async {
+    final now = DateTime.now();
+    Departure train(String line, int hours) => Departure(
+      lineId: line,
+      lineCode: 'R',
+      headsign: 'Gijón',
+      time: now.add(Duration(hours: hours)),
+    );
+    final list = DepartureList([train('a', 2), train('b', 3), train('a', 4)], const {});
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: list)));
+    expect(find.text('To Gijón'), findsNWidgets(2));
+    expect(
+      find.text('${hhmm(now.add(const Duration(hours: 2)))} | ${hhmm(now.add(const Duration(hours: 4)))}'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('nothing is added if there are none or they cannot be loaded', (tester) async {
     await show(tester, () async => []);
     expect(find.byType(Text), findsNothing);

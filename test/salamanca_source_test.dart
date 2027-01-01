@@ -22,7 +22,7 @@ void main() {
     for (final Departure d in SalamancaSource.mergeArrivals(
       catalog,
       'city:$stop',
-      catalog.schedule.departures(catalog, 'city:$stop', (when ?? now).subtract(const Duration(hours: 1)), const {}),
+      catalog.schedule.departures(catalog, 'city:$stop', when ?? now, const {}, late: SalamancaSource.maxLate),
       arrivals,
       when ?? now,
     ))
@@ -51,6 +51,12 @@ void main() {
   test('a late bus shows although its planned time has passed', () {
     expect(merge([bus(at(7, 10), at(7, 25))], when: at(7, 20)), [('07:25', true), ('08:10', false), ('00:00', false)]);
     expect(merge([], when: at(7, 20)), [('08:10', false), ('00:00', false)]);
+  });
+
+  test('after midnight, the new day is listed along with the late buses of the night', () {
+    final night = DateTime.utc(2027, 1, 12, 0, 10);
+    final late = bus(DateTime.utc(2027, 1, 12), DateTime.utc(2027, 1, 12, 0, 15));
+    expect(merge([late], when: night).take(2), [('00:15', true), ('07:10', false)]);
   });
 
   test('a bus that passed early does not come back as planned', () {

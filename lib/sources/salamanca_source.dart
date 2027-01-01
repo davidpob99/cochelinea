@@ -20,9 +20,12 @@ class SalamancaSource extends GtfsSource {
     final arrivals = await _arrivals(c.stopById[stopId]?['code']);
     final now = DateTime.now();
     // Late buses are still to come although their planned time has passed.
-    final scheduled = c.schedule.departures(c, stopId, now.subtract(const Duration(hours: 1)), const {});
+    final scheduled = c.schedule.departures(c, stopId, now, const {}, late: maxLate);
     return mergeArrivals(c, stopId, scheduled, arrivals, now);
   }
+
+  /// How long after its planned time a bus is still looked for.
+  static const maxLate = Duration(hours: 1);
 
   Future<List<Arrival>> _arrivals(String? code) {
     if (code == null) return Future.value(const []);

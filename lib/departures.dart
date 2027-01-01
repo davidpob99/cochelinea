@@ -5,7 +5,8 @@ import 'i18n.dart';
 import 'line_screen.dart';
 import 'widgets.dart';
 
-/// Departures grouped by line + headsign
+/// Departures grouped by line + headsign. Different lines can have the same code, as all of
+/// Renfe's regional ones do.
 class DepartureList extends StatelessWidget {
   final List<Departure> departures;
   final Map<String, Line> lines;
@@ -21,7 +22,7 @@ class DepartureList extends StatelessWidget {
     }
     final groups = <String, List<Departure>>{};
     for (final d in departures) {
-      groups.putIfAbsent('${d.lineCode}|${d.headsign}', () => []).add(d);
+      groups.putIfAbsent('${d.lineId}|${d.lineCode}|${d.headsign}', () => []).add(d);
     }
     return Column(
       children: [
