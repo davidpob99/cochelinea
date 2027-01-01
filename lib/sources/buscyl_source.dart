@@ -90,9 +90,35 @@ class BuscylSource implements TransitSource {
     return result;
   }
 
+  // Asking Buscyl for every line and day would take too long: the collected timetable tells
+  // the day, and Buscyl only has to confirm it.
   @override
-  Future<DayTrips> trips(String routeId, DateTime day) async =>
-      DayTrips(await Schedule.trips(await catalog(), routeId, day));
+  Future<List<LaterDeparture>> laterDepartures(String stopId, Set<String> shown) async {
+    final (c, schedule) = await (catalog(), timetable()).wait;
+    final now = DateTime.now();
+    return schedule.laterDepartures(
+      c,
+      stopId,
+      now,
+      shown: shown,
+      confirm: (call) => Schedule.confirm(c, stopId, call, now),
+    );
+  }
+
+  @override
+  Future<DayTrips> trips(String routeId, DateTime day) async => day.isAfter(_lastDay())
+      ? const DayTrips([], published: false)
+      : DayTrips(await Schedule.trips(await catalog(), routeId, day));
+
+  /// Buscyl answers with an error to later days.
+  static DateTime _lastDay() => nextDay(DateTime.now(), 30);
+
+  // Not from [timetable], which can be days old and lacks some trips.
+  @override
+  Future<NextService?> nextService(String routeId, DateTime after, DateTime last) async {
+    final c = await catalog(), limit = _lastDay();
+    return searchService((day) => Schedule.trips(c, routeId, day), after, last.isAfter(limit) ? limit : last);
+  }
 
   @override
   Future<List<(Stop, DateTime)>> stopTimes(String routeId, Trip trip, DateTime day) async =>
@@ -114,6 +140,28 @@ Trip _trip(Map j) => Trip(
 
 List<Trip> parseTrips(List json) =>
     [for (final j in json) _trip(j)]..sort((a, b) => a.departure.compareTo(b.departure));
+
+/// The first day with trips after [after] and up to [last], asking for a week at a time.
+Future<NextService?> searchService(
+  Future<List<Trip>> Function(DateTime day) tripsOn,
+  DateTime after,
+  DateTime last,
+) async {
+  DateTime? until;
+  for (var start = nextDay(after); !start.isAfter(last); start = nextDay(start, 7)) {
+    final week = [
+      for (var i = 0; i < 7; i++)
+        if (nextDay(start, i) case final day when !day.isAfter(last)) (day, tripsOn(day)..ignore()),
+    ];
+    // In order: a failure only matters if no earlier day has service.
+    for (final (day, asked) in week) {
+      final trips = await asked;
+      until = day;
+      if (trips.isNotEmpty) return NextService(found: (day, trips.first), until: day);
+    }
+  }
+  return until == null ? null : NextService(until: until);
+}
 
 const lateness = Duration(minutes: 30), earliness = Duration(minutes: 5);
 
@@ -216,6 +264,20 @@ class Schedule {
       }
     }
     return out;
+  }
+
+  /// Time of [call] according to Buscyl now, or null if the route no longer runs that day.
+  static Future<DateTime?> confirm(Catalog c, String stopId, StopCall call, DateTime now) async {
+    try {
+      final found = await trips(c, call.routeId, DateTime.parse(call.date));
+      if (found.isEmpty) return null;
+      if (found.any((t) => t.departure.isAtSameMomentAs(call.start))) return call.time;
+      // Its times have changed.
+      final calls = await _routeDepartures(c, call.routeId, stopId, call.date, now);
+      return calls.isEmpty ? null : calls.map((d) => d.time).reduce((a, b) => a.isBefore(b) ? a : b);
+    } catch (_) {
+      return call.time; // The collected timetable is still useful.
+    }
   }
 
   static Future<List<(String, Duration)>> _offsets(String operatorId, Trip trip, String date) async {

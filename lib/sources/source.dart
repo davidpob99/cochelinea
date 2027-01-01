@@ -36,7 +36,14 @@ abstract interface class TransitSource implements DataSource {
   /// Next departures at a stop, live ones included.
   Future<List<Departure>> departures(String stopId);
 
+  /// For each line of a stop without more departures today, its next one, by time. Leaves out
+  /// the lines in [shown], and those without any.
+  Future<List<LaterDeparture>> laterDepartures(String stopId, Set<String> shown);
+
   Future<DayTrips> trips(String routeId, DateTime day);
+
+  /// The first day with service after [after] and up to [last]; null if none of them has a timetable.
+  Future<NextService?> nextService(String routeId, DateTime after, DateTime last);
 
   /// Passing time at each stop of [trip], in order.
   Future<List<(Stop, DateTime)>> stopTimes(String routeId, Trip trip, DateTime day);

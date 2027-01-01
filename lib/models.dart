@@ -123,6 +123,10 @@ class Departure {
   }
 }
 
+/// The next departure of a line from a stop, on a later day. When [skipped], some day before
+/// it has no timetable yet: there could be one sooner.
+typedef LaterDeparture = ({Departure departure, bool skipped});
+
 String _two(int n) => n.toString().padLeft(2, '0');
 
 /// Local wall-clock time.
@@ -132,6 +136,9 @@ String hhmm(DateTime time) {
 }
 
 String isoDate(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)}';
+
+/// By date, since the days when the clocks change do not last 24 hours.
+DateTime nextDay(DateTime d, [int days = 1]) => DateTime(d.year, d.month, d.day + days);
 
 class Trip {
   final String id;
@@ -146,6 +153,19 @@ class DayTrips {
   final bool published;
   final List<Trip> trips;
   const DayTrips(this.trips, {this.published = true});
+}
+
+/// The next day a route runs after a given one.
+class NextService {
+  /// Day of the timetable and its first trip, or null if there is none up to [until].
+  final (DateTime, Trip)? found;
+
+  /// Last day looked at that has a timetable.
+  final DateTime until;
+
+  /// Whether some day before it has no timetable yet: there could be service sooner.
+  final bool skipped;
+  const NextService({this.found, required this.until, this.skipped = false});
 }
 
 /// A service change affecting some lines or stops.

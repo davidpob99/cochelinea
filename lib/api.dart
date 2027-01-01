@@ -92,7 +92,15 @@ class Api {
 
   static Future<List<Departure>> next(String stopId) => Sources.of(stopId).departures(stopId);
 
+  /// The next departure, on a later day, of each line of a stop that has no more today.
+  static Future<List<LaterDeparture>> laterDepartures(String stopId, Set<String> shown) async =>
+      Sources.of(stopId).laterDepartures(stopId, shown);
+
   static Future<DayTrips> trips(String routeId, DateTime day) => Sources.of(routeId).trips(routeId, day);
+
+  /// The first day with service after [after] and up to [last]; null if none of them has a timetable.
+  static Future<NextService?> nextService(String routeId, DateTime after, DateTime last) =>
+      Sources.of(routeId).nextService(routeId, after, last);
 
   static Future<List<(Stop, DateTime)>> stopTimes(String routeId, Trip trip, DateTime day) =>
       Sources.of(routeId).stopTimes(routeId, trip, day);
