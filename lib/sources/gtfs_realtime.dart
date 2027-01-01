@@ -62,13 +62,8 @@ class GtfsRealtime {
   static String key(String tripId, String isoDate) => '$tripId|$isoDate';
 
   /// Live trips by [key]. Trips without a date use an empty one. Stop ids get the source's
-  /// [prefix]. With [preferDelay], the time is only used where there is no delay.
-  static Map<String, TripDelay> tripUpdates(
-    Uint8List bytes,
-    DateTime now, {
-    String prefix = '',
-    bool preferDelay = false,
-  }) {
+  /// [prefix]. Without [useTimes], only the delays are read.
+  static Map<String, TripDelay> tripUpdates(Uint8List bytes, DateTime now, {String prefix = '', bool useTimes = true}) {
     final feed = _Message(bytes);
     final sent = feed.message(1)?.integer(3);
     if (sent == null || now.difference(_time(sent)) > maxAge) return const {};
@@ -92,10 +87,10 @@ class GtfsRealtime {
           continue;
         }
         final event = stop.message(3) ?? stop.message(2);
-        final seconds = event?.integer(2), late = event?.integer(1);
+        final seconds = useTimes ? event?.integer(2) : null, late = event?.integer(1);
         if (relationship != 2 && seconds == null && late == null) continue;
         final delay = relationship == 2 || late == null ? null : Duration(seconds: late);
-        final time = relationship == 2 || seconds == null || (preferDelay && delay != null) ? null : _time(seconds);
+        final time = relationship == 2 || seconds == null ? null : _time(seconds);
         if (sequence != null) {
           updates.add((sequence: sequence, time: time, delay: delay));
         } else {

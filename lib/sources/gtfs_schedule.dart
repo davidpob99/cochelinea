@@ -72,7 +72,7 @@ class GtfsSchedule {
   DateTime _at(String date, ScheduledTrip t, int index) =>
       DateTime.fromMillisecondsSinceEpoch((days[date]! + t.start + t.offsets[index]) * 1000, isUtc: true);
 
-  /// Limits of a live update without a date to be believed.
+  /// Limits of a live update to be believed.
   static const _maxEarly = Duration(minutes: 15), _maxLate = Duration(hours: 12);
 
   Iterable<ScheduledTrip> get trips => _tripById.values;
@@ -133,12 +133,14 @@ class GtfsSchedule {
   }
 
   /// See [TransitSource.laterDepartures]. [confirm] gives the right time of a call, or null if
-  /// there is none after all.
+  /// there is none after all. With [allShown], [shown] has every line with departures left in
+  /// today's service: the trips it still has for the others are cancelled or already gone.
   Future<List<LaterDeparture>> laterDepartures(
     Catalog c,
     String stopId,
     DateTime now, {
     Set<String> shown = const {},
+    bool allShown = false,
     Future<DateTime?> Function(StopCall call)? confirm,
   }) async {
     final byLine = <String, List<ScheduledTrip>>{};
@@ -152,7 +154,7 @@ class GtfsSchedule {
     final today = isoDate(now.toLocal()), yesterday = isoDate(nextDay(now.toLocal(), -1));
     final dates = [
       for (final d in days.keys)
-        if (d.compareTo(yesterday) >= 0) d,
+        if (allShown ? d.compareTo(today) > 0 : d.compareTo(yesterday) >= 0) d,
     ]..sort();
 
     bool skips(String date) {
@@ -186,8 +188,16 @@ class GtfsSchedule {
     return [...found.nonNulls]..sort((a, b) => a.departure.time.compareTo(b.departure.time));
   }
 
-  /// Departures at a stop from [now] on, corrected with the live [delays].
-  List<Departure> departures(Catalog c, String stopId, DateTime now, Map<String, TripDelay> delays) {
+  /// Departures at a stop from [now] on, corrected with the live [delays]. Also those of the
+  /// last [late] time, for sources that find out later whether they are still to come.
+  List<Departure> departures(
+    Catalog c,
+    String stopId,
+    DateTime now,
+    Map<String, TripDelay> delays, {
+    Duration late = Duration.zero,
+  }) {
+    final since = now.subtract(late);
     // Yesterday's service goes on after midnight (times over 24:00).
     final today = DateTime.utc(now.year, now.month, now.day);
     final out = <Departure>[];
@@ -196,8 +206,10 @@ class GtfsSchedule {
       for (final t in _tripsByStop[stopId] ?? const <ScheduledTrip>[]) {
         if (!runs(t, date)) continue;
         final p = t.pattern;
-        final dated = delays[GtfsRealtime.key(t.id, date)];
-        final live = (dated ?? delays[GtfsRealtime.key(t.id, '')])?.on(p.stops, p.sequences);
+        final live = (delays[GtfsRealtime.key(t.id, date)] ?? delays[GtfsRealtime.key(t.id, '')])?.on(
+          p.stops,
+          p.sequences,
+        );
         if (live?.cancelled ?? false) continue;
         // Nobody boards at the last stop.
         for (var i = 0; i < p.stops.length - 1; i++) {
@@ -208,12 +220,10 @@ class GtfsSchedule {
             final at = p.sequences.indexOf(sequence);
             return at < 0 ? null : _at(date, t, at);
           });
-          // Without a date it may be about the same trip of another day.
-          if (dated == null && delay != null && (delay < -_maxEarly || delay > _maxLate)) {
-            delay = null;
-          }
+          // It may be wrong or, without a date, about the same trip of another day.
+          if (delay != null && (delay < -_maxEarly || delay > _maxLate)) delay = null;
           final time = _at(date, t, i).add(delay ?? Duration.zero);
-          if (time.isBefore(now)) continue;
+          if (time.isBefore(since)) continue;
           final lineId = c.routeById[p.routeId]?['line_id'];
           out.add(
             Departure(

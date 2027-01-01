@@ -92,9 +92,17 @@ void main() {
         DateTime at, {
         String stop = 'b',
         Set<String> shown = const {},
+        bool allShown = false,
         Future<DateTime?> Function(StopCall)? confirm,
       }) async => [
-        for (final l in await schedule.laterDepartures(catalog, 'city:$stop', at, shown: shown, confirm: confirm))
+        for (final l in await schedule.laterDepartures(
+          catalog,
+          'city:$stop',
+          at,
+          shown: shown,
+          allShown: allShown,
+          confirm: confirm,
+        ))
           (l.departure.time, l.skipped),
       ];
       final sunday = DateTime.utc(2027, 1, 10, 11), after = DateTime.utc(2027, 1, 13, 11);
@@ -115,6 +123,11 @@ void main() {
         expect(await later(now), isEmpty);
         expect(await later(sunday, shown: {'city:2'}), isEmpty);
         expect(await later(sunday, stop: 'd'), isEmpty);
+      });
+
+      test('a line whose last trips today are cancelled or gone shows the next day', () async {
+        expect(await later(now, allShown: true), [(DateTime.utc(2027, 1, 12, 7, 10), false)]);
+        expect(await later(now, allShown: true, shown: {'city:2'}), isEmpty);
       });
 
       test('goes on to the next one if it is not confirmed', () async {

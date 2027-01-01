@@ -48,6 +48,7 @@ void main() {
     DateTime? time,
     bool cancelled = false,
     bool skipped = false,
+    String? date,
   }) => Uint8List.fromList(
     message([
       (1, message([(3, unix(now))])),
@@ -58,7 +59,7 @@ void main() {
           (
             3,
             message([
-              (1, message([(1, trip), (4, cancelled ? 3 : 0)])),
+              (1, message([(1, trip), if (date != null) (3, date), (4, cancelled ? 3 : 0)])),
               if (stop != null)
                 (
                   2,
@@ -74,12 +75,12 @@ void main() {
       ),
     ]),
   );
-  List<(String, bool)> departures(String stop, [Uint8List? live, DateTime? at]) => [
+  List<(String, bool)> departures(String stop, [Uint8List? live, bool useTimes = true]) => [
     for (final d in catalog.schedule.departures(
       catalog,
       'renfe:$stop',
-      at ?? now,
-      live == null ? const {} : GtfsRealtime.tripUpdates(live, now, prefix: 'renfe', preferDelay: true),
+      now,
+      live == null ? const {} : GtfsRealtime.tripUpdates(live, now, prefix: 'renfe', useTimes: useTimes),
     ))
       (d.time.toIso8601String().substring(8, 16), d.live),
   ];
@@ -90,13 +91,18 @@ void main() {
     expect(departures('05777', late), [('11T07:14', true)]);
   });
 
-  test('a delay is trusted over a time, which can be hours off', () {
+  test('of a feed with wrong times only the delays are used', () {
     final live = feed('soria', stop: '70200', delay: 300, time: DateTime.utc(2027, 1, 11, 5));
-    expect(departures('70200', live), [('11T07:46', true)]);
+    expect(departures('70200', live, false), [('11T07:46', true)]);
+    final early = feed('soria', stop: '70200', time: DateTime.utc(2027, 1, 11, 7, 31), date: '20270111');
+    expect(departures('70200', early, false), [('11T07:41', false)]);
+    expect(departures('70200', feed('soria', cancelled: true), false), isEmpty);
   });
 
   test('an impossible lead is ignored', () {
     expect(departures('70200', feed('soria', stop: '70200', delay: -7140)), [('11T07:41', false)]);
+    final dated = feed('soria', stop: '70200', time: DateTime.utc(2027, 1, 11, 5, 42), date: '20270111');
+    expect(departures('70200', dated), [('11T07:41', false)]);
   });
 
   test("today's train does not show again as yesterday's, a day late", () {
@@ -111,7 +117,7 @@ void main() {
       c,
       'renfe:70200',
       tomorrow,
-      GtfsRealtime.tripUpdates(live, now, prefix: 'renfe', preferDelay: true),
+      GtfsRealtime.tripUpdates(live, now, prefix: 'renfe'),
     );
     expect([for (final d in found) (d.time, d.live)], [(DateTime.utc(2027, 1, 12, 7, 45), true)]);
   });

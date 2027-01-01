@@ -27,8 +27,8 @@ class GtfsFeed {
   final List<String> tripUpdates;
   final String? alerts;
 
-  /// Whether the times of [tripUpdates] are less reliable than their delays.
-  final bool preferDelay;
+  /// The [tripUpdates] whose times are wrong: only their delays are used.
+  final Set<String> wrongTimes;
 
   const GtfsFeed({
     required this.id,
@@ -38,7 +38,7 @@ class GtfsFeed {
     required this.staticBase,
     this.tripUpdates = const [],
     this.alerts,
-    this.preferDelay = false,
+    this.wrongTimes = const {},
   });
 }
 
@@ -119,7 +119,7 @@ const renfe = GtfsFeed(
   staticBase: '$dataBase/renfe',
   tripUpdates: ['$_renfeLive/trip_updates.pb', '$_renfeLive/trip_updates_LD.pb'],
   alerts: '$_renfeLive/alerts.pb',
-  preferDelay: true, // The times of trip_updates_LD can be hours off.
+  wrongTimes: {'$_renfeLive/trip_updates_LD.pb'}, // They can be hours off.
 );
 
 Future<Uint8List> _get(String url, {Duration timeout = const Duration(seconds: 10)}) async {
@@ -206,7 +206,10 @@ class GtfsSource implements TransitSource {
     final delays = Future.wait([
       for (final url in feed.tripUpdates)
         _get(url)
-            .then((bytes) => GtfsRealtime.tripUpdates(bytes, DateTime.now(), prefix: id, preferDelay: feed.preferDelay))
+            .then(
+              (bytes) =>
+                  GtfsRealtime.tripUpdates(bytes, DateTime.now(), prefix: id, useTimes: !feed.wrongTimes.contains(url)),
+            )
             .catchError((_) => const <String, TripDelay>{}), // The timetable is still useful.
     ]).then((all) => {for (final trips in all) ...trips});
     // A bit less than the favorites refresh (30 s), so each refresh gets new data.
@@ -223,7 +226,7 @@ class GtfsSource implements TransitSource {
   @override
   Future<List<LaterDeparture>> laterDepartures(String stopId, Set<String> shown) async {
     final c = await catalog();
-    return c.schedule.laterDepartures(c, stopId, DateTime.now(), shown: shown);
+    return c.schedule.laterDepartures(c, stopId, DateTime.now(), shown: shown, allShown: true);
   }
 
   @override
