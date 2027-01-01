@@ -37,6 +37,9 @@ class ScheduledTrip {
   ScheduledTrip(this.id, this.service, this.start, this.pattern, this.offsets);
 }
 
+/// A trip calling at a stop on one day of the timetable.
+typedef StopCall = ({String routeId, String date, DateTime start, DateTime time, String? headsign});
+
 class GtfsSchedule {
   /// What its vehicles can reach, in km/h. Above that, the data is wrong.
   final int maxSpeed;
@@ -84,10 +87,103 @@ class GtfsSchedule {
     published: days.containsKey(date),
   );
 
+  /// See [TransitSource.nextService].
+  NextService? nextService(List<String> routeIds, DateTime after, DateTime last) {
+    DateTime? until;
+    var gap = false, skipped = false;
+    for (var day = nextDay(after); !day.isAfter(last); day = nextDay(day)) {
+      final date = isoDate(day);
+      if (!days.containsKey(date)) {
+        gap = true;
+        continue;
+      }
+      until = day;
+      skipped = gap;
+      final trips = [for (final id in routeIds) ...tripsOn(id, date).trips];
+      if (trips.isNotEmpty) return NextService(found: (day, earliest(trips)), until: day, skipped: skipped);
+    }
+    return until == null ? null : NextService(until: until, skipped: skipped);
+  }
+
   List<(String, DateTime)> stopTimes(String tripId, String date) {
     final t = _tripById[tripId];
     if (t == null || !days.containsKey(date)) return const [];
     return [for (final (i, stop) in t.pattern.stops.indexed) (stop, _at(date, t, i))];
+  }
+
+  /// Departures of [trips] from a stop after [now], day by day.
+  Iterable<StopCall> _calls(List<ScheduledTrip> trips, String stopId, List<String> dates, DateTime now) sync* {
+    for (final date in dates) {
+      yield* [
+        for (final t in trips)
+          if (runs(t, date))
+            // Nobody boards at the last stop.
+            for (var i = 0; i < t.pattern.stops.length - 1; i++)
+              if (t.pattern.stops[i] == stopId && !t.pattern.noBoard.contains(i))
+                if (_at(date, t, i) case final time when !time.isBefore(now))
+                  (
+                    routeId: t.pattern.routeId,
+                    date: date,
+                    start: _at(date, t, 0),
+                    time: time,
+                    headsign: t.pattern.headsign,
+                  ),
+      ]..sort((a, b) => a.time.compareTo(b.time));
+    }
+  }
+
+  /// See [TransitSource.laterDepartures]. [confirm] gives the right time of a call, or null if
+  /// there is none after all.
+  Future<List<LaterDeparture>> laterDepartures(
+    Catalog c,
+    String stopId,
+    DateTime now, {
+    Set<String> shown = const {},
+    Future<DateTime?> Function(StopCall call)? confirm,
+  }) async {
+    final byLine = <String, List<ScheduledTrip>>{};
+    for (final t in _tripsByStop[stopId] ?? const <ScheduledTrip>[]) {
+      final line = c.lineById[c.routeById[t.pattern.routeId]?['line_id']];
+      // The trips of a suspended line can still be in the timetable.
+      if (line == null || shown.contains(line['id']) || Line(line).suspended) continue;
+      byLine.putIfAbsent(line['id'], () => []).add(t);
+    }
+    // Yesterday's service goes on after midnight.
+    final today = isoDate(now.toLocal()), yesterday = isoDate(nextDay(now.toLocal(), -1));
+    final dates = [
+      for (final d in days.keys)
+        if (d.compareTo(yesterday) >= 0) d,
+    ]..sort();
+
+    bool skips(String date) {
+      for (var d = now.toLocal(); isoDate(d).compareTo(date) < 0; d = nextDay(d)) {
+        if (!days.containsKey(isoDate(d))) return true;
+      }
+      return false;
+    }
+
+    Future<LaterDeparture?> next(String lineId, List<ScheduledTrip> trips) async {
+      for (final call in _calls(trips, stopId, dates, now)) {
+        final time = confirm == null ? call.time : await confirm(call);
+        if (time == null) continue;
+        if (isoDate(time.toLocal()) == today) return null;
+        final route = c.routeById[call.routeId];
+        return (
+          departure: Departure(
+            routeId: call.routeId,
+            lineId: lineId,
+            lineCode: c.lineById[lineId]?['code'],
+            headsign: call.headsign ?? route?['headsign'] ?? route?['name'],
+            time: time,
+          ),
+          skipped: skips(call.date),
+        );
+      }
+      return null;
+    }
+
+    final found = await Future.wait([for (final e in byLine.entries) next(e.key, e.value)]);
+    return [...found.nonNulls]..sort((a, b) => a.departure.time.compareTo(b.departure.time));
   }
 
   /// Departures at a stop from [now] on, corrected with the live [delays].

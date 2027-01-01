@@ -22,7 +22,7 @@ Disponible para Android, iOS y web. En español e inglés.
 - **Tiempo real:** búsqueda de líneas y paradas, y próximas salidas de tus paradas favoritas, que puedes ordenar manteniéndolas pulsadas y arrastrándolas. Si no hay estimaciones en tiempo real, se muestra el horario programado.
 - **Bicis:** bicis mecánicas, eléctricas y huecos libres de cada estación de BIKI, en el mapa y en favoritos.
 - **Cómo llegar:** rutas en autobús y tren entre dos direcciones, paradas o puntos del mapa, combinando transporte metropolitano, urbano y ferroviario, con transbordos, tramos a pie y las bicis de BIKI. Permite guardar sitios favoritos, como casa o trabajo. Se calculan en el dispositivo con el horario programado.
-- **Líneas:** búsqueda y filtro por provincia y operador, con el recorrido, las paradas y el trazado de cada línea.
+- **Líneas:** agrupadas por tipo, con búsqueda y filtro por provincia y operador, y con el recorrido, las paradas y el trazado de cada línea.
 - **Tarjeta:** muestra el número de tu tarjeta de transporte como código QR.
 - **Alertas:** líneas con el servicio suspendido, desvíos y paradas suprimidas de AUVASA, y avisos de Cercanías.
 
@@ -112,46 +112,23 @@ flutter test
 - `tool/alsa.dart`: líneas urbanas de León y Palencia que se sacan del GTFS nacional de ALSA.
 - `worker/`: proxy de Cloudflare para el tiempo real de AUVASA, Burgos, Salamanca y Renfe en la web, y para descargar el GTFS de Burgos desde GitHub Actions.
 
-### Datos de AUVASA
+### Datos
 
-- **Líneas, paradas y horarios:** el workflow `.github/workflows/gtfs.yml` convierte cada día el GTFS oficial y lo publica en la rama `data`. Solo se programa desde la rama por defecto del repositorio.
-- **Tiempo real y avisos:** Android e iOS leen directamente el GTFS-RT de AUVASA. La web usa el proxy, porque AUVASA no ofrece HTTPS ni CORS. Para desplegarlo: `cd worker && npx wrangler deploy`.
+| Operador | Líneas, paradas y horarios | Tiempo real | Avisos | Proxy en la web |
+| --- | --- | --- | --- | --- |
+| **Buscyl** | API de [Buscyl](https://www.buscyl.es/), sin GTFS | API de Buscyl | Solo líneas suspendidas | No |
+| **AUVASA** | [GTFS oficial](https://www.auvasa.es/empresa/datos-abiertos/) | GTFS-RT | Sí | Sí |
+| **Burgos** | [GTFS del Ayuntamiento](https://www.aytoburgos.es/GTFS/Google_transit.zip), descargado a través del proxy | [Web municipal](https://movilidad.aytoburgos.es/rutas-en-directo) (\*) | No | Sí |
+| **Aranda de Duero** | [GTFS del Ayuntamiento](https://arandadeduero.github.io/gtfs-busurbano/) | No | No | No |
+| **Salamanca** | GTFS del [NAP](https://nap.transportes.gob.es/) | [Web del operador](https://salamancadetransportes.com/tiempos-de-llegada) (\*), no sigue todos los buses | No | Sí |
+| **León y Palencia** | GTFS de ALSA en el [NAP](https://nap.transportes.gob.es/): horarios para unos 30 días, sin trazados | No | No | No |
+| **Renfe** | Los dos GTFS de [Renfe Data](https://data.renfe.com/), con trazado solo en Cercanías | GTFS-RT | Solo Cercanías | Sí |
+| **BIKI** |  | [GBFS 3.0](https://valladolid.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json) | No | No |
 
-### Datos de Burgos
+(\*) Consulta no documentada: puede cambiar sin aviso. Donde no hay tiempo real, o si falla, se muestra el horario.
 
-- **Líneas, paradas y horarios:** igual que AUVASA, desde el [GTFS del Ayuntamiento](https://www.aytoburgos.es/GTFS/Google_transit.zip). El workflow lo descarga a través del proxy, porque el servidor municipal no responde a GitHub Actions. Por lo mismo, el proxy se ejecuta siempre cerca de España (`placement` en `worker/wrangler.toml`). Si la conversión de un operador falla (por ejemplo, porque su horario ha caducado), el workflow conserva sus últimos datos, publica el resto y termina en error.
-- **Tiempo real:** no hay GTFS-RT. Se usa la consulta de la [web municipal](https://movilidad.aytoburgos.es/rutas-en-directo), que no está documentada y puede cambiar sin aviso; si falla, se muestra el horario. La web usa el proxy, porque la consulta no admite CORS.
-- **Avisos:** no se publican.
-
-### Datos de Aranda de Duero
-
-- **Líneas, paradas y horarios:** igual que AUVASA, desde la última versión del [GTFS del Ayuntamiento](https://arandadeduero.github.io/gtfs-busurbano/). No hay servicio los domingos ni la mayoría de los festivos.
-- **Tiempo real y avisos:** no se publican. Se muestra el horario.
-
-### Datos de Salamanca
-
-- **Líneas, paradas y horarios:** igual que AUVASA, desde el [Punto de Acceso Nacional](https://nap.transportes.gob.es/) (NAP, fichero 1598). El workflow necesita una clave de su API en el secreto `NAP_API_KEY`. El GTFS trae una ruta por cada variante de una línea y repite los viajes cada día: `build_gtfs.dart` une las variantes y, con `--merge-days`, los viajes.
-- **Tiempo real:** no hay GTFS-RT. Se usa la consulta de la [web de Salamanca de Transportes](https://salamancadetransportes.com/tiempos-de-llegada), que no está documentada y puede cambiar sin aviso; si falla, se muestra el horario. No sigue todos los buses: los que faltan salen con su hora programada. La web usa el proxy, porque la consulta no admite CORS.
-- **Avisos:** no se publican.
-
-### Datos de León y Palencia
-
-- **Líneas, paradas y horarios:** igual que Salamanca, desde el NAP (fichero 1133), con la misma clave. Es el GTFS de todos los servicios de ALSA: con `--alsa`, `build_gtfs.dart` toma solo las líneas urbanas de `tool/alsa.dart`. Las metropolitanas (M1, M2…) ya están en Buscyl. Esa lista también limpia los nombres, une la ida y la vuelta de Palencia y separa los sentidos que el GTFS mezcla en León. Si ALSA cambia el identificador de una línea, la conversión falla y hay que actualizar la lista.
-- **Caducidad:** el fichero solo trae horarios para unos 30 días.
-- **Trazados y números de parada:** no se publican. El mapa une las paradas con rectas.
-- **Tiempo real y avisos:** no se publican. Se muestra el horario.
-
-### Datos de Renfe
-
-- **Líneas, estaciones y horarios:** el mismo workflow los obtiene de los dos GTFS de [Renfe Data](https://data.renfe.com/) (Cercanías, y alta velocidad, larga y media distancia). `tool/build_renfe.dart` se queda con los trenes de Cercanías, Proximidad, Regional y Avant que paran en Castilla y León.
-- **Líneas de Regional, Proximidad y Avant:** Renfe no les da número ni nombre, así que hay una por cada par de estaciones extremas. No tienen trazado: se dibujan de estación a estación.
-- **Proximidad:** el GTFS la publica como «Regional». Se distingue por el final de su `route_id` (`VRN`), que no está documentado y puede cambiar.
-- **Tiempo real:** GTFS-RT de Renfe, sin orden de parada ni fecha. En el de media distancia la hora prevista no es fiable, así que se usa el retraso. La web usa el proxy, porque no admite CORS.
-- **Avisos:** Renfe solo publica los de Cercanías.
-
-### Datos de BIKI
-
-- **Estaciones, bicis y huecos:** la app lee directamente el [GBFS 3.0](https://valladolid.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json) de BIKI, también en la web, porque admite CORS. No pasa por el workflow ni por el proxy.
+- **Conversión:** [gtfs.yml](.github/workflows/gtfs.yml) convierte cada día los GTFS y los publica en la rama `data`. Si falla un operador, conserva sus últimos datos, publica el resto y termina en error. Los ficheros del NAP necesitan una clave de su API en el secreto `NAP_API_KEY`.
+- **Proxy:** la web lo usa para el tiempo real y los avisos, porque esas fuentes no admiten CORS. Android e iOS las leen directamente. Para desplegarlo: `cd worker && npx wrangler deploy`.
 
 ### Añadir otro operador
 
