@@ -19,6 +19,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
     await tester.pumpAndSettle();
     expect(find.text('Versión 1.2.3'), findsOneWidget);
+    expect(find.text('Transporte interurbano y metropolitano de Castilla y León'), findsOneWidget);
     expect(find.textContaining('Salamanca, León y Palencia'), findsOneWidget);
     expect(find.textContaining('GPL-3.0, sin ninguna garantía'), findsOneWidget);
     expect(tester.takeException(), isNull);
