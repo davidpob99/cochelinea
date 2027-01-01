@@ -1,4 +1,4 @@
-# Coche de Línea - Transporte Metropolitano de Castilla y León
+# Coche de Línea - Transporte Interurbano y Metropolitano de Castilla y León
 
 <p align="center">
   <img src="web/icons/Icon-512.png" alt="Logo de Coche de Línea" width="160">
@@ -6,13 +6,13 @@
 
 <p align="center">
   <a href="https://cochedelinea.es/"><img src="https://img.shields.io/badge/Web_app-Abrir-4B0D1A?style=for-the-badge" alt="Abrir la web app"></a>
-  <a href="https://play.google.com/store/apps/details?id=es.davidpob99.cochelinea"><img src="https://img.shields.io/badge/Google_Play-Descargar-01875F?style=for-the-badge&logo=googleplay&logoColor=white" alt="Descargar en Google Play"></a>
+  <a href="https://play.google.com/store/apps/details?id=es.davidpob99.cochelinea"><img src="https://img.shields.io/badge/Android-Google_Play-01875F?style=for-the-badge&logo=googleplay&logoColor=white" alt="Descargar en Google Play"></a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2Fdavidpob99%2Fcochelinea"><img src="https://img.shields.io/badge/Android-Obtainium-6750A4?style=for-the-badge&logo=android&logoColor=white" alt="Añadir a Obtainium"></a>
   <a href="https://github.com/davidpob99/cochelinea/releases/latest"><img src="https://img.shields.io/badge/iOS-AltStore-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Descargar para iOS (AltStore)"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-GPL--3.0-blue?style=for-the-badge" alt="Licencia GPL-3.0"></a>
 </p>
 
-App no oficial para consultar el transporte metropolitano de Castilla y León y los autobuses urbanos de Valladolid (AUVASA), Burgos, Aranda de Duero, Salamanca, León y Palencia, los trenes de Cercanías, Proximidad, Regional y Avant (Renfe) y las bicis públicas de Valladolid (BIKI): mapa de paradas, próximas salidas en tiempo real u horario programado, líneas, favoritos, afectaciones del servicio y el código QR de tu tarjeta de transporte.
+App no oficial para consultar el transporte interurbano y metropolitano de Castilla y León y los autobuses urbanos de Valladolid, Burgos, Aranda de Duero, Salamanca, León y Palencia, los trenes de Cercanías, Proximidad, Regional y Avant (Renfe) y las bicis públicas de Valladolid (BIKI): mapa de paradas, próximas salidas en tiempo real u horario programado, líneas, favoritos, afectaciones del servicio y el código QR de tu tarjeta de transporte.
 
 Disponible para Android, iOS y web. En español e inglés.
 
@@ -21,7 +21,7 @@ Disponible para Android, iOS y web. En español e inglés.
 - **Mapa:** paradas de la zona visible, con botón para centrar el mapa en tu ubicación y filtro de buses, trenes y bicis.
 - **Tiempo real:** búsqueda de líneas y paradas, y próximas salidas de tus paradas favoritas, que puedes ordenar manteniéndolas pulsadas y arrastrándolas. Si no hay estimaciones en tiempo real, se muestra el horario programado.
 - **Bicis:** bicis mecánicas, eléctricas y huecos libres de cada estación de BIKI, en el mapa y en favoritos.
-- **Cómo llegar:** rutas en autobús y tren entre dos direcciones, paradas o puntos del mapa, combinando transporte metropolitano, urbano y ferroviario, con transbordos, tramos a pie y las bicis de BIKI. Permite guardar sitios favoritos, como casa o trabajo. Se calculan en el dispositivo con el horario programado.
+- **Cómo llegar:** rutas en autobús y tren entre dos direcciones, paradas o puntos del mapa, combinando transporte interurbano, metropolitano, urbano y ferroviario, con transbordos, tramos a pie y las bicis de BIKI. Permite guardar sitios favoritos, como casa o trabajo. Se calculan en el dispositivo con el horario programado.
 - **Líneas:** agrupadas por tipo, con búsqueda y filtro por provincia y operador, y con el recorrido, las paradas y el trazado de cada línea.
 - **Tarjeta:** muestra el número de tu tarjeta de transporte como código QR.
 - **Alertas:** líneas con el servicio suspendido, desvíos y paradas suprimidas de AUVASA, y avisos de Cercanías.
@@ -114,16 +114,16 @@ flutter test
 
 ### Datos
 
-| Operador | Líneas, paradas y horarios | Tiempo real | Avisos | Proxy en la web |
+| Ámbito | Líneas, paradas y horarios | Tiempo real | Avisos | Proxy en la web |
 | --- | --- | --- | --- | --- |
-| **Buscyl** | API de [Buscyl](https://www.buscyl.es/), sin GTFS | API de Buscyl | Solo líneas suspendidas | No |
-| **AUVASA** | [GTFS oficial](https://www.auvasa.es/empresa/datos-abiertos/) | GTFS-RT | Sí | Sí |
-| **Burgos** | [GTFS del Ayuntamiento](https://www.aytoburgos.es/GTFS/Google_transit.zip), descargado a través del proxy | [Web municipal](https://movilidad.aytoburgos.es/rutas-en-directo) (\*) | No | Sí |
-| **Aranda de Duero** | [GTFS del Ayuntamiento](https://arandadeduero.github.io/gtfs-busurbano/) | No | No | No |
-| **Salamanca** | GTFS del [NAP](https://nap.transportes.gob.es/) | [Web del operador](https://salamancadetransportes.com/tiempos-de-llegada) (\*), no sigue todos los buses | No | Sí |
-| **León y Palencia** | GTFS de ALSA en el [NAP](https://nap.transportes.gob.es/): horarios para unos 30 días, sin trazados | No | No | No |
-| **Renfe** | Los dos GTFS de [Renfe Data](https://data.renfe.com/), con trazado solo en Cercanías | GTFS-RT | Solo Cercanías | Sí |
-| **BIKI** |  | [GBFS 3.0](https://valladolid.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json) | No | No |
+| **Interurbano y metropolitano** (Buscyl) | API de [Buscyl](https://www.buscyl.es/), sin GTFS | API de Buscyl | Solo líneas suspendidas | No |
+| **Valladolid** (AUVASA) | [GTFS oficial](https://www.auvasa.es/empresa/datos-abiertos/) | GTFS-RT | Sí | Sí |
+| **Burgos** (SMYT) | [GTFS del Ayuntamiento](https://www.aytoburgos.es/GTFS/Google_transit.zip), descargado a través del proxy | [Web municipal](https://movilidad.aytoburgos.es/rutas-en-directo) (\*) | No | Sí |
+| **Aranda de Duero**  | [GTFS del Ayuntamiento](https://arandadeduero.github.io/gtfs-busurbano/) | No | No | No |
+| **Salamanca** (Salamanca de Transportes) | GTFS del [NAP](https://nap.transportes.gob.es/) | [Web del operador](https://salamancadetransportes.com/tiempos-de-llegada) (\*), no sigue todos los buses | No | Sí |
+| **León** (ALESA) y **Palencia** (PALBUS) | GTFS de ALSA en el [NAP](https://nap.transportes.gob.es/): horarios para unos 30 días, sin trazados | No | No | No |
+| **Trenes** (Renfe) | Los dos GTFS de [Renfe Data](https://data.renfe.com/), con trazado solo en Cercanías | GTFS-RT | Solo Cercanías | Sí |
+| **Bicis de Valladolid** (BIKI) |  | [GBFS 3.0](https://valladolid.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json) | No | No |
 
 (\*) Consulta no documentada: puede cambiar sin aviso. Donde no hay tiempo real, o si falla, se muestra el horario.
 
