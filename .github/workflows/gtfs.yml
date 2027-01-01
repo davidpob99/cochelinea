@@ -73,17 +73,11 @@ jobs:
           gtfs leon 24 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
           gtfs palencia 34 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
           convert renfe tool/build_renfe.dart out/renfe
-          # buscyl.yml publishes it: publishing here must not delete it.
-          # ls-remote tells "no data branch yet" from a failure, which stops here.
-          published=$(git ls-remote origin refs/heads/data)
-          if [ -n "$published" ]; then
-            git fetch -q --depth 1 origin data
-            if git cat-file -e FETCH_HEAD:buscyl 2>/dev/null; then git archive FETCH_HEAD buscyl | tar -x -C out; fi
-          fi
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -o pipefail
           cat > out/README.md <<'EOF'
           Datos generados por `.github/workflows/gtfs.yml`. No editar a mano.
 
@@ -94,17 +88,31 @@ jobs:
           - `leon/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de ALSA (ALESA). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
           - `palencia/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de ALSA (PALBUS). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
           - `renfe/`: Fuente: Renfe Operadora (https://data.renfe.com/), CC BY 4.0. Datos transformados.
-          - `buscyl/`: Fuente: Junta de Castilla y León (https://www.buscyl.es/). Datos transformados. Generados por `.github/workflows/buscyl.yml`.
+          - `buscyl/`: Fuente: Junta de Castilla y León (https://www.buscyl.es/). Datos transformados. Generados por `tool/publish_buscyl.sh`.
           EOF
           printf '\nÚltima ejecución: %s.\n' "$(date -u +'%Y-%m-%d %H:%M UTC')" >> out/README.md
-          cd out
-          git init -q -b data
-          git config user.name github-actions-bot
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add .
-          git commit -qm "Update GTFS data"
-          # One commit only: the branch keeps no history.
-          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" data
+          remote="https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          git -C out init -q -b data
+          git -C out config user.name github-actions-bot
+          git -C out config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          for attempt in 1 2 3; do
+            # tool/publish_buscyl.sh publishes buscyl/, from another machine and at any time: take
+            # it as it is now, and push only if it has not changed since.
+            # ls-remote tells "no data branch yet" from a failure, which stops here.
+            base=$(git ls-remote origin refs/heads/data | cut -f1)
+            rm -rf out/buscyl
+            if [ -n "$base" ]; then
+              git fetch -q --depth 1 origin "$base"
+              if git cat-file -e "$base:buscyl" 2>/dev/null; then git archive "$base" buscyl | tar -x -C out; fi
+            fi
+            git -C out add -A
+            # One commit only: the branch keeps no history.
+            if git -C out rev-parse -q --verify HEAD >/dev/null; then amend=--amend; else amend=; fi
+            git -C out commit -q $amend -m "Update GTFS data"
+            if git -C out push -q --force-with-lease="data:$base" "$remote" data; then exit 0; fi
+            echo "data changed while publishing; trying again ($attempt)"
+          done
+          exit 1
       - name: Report failed conversions
         if: steps.convert.outputs.failed == 'true'
         run: exit 1
