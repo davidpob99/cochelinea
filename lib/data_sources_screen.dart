@@ -80,6 +80,39 @@ class DataSourcesScreen extends StatelessWidget {
           ],
         ),
         ..._source(
+          'AvilaBus',
+          t(
+            'City buses of Ávila: lines, stops, timetables and live times. Sources: Avanza and MITRAMS (National Access Point). Data adapted for this app.',
+          ),
+          [
+            LinkTile(Icons.directions_bus_outlined, t('Official website'), 'https://avila.avanzagrupo.com/'),
+            // The data license asks for this text and link.
+            const LinkTile(Icons.account_balance_outlined, 'Powered by MITRAMS', 'https://www.transportes.gob.es//'),
+          ],
+        ),
+        ..._source(
+          'Avanza Soria',
+          t(
+            'City buses of Soria: lines, stops, timetables and live times. Sources: Avanza and MITRAMS (National Access Point). Data adapted for this app.',
+          ),
+          [
+            LinkTile(Icons.directions_bus_outlined, t('Official website'), 'https://soria.avanzagrupo.com/'),
+            // The data license asks for this text and link.
+            const LinkTile(Icons.account_balance_outlined, 'Powered by MITRAMS', 'https://www.transportes.gob.es//'),
+          ],
+        ),
+        ..._source(
+          'Avanza Segovia',
+          t(
+            'City buses of Segovia: lines, stops, timetables and live times. Sources: Avanza and MITRAMS (National Access Point). Data adapted for this app.',
+          ),
+          [
+            LinkTile(Icons.directions_bus_outlined, t('Official website'), 'https://segovia.avanzagrupo.com/'),
+            // The data license asks for this text and link.
+            const LinkTile(Icons.account_balance_outlined, 'Powered by MITRAMS', 'https://www.transportes.gob.es//'),
+          ],
+        ),
+        ..._source(
           'Renfe',
           t(
             'Cercanías, Proximidad, Regional and Avant trains that stop in Castilla y León: lines, stations, timetables, live times and alerts. Source: Renfe Operadora, CC BY 4.0. Data adapted for this app.',

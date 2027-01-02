@@ -88,6 +88,7 @@ LineType _urban(String source, String code) => switch ((source, code)) {
   ('burgos', '73') => LineType.industrial,
   ('burgos', '87' || '88') => LineType.owl,
   ('salamanca', '91' || '92') => LineType.night,
+  ('segovia', 'B') => LineType.owl,
   ('leon', '534') => LineType.university,
   _ => LineType.urban,
 };

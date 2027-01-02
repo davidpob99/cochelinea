@@ -123,7 +123,7 @@ const _es = {
   'It includes:': 'Incluye:',
   'Intercity and metropolitan transport of Castilla y León':
       'Transporte interurbano y metropolitano de Castilla y León',
-  'City buses of Valladolid, Burgos, Aranda de Duero, Salamanca, León and Palencia': 'Autobuses urbanos de Valladolid, Burgos, Aranda de Duero, Salamanca, León y Palencia',
+  'City buses of Valladolid, Burgos, Aranda de Duero, Salamanca, León, Palencia, Ávila, Soria and Segovia': 'Autobuses urbanos de Valladolid, Burgos, Aranda de Duero, Salamanca, León, Palencia, Ávila, Soria y Segovia',
   'Cercanías, Proximidad, Regional and Avant trains (Renfe)':
       'Trenes de Cercanías, Proximidad, Regional y Avant (Renfe)',
   'Public bikes of Valladolid (BIKI)': 'Bicis públicas de Valladolid (BIKI)',
@@ -140,6 +140,9 @@ const _es = {
   'City buses of Salamanca: lines, stops, timetables and live times. Sources: MITRAMS (National Access Point) and Salamanca de Transportes. Data adapted for this app.': 'Autobuses urbanos de Salamanca: líneas, paradas, horarios y tiempo real. Fuentes: MITRAMS (Punto de Acceso Nacional) y Salamanca de Transportes. Datos adaptados para esta app.',
   'City buses of León: lines, stops and timetables. Sources: MITRAMS (National Access Point) and ALSA. Data adapted for this app.': 'Autobuses urbanos de León: líneas, paradas y horarios. Fuentes: MITRAMS (Punto de Acceso Nacional) y ALSA. Datos adaptados para esta app.',
   'City buses of Palencia: lines, stops, timetables and live times. Sources: MITRAMS (National Access Point), ALSA and PALBUS. Data adapted for this app.': 'Autobuses urbanos de Palencia: líneas, paradas, horarios y tiempo real. Fuentes: MITRAMS (Punto de Acceso Nacional), ALSA y PALBUS. Datos adaptados para esta app.',
+  'City buses of Ávila: lines, stops, timetables and live times. Sources: Avanza and MITRAMS (National Access Point). Data adapted for this app.': 'Autobuses urbanos de Ávila: líneas, paradas, horarios y tiempo real. Fuentes: Avanza y MITRAMS (Punto de Acceso Nacional). Datos adaptados para esta app.',
+  'City buses of Soria: lines, stops, timetables and live times. Sources: Avanza and MITRAMS (National Access Point). Data adapted for this app.': 'Autobuses urbanos de Soria: líneas, paradas, horarios y tiempo real. Fuentes: Avanza y MITRAMS (Punto de Acceso Nacional). Datos adaptados para esta app.',
+  'City buses of Segovia: lines, stops, timetables and live times. Sources: Avanza and MITRAMS (National Access Point). Data adapted for this app.': 'Autobuses urbanos de Segovia: líneas, paradas, horarios y tiempo real. Fuentes: Avanza y MITRAMS (Punto de Acceso Nacional). Datos adaptados para esta app.',
   'Cercanías, Proximidad, Regional and Avant trains that stop in Castilla y León: lines, stations, timetables, live times and alerts. Source: Renfe Operadora, CC BY 4.0. Data adapted for this app.': 'Trenes de Cercanías, Proximidad, Regional y Avant con parada en Castilla y León: líneas, estaciones, horarios, tiempo real y avisos. Fuente: Renfe Operadora, CC BY 4.0. Datos adaptados para esta app.',
   'Public bikes of Valladolid: stations, bikes and free docks in real time. Source: BIKI (AUVASA). Data adapted for this app.': 'Bicis públicas de Valladolid: estaciones, bicis y huecos libres en tiempo real. Fuente: BIKI (AUVASA). Datos adaptados para esta app.',
   'Official website': 'Web oficial',

@@ -56,7 +56,7 @@ class SettingsScreen extends StatelessWidget {
                 Text(t('It includes:')),
                 for (final network in const [
                   'Intercity and metropolitan transport of Castilla y León',
-                  'City buses of Valladolid, Burgos, Aranda de Duero, Salamanca, León and Palencia',
+                  'City buses of Valladolid, Burgos, Aranda de Duero, Salamanca, León, Palencia, Ávila, Soria and Segovia',
                   'Cercanías, Proximidad, Regional and Avant trains (Renfe)',
                   'Public bikes of Valladolid (BIKI)',
                 ])

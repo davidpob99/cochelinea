@@ -4,25 +4,27 @@ import 'package:http/http.dart' as http;
 import '../catalog.dart';
 import '../models.dart';
 import 'gtfs_source.dart';
+import 'siri.dart';
 
 /// A bus on its way to a stop: when it was [planned] there and when it is [expected]. It goes in
-/// the [direction] of the GTFS timetable (0 or 1) until the stop with the code [lastStop].
+/// the [direction] of the GTFS timetable until the stop with the code [lastStop]. The stop is the
+/// one number [visit] of its trip, from 0; null if the service does not tell it.
 typedef Arrival = ({
   String line,
   String direction,
   String lastStop,
+  int? visit,
   String vehicle,
   DateTime planned,
   DateTime expected,
 });
 
-/// City buses of Palencia: timetable and live times of the operator's app (PALBUS).
-/// They come by SIRI (GetStopMonitoring, SOAP) from https://www.palbus.es/Siri/SiriWS.asmx, which
-/// is not documented. Each stop is asked for by its SIRI reference, which is the stop's `code`:
-/// see tool/build_palbus.dart.
-class PalenciaSource extends GtfsSource {
-  PalenciaSource() : super(palencia);
+/// City buses whose operator has a SIRI service: its timetable (see tool/build_siri.dart) with its
+/// live times (GetStopMonitoring). Each stop is asked for by its SIRI reference, its `code`.
+class SiriSource extends GtfsSource {
+  SiriSource(super.feed) : _service = siriServices[feed.id]!;
 
+  final SiriService _service;
   final _live = <String, (DateTime, Future<List<Arrival>>)>{};
 
   @override
@@ -46,78 +48,54 @@ class PalenciaSource extends GtfsSource {
     return (_live[code] ??= (
       now.add(const Duration(seconds: 25)),
       _fetch(code)
-          .then((xml) => parseArrivals(xml))
+          .then((xml) => parseArrivals(xml, _service))
           .catchError((_) => const <Arrival>[]), // The timetable is still useful.
     )).$2;
   }
 
-  // The WAF of palbus.es only lets the app's user agent through. The native app talks to it
-  // directly, like the real PALBUS app; a browser cannot (no CORS, and it cannot set that header),
-  // so on web the SOAP call is made for it by worker/.
-  static const _userAgent = 'ksoap2-android/2.6.0+';
-  static const _siriUrl = 'https://www.palbus.es/Siri/SiriWS.asmx';
-
+  /// The native app asks the operator directly; a browser cannot (no CORS), so on web worker/ makes
+  /// the SOAP request for it.
   Future<String> _fetch(String code) async {
-    const timeout = Duration(seconds: 6);
-    final http.Response res;
-    if (kIsWeb) {
-      res = await http.get(Uri.parse('$liveProxy/palencia/monitoring?stop=$code')).timeout(timeout);
-    } else {
-      res = await http
-          .post(
-            Uri.parse(_siriUrl),
-            headers: const {
-              'User-Agent': _userAgent,
-              'Content-Type': 'text/xml; charset=utf-8',
-              'SOAPAction': '"http://tempuri.org/GetStopMonitoring"',
-            },
-            body: monitoringRequest(code),
-          )
-          .timeout(const Duration(seconds: 8));
-    }
-    if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode} from PALBUS');
+    const operation = 'GetStopMonitoring';
+    final res = kIsWeb
+        ? await http.get(Uri.parse('$liveProxy/$id/monitoring?stop=$code')).timeout(const Duration(seconds: 6))
+        : await http
+              .post(
+                Uri.parse(_service.url),
+                headers: _service.headers(operation),
+                body: _service.request(operation, '<s:MonitoringRef>$code</s:MonitoringRef>'),
+              )
+              .timeout(const Duration(seconds: 8));
+    if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode} from $name');
     return res.body;
   }
 
-  /// The SOAP request that asks PALBUS for the live buses of one stop. worker/ builds the same one.
-  /// The `Request` and `ServiceRequestInfo` wrappers are unqualified (xmlns=""): left in the
-  /// tempuri namespace, the service answers "Empty request".
-  static String monitoringRequest(String code) =>
-      '<?xml version="1.0" encoding="UTF-8"?>'
-      '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>'
-      '<GetStopMonitoring xmlns="http://tempuri.org/"><request>'
-      '<ServiceRequestInfo xmlns="" xmlns:s="http://www.siri.org.uk/siri">'
-      '<s:RequestTimestamp>${DateTime.now().toUtc().toIso8601String()}</s:RequestTimestamp>'
-      '<s:AccountId>siripalbus</s:AccountId><s:AccountKey>siri1palbus*</s:AccountKey>'
-      '<s:RequestorRef>cochelinea</s:RequestorRef></ServiceRequestInfo>'
-      '<Request xmlns="" xmlns:s="http://www.siri.org.uk/siri" version="2.0">'
-      '<s:RequestTimestamp>${DateTime.now().toUtc().toIso8601String()}</s:RequestTimestamp>'
-      '<s:MonitoringRef>$code</s:MonitoringRef></Request>'
-      '</request></GetStopMonitoring></soap:Body></soap:Envelope>';
-
-  static final _visit = RegExp(r'<MonitoredStopVisit\b[^>]*>(.*?)</MonitoredStopVisit>', dotAll: true);
-
-  static String? _tag(String xml, String tag) =>
-      RegExp('<$tag\\b[^>]*>(.*?)</$tag>', dotAll: true).firstMatch(xml)?[1]?.trim();
-
   /// Live buses in the SIRI answer for one stop. A time without a zone is already local (the
   /// planned ones); the expected ones carry an offset, so they are brought to local time.
-  static List<Arrival> parseArrivals(String xml) {
+  static List<Arrival> parseArrivals(String xml, SiriService service) {
     final out = <Arrival>[];
-    for (final m in _visit.allMatches(xml)) {
-      final visit = m[1]!;
-      final line = _tag(visit, 'LineRef') ?? _tag(visit, 'PublishedLineName');
-      final aimed = DateTime.tryParse(_tag(visit, 'AimedArrivalTime') ?? '');
-      final expectedText = _tag(visit, 'ExpectedArrivalTime') ?? _tag(visit, 'AimedArrivalTime');
-      final expected = DateTime.tryParse(expectedText ?? '');
-      // The variants of a line are 1 and 2, 11 and 12, 21 and 22: outward and return.
-      final direction = int.tryParse(_tag(visit, 'DirectionRef') ?? '');
-      if (line == null || direction == null || aimed == null || expected == null) continue;
+    for (final visit in siriAll(xml, 'MonitoredStopVisit')) {
+      final line = siriText(visit, 'LineRef');
+      final number = int.tryParse(siriText(visit, 'VisitNumber') ?? '');
+      final aimed = DateTime.tryParse(siriText(visit, 'AimedArrivalTime') ?? '');
+      // A bus can be at its first stop long before it leaves.
+      final expected = DateTime.tryParse(
+        (number == 0 ? siriText(visit, 'ExpectedDepartureTime') : null) ??
+            siriText(visit, 'ExpectedArrivalTime') ??
+            siriText(visit, 'AimedArrivalTime') ??
+            '',
+      );
+      if (line == null || aimed == null || expected == null) continue;
+      // The buses without an estimate yet are expected in the year 1.
+      if (expected.year < 2000) continue;
+      final direction = service.direction(line, siriText(visit, 'DirectionRef') ?? '');
+      if (direction == null) continue;
       out.add((
         line: line,
-        direction: direction.isOdd ? '0' : '1',
-        lastStop: _tag(visit, 'DestinationRef') ?? '',
-        vehicle: _tag(visit, 'VehicleRef') ?? '',
+        direction: direction,
+        lastStop: siriText(visit, 'DestinationRef') ?? '',
+        visit: number,
+        vehicle: siriText(visit, 'VehicleRef') ?? '',
         planned: aimed.toLocal(),
         expected: expected.toLocal(),
       ));
@@ -146,8 +124,9 @@ class PalenciaSource extends GtfsSource {
     final pending = [...scheduled];
     final out = <Departure>[];
     for (final a in arrivals) {
-      // Buses ending here are also reported. They leave again later, as another trip.
-      if (a.lastStop == c.stopById[stopId]?['code']) continue;
+      // Buses ending here are also reported. They leave again later, as another trip. Those of a
+      // circular line end at their first stop, where they can be leaving instead.
+      if (a.lastStop == c.stopById[stopId]?['code'] && a.visit != 0) continue;
       Duration off(Departure d) => d.time.difference(a.planned).abs();
       Departure? match;
       for (final d in pending) {
@@ -177,6 +156,8 @@ class PalenciaSource extends GtfsSource {
   static Departure? _routeFor(Catalog c, String stopId, Arrival a) {
     for (final routeId in c.routesByStop[stopId] ?? const <String>{}) {
       if (!_follows(a, routeId)) continue;
+      // The service does not know where some buses end: this can be their last stop.
+      if (a.lastStop.isEmpty && a.visit != 0 && c.stopsByRoute[routeId]?.last == stopId) continue;
       final d = Departure.ofRoute(c, routeId, a.expected, live: true);
       if (d.lineCode == a.line) return d;
     }

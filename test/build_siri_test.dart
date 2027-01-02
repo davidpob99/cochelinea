@@ -1,7 +1,7 @@
 import 'package:cochelinea/sources/gtfs_schedule.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../tool/build_palbus.dart';
+import '../tool/build_siri.dart';
 
 /// PALBUS' answers, as its service writes them but with only what is read.
 String direction(String ref, List<(String, String)> stops) =>
@@ -48,7 +48,7 @@ void main() {
         ]) +
         frame('7', '1', 'Cementerio', []),
   ];
-  final (:data, :shapes) = buildPalbus(lines, timetables, from: '2027-01-03');
+  final (:data, :shapes) = buildSiri('palencia', lines, timetables, from: '2027-01-03');
   final catalog = GtfsCatalog(data);
 
   List<String> starts(String route, String day) => [
@@ -104,13 +104,46 @@ void main() {
     expect(palbusRef('a'), null);
   });
 
+  test("Avanza's cities: full names, last stop as destination and night trips of the day before", () {
+    String stop(String ref, String names) =>
+        '<StopPointInPattern><StopPointRef>$ref</StopPointRef>$names<Location><Latitude>40.6</Latitude>'
+        '<Longitude>-4.6</Longitude></Location></StopPointInPattern>';
+    final lines = line('4', 'X', [
+      '<Direction><DirectionRef>11</DirectionRef><Stops>'
+          '${stop('54', '<StopName xml:lang="">San Franci</StopName><StopName xml:lang="es-ES">San Francisco</StopName>')}'
+          '${stop('171', '<StopName xml:lang="">PINAR</StopName>')}</Stops></Direction>',
+    ]);
+    final timetable = frame('4', '11', 'San Franci', [
+      [('54', '2027-01-04T10:00:00+01:00'), ('171', '2027-01-04T10:15:00+01:00')],
+      [('54', '2027-01-05T00:30:00+01:00'), ('171', '2027-01-05T00:45:00+01:00')],
+      // Segovia has calls without a stop.
+    ]).replaceFirst('<DatedCalls>', '<DatedCalls><DatedCall><VisitNumber>3</VisitNumber></DatedCall>');
+    final (:data, shapes: _) = buildSiri(
+      'avila',
+      lines,
+      [timetable],
+      from: '2027-01-04',
+      stopNames: {'171': 'El Pinar'},
+    );
+    final catalog = GtfsCatalog(data);
+    expect(
+      [for (final s in data['stops']) (s['id'], s['name'], s['province_id'])],
+      [('avila:54', 'San Francisco', '5'), ('avila:171', 'El Pinar', '5')],
+    );
+    expect(catalog.routeById['avila:4-0']!['headsign'], 'El Pinar');
+    expect((data['lines'] as List).single['name'], 'Escuela de Policía - El Pinar');
+    final day = catalog.schedule.tripsOn('avila:4-0', '2027-01-04').trips;
+    expect([for (final t in day) t.departure], [DateTime.utc(2027, 1, 4, 9), DateTime.utc(2027, 1, 4, 23, 30)]);
+    expect(catalog.schedule.tripsOn('avila:4-0', '2027-01-05').published, isFalse);
+  });
+
   test('an answer without trips, or with unknown stops, is refused', () {
     expect(
-      () => buildPalbus(lines, [
+      () => buildSiri('palencia', lines, [
         timetables.first.replaceAll('<StopPointRef>35<', '<StopPointRef>99<'),
       ], from: '2027-01-03'),
       throwsFormatException,
     );
-    expect(() => buildPalbus(lines, [frame('7', '1', 'x', [])], from: '2027-01-03'), throwsFormatException);
+    expect(() => buildSiri('palencia', lines, [frame('7', '1', 'x', [])], from: '2027-01-03'), throwsFormatException);
   });
 }

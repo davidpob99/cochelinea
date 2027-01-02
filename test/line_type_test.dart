@@ -82,6 +82,7 @@ void main() {
       ('salamanca', '91', 'Salamanca de Transportes · Nocturnas'),
       ('leon', '534', 'ALESA · Universidad'),
       ('palencia', '1', 'PALBUS · Urbanas'),
+      ('segovia', 'B', 'Avanza Segovia · Búho'),
     ]) {
       expect(_title(_line('$source:$code', code)), title, reason: '$source $code');
     }
