@@ -71,10 +71,10 @@ class DataSourcesScreen extends StatelessWidget {
         ..._source(
           'PALBUS',
           t(
-            'City buses of Palencia: lines, stops and timetables. Sources: MITRAMS (National Access Point) and ALSA. Data adapted for this app.',
+            'City buses of Palencia: lines, stops, timetables and live times. Sources: MITRAMS (National Access Point), ALSA and PALBUS. Data adapted for this app.',
           ),
           [
-            LinkTile(Icons.directions_bus_outlined, t('Official website'), 'https://www.alsa.es/'),
+            LinkTile(Icons.directions_bus_outlined, t('Official website'), 'https://www.palbus.es/'),
             // The data license asks for this text and link.
             const LinkTile(Icons.account_balance_outlined, 'Powered by MITRAMS', 'https://www.transportes.gob.es//'),
           ],

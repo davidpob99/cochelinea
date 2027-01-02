@@ -7,6 +7,7 @@ import 'burgos_source.dart';
 import 'buscyl_source.dart';
 import 'gtfs_schedule.dart';
 import 'gtfs_source.dart';
+import 'palencia_source.dart';
 import 'renfe_source.dart';
 import 'salamanca_source.dart';
 
@@ -71,7 +72,7 @@ class Sources {
     GtfsSource(aranda),
     SalamancaSource(),
     GtfsSource(leon),
-    GtfsSource(palencia),
+    PalenciaSource(),
     RenfeSource(),
     BikiSource(),
   ];

@@ -8,6 +8,7 @@
 // --merge-days: for feeds that repeat each trip with another id every day. It drops the trip
 // ids, so it does not suit operators with GTFS Realtime.
 // --alsa: takes from ALSA's national feed the city lines that tool/alsa.dart lists for the id prefix.
+// --palbus-siri: gives each stop the live reference PALBUS (Palencia) knows it by. See palbus_siri.dart.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -19,6 +20,7 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'alsa.dart';
+import 'palbus_siri.dart';
 
 typedef Row = Map<String, String>;
 typedef Output = ({Map<String, dynamic> data, Map<String, List<List<double>>> shapes});
@@ -28,7 +30,9 @@ Future<void> main(List<String> args) async {
   final [source, out, prefix, province] = [...args.where((a) => !a.startsWith('--'))];
   var gtfs = readGtfs(await fetch(source));
   if (args.contains('--alsa')) gtfs = selectAlsa(gtfs, prefix);
-  publish(buildGtfs(gtfs, prefix: prefix, provinceOf: (_) => province, mergeDays: mergeDays), out);
+  final result = buildGtfs(gtfs, prefix: prefix, provinceOf: (_) => province, mergeDays: mergeDays);
+  if (args.contains('--palbus-siri')) await addPalbusCodes(result);
+  publish(result, out);
 }
 
 /// Writes the files the app downloads, only if the feed is good.

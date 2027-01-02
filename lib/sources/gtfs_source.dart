@@ -99,7 +99,7 @@ const leon = GtfsFeed(
   staticBase: '$dataBase/leon',
 );
 
-/// City buses of Palencia. Only the timetable: there are no live times.
+/// City buses of Palencia. Its live times are not GTFS Realtime: see PalenciaSource.
 const palencia = GtfsFeed(
   id: 'palencia',
   name: 'PALBUS',

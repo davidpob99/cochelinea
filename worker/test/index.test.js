@@ -72,6 +72,24 @@ test('asks Salamanca only for the given stop, with a user agent', async () => {
   }
 });
 
+test('asks PALBUS for the given stop with a SOAP POST and the app user agent', async () => {
+  let asked, init;
+  globalThis.fetch = async (url, opts) => ((asked = url), (init = opts), new Response('<x/>'));
+  const res = await call('/palencia/monitoring?stop=11&other=1');
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /^text\/xml/);
+  assert.equal(asked, 'https://www.palbus.es/Siri/SiriWS.asmx');
+  assert.equal(init.method, 'POST');
+  assert.equal(init.headers['User-Agent'], 'ksoap2-android/2.6.0+');
+  assert.equal(init.headers.SOAPAction, '"http://tempuri.org/GetStopMonitoring"');
+  assert.match(init.body, /<s:MonitoringRef>11<\/s:MonitoringRef>/);
+
+  globalThis.fetch = () => assert.fail('must not fetch');
+  for (const query of ['', '?stop=', '?stop=1%262', '?stop=123456', '?stop=11%0A']) {
+    assert.equal((await call(`/palencia/monitoring${query}`)).status, 400);
+  }
+});
+
 test('forwards the Burgos GTFS zip', async () => {
   let asked;
   globalThis.fetch = async (url) => ((asked = url), new Response(new Uint8Array([80, 75, 3, 4])));

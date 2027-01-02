@@ -102,7 +102,7 @@ flutter test
 
 - `lib/api.dart`: lo que usan las pantallas. Une los datos de todas las fuentes.
 - `lib/models.dart`: modelos (líneas, paradas, salidas, avisos…).
-- `lib/sources/`: fuentes de datos. `source.dart` define las interfaces y la lista de fuentes; `buscyl_source.dart` es Buscyl, y `gtfs_*.dart` sirve para cualquier operador con GTFS, como AUVASA. `burgos_source.dart` y `salamanca_source.dart` le añaden el tiempo real de Burgos y Salamanca, y `renfe_source.dart` filtra los avisos de Renfe. `biki_source.dart` son las bicis de BIKI.
+- `lib/sources/`: fuentes de datos. `source.dart` define las interfaces y la lista de fuentes; `buscyl_source.dart` es Buscyl, y `gtfs_*.dart` sirve para cualquier operador con GTFS, como AUVASA. `burgos_source.dart`, `salamanca_source.dart` y `palencia_source.dart` le añaden el tiempo real de Burgos, Salamanca y Palencia, y `renfe_source.dart` filtra los avisos de Renfe. `biki_source.dart` son las bicis de BIKI.
 - `lib/buscyl.dart`: cliente HTTP de la API de Buscyl.
 - `lib/catalog.dart`: catálogo de operadores, líneas, trayectos y paradas de cada fuente, guardado en local y actualizado cuando cambia su versión.
 - `lib/planner/`: «Cómo llegar». `planner.dart` calcula las rutas y `addresses.dart` busca direcciones en CartoCiudad.
@@ -110,8 +110,8 @@ flutter test
 - `lib/i18n.dart`: traducciones (el texto en inglés es la clave).
 - `lib/store/`: almacenamiento del catálogo en móvil y web.
 - `tool/build_gtfs.dart`: convierte un GTFS en los archivos que descarga la app. `tool/build_renfe.dart` lo usa para los trenes de Renfe.
-- `tool/alsa.dart`: líneas urbanas de León y Palencia que se sacan del GTFS nacional de ALSA.
-- `worker/`: proxy de Cloudflare para el tiempo real de AUVASA, Burgos, Salamanca y Renfe en la web, y para descargar el GTFS de Burgos desde GitHub Actions.
+- `tool/alsa.dart`: líneas urbanas de León y Palencia que se sacan del GTFS nacional de ALSA. `tool/palbus_siri.dart` añade a cada parada de Palencia la referencia SIRI con la que PALBUS da su tiempo real.
+- `worker/`: proxy de Cloudflare para el tiempo real de AUVASA, Burgos, Salamanca, Palencia y Renfe en la web, y para descargar el GTFS de Burgos desde GitHub Actions.
 
 ### Datos
 
@@ -122,7 +122,8 @@ flutter test
 | **Burgos** (SMYT) | [GTFS del Ayuntamiento](https://www.aytoburgos.es/GTFS/Google_transit.zip), descargado a través del proxy | [Web municipal](https://movilidad.aytoburgos.es/rutas-en-directo) (\*) | No | Sí |
 | **Aranda de Duero**  | [GTFS del Ayuntamiento](https://arandadeduero.github.io/gtfs-busurbano/) | No | No | No |
 | **Salamanca** (Salamanca de Transportes) | GTFS del [NAP](https://nap.transportes.gob.es/) | [Web del operador](https://salamancadetransportes.com/tiempos-de-llegada) (\*), no sigue todos los buses | No | Sí |
-| **León** (ALESA) y **Palencia** (PALBUS) | GTFS de ALSA en el [NAP](https://nap.transportes.gob.es/): horarios para unos 30 días, sin trazados | No | No | No |
+| **León** (ALESA) | GTFS de ALSA en el [NAP](https://nap.transportes.gob.es/): horarios para unos 30 días, sin trazados | No | No | No |
+| **Palencia** (PALBUS) | GTFS de ALSA en el [NAP](https://nap.transportes.gob.es/): horarios para unos 30 días, sin trazados | [SIRI de PALBUS](https://www.palbus.es/) (\*) | No | Sí |
 | **Trenes** (Renfe) | Los dos GTFS de [Renfe Data](https://data.renfe.com/), con trazado solo en Cercanías | GTFS-RT | Solo Cercanías | Sí |
 | **Bicis de Valladolid** (BIKI) |  | [GBFS 3.0](https://valladolid.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json) | No | No |
 

@@ -71,7 +71,8 @@ jobs:
           # ALSA's national feed, with the city buses of León and Palencia.
           nap 1133 "$RUNNER_TEMP/alsa.zip" || echo "::error::Could not download leon and palencia from the NAP"
           gtfs leon 24 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
-          gtfs palencia 34 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
+          # --palbus-siri adds the live SIRI reference of each Palencia stop (for PalenciaSource).
+          gtfs palencia 34 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa --palbus-siri
           convert renfe tool/build_renfe.dart out/renfe
       - name: Publish
         env:
