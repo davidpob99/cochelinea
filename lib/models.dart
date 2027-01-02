@@ -38,13 +38,36 @@ int compareCodes(String a, String b) {
 
 class Operator {
   final String id, name;
-  Operator(Map j) : id = j['id'], name = j['company'] ?? j['name'] ?? j['id'];
+
+  /// Business group and contact details; only Buscyl gives them.
+  final String? group, phone, url, bookingUrl;
+  Operator(Map j)
+    : id = j['id'],
+      name = j['company'] ?? j['name'] ?? j['id'],
+      group = j['group'],
+      phone = j['phone'],
+      url = j['url'],
+      bookingUrl = j['booking_url'];
 }
 
 class BusRoute {
   final String id, name;
-  BusRoute(Map j) : id = j['id'], name = j['name'] ?? j['headsign'] ?? '';
+  final String? headsign;
+
+  /// How many stops it has, if known.
+  final int? stopCount;
+  BusRoute(Map j, {this.stopCount}) : id = j['id'], name = j['name'] ?? j['headsign'] ?? '', headsign = j['headsign'];
 }
+
+/// A way a line runs, with the routes that go that way: the main one first.
+class Direction {
+  final String name;
+  final List<BusRoute> routes;
+  const Direction(this.name, this.routes);
+}
+
+/// Trips of every route of a direction on one day, by departure time.
+typedef DirectionTrips = ({bool published, List<(BusRoute, Trip)> trips});
 
 /// Something a source puts on the map.
 sealed class Place {
@@ -114,6 +137,10 @@ class Departure {
   }
 }
 
+/// The next departure of a line from a stop, on a later day. When [skipped], some day before
+/// it has no timetable yet: there could be one sooner.
+typedef LaterDeparture = ({Departure departure, bool skipped});
+
 String _two(int n) => n.toString().padLeft(2, '0');
 
 /// Local wall-clock time.
@@ -124,6 +151,9 @@ String hhmm(DateTime time) {
 
 String isoDate(DateTime d) => '${d.year}-${_two(d.month)}-${_two(d.day)}';
 
+/// By date, since the days when the clocks change do not last 24 hours.
+DateTime nextDay(DateTime d, [int days = 1]) => DateTime(d.year, d.month, d.day + days);
+
 class Trip {
   final String id;
   final DateTime departure;
@@ -131,12 +161,27 @@ class Trip {
   const Trip({required this.id, required this.departure, this.arrival});
 }
 
+Trip earliest(List<Trip> trips) => trips.reduce((a, b) => b.departure.isBefore(a.departure) ? b : a);
+
 /// Trips of a route on one day, by departure time.
 class DayTrips {
   /// False when the source has no timetable for that day yet, as opposed to no service.
   final bool published;
   final List<Trip> trips;
   const DayTrips(this.trips, {this.published = true});
+}
+
+/// The next day a route runs after a given one.
+class NextService {
+  /// Day of the timetable and its first trip, or null if there is none up to [until].
+  final (DateTime, Trip)? found;
+
+  /// Last day looked at that has a timetable.
+  final DateTime until;
+
+  /// Whether some day before it has no timetable yet: there could be service sooner.
+  final bool skipped;
+  const NextService({this.found, required this.until, this.skipped = false});
 }
 
 /// A service change affecting some lines or stops.

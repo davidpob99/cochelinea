@@ -1,4 +1,5 @@
 import 'catalog.dart';
+import 'directions.dart';
 import 'models.dart';
 import 'sources/source.dart';
 
@@ -34,6 +35,13 @@ class Api {
   static Future<List<Operator>> operators() =>
       _merge(Sources.transit, (s) async => [for (final o in (await s.catalog()).operators) Operator(o)]);
 
+  /// The company that runs a line, if known.
+  static Future<Operator?> operatorOf(Line line) async {
+    final catalog = await Sources.of(line.id).catalog();
+    final found = catalog.operators.where((o) => o['id'] == line.operatorId).firstOrNull;
+    return found == null ? null : Operator(found);
+  }
+
   static Future<List<Place>> placesInBox(double minLon, double minLat, double maxLon, double maxLat) =>
       _merge(Sources.all, (s) => s.placesInBox(minLon, minLat, maxLon, maxLat));
 
@@ -68,9 +76,23 @@ class Api {
     return lines..sort((a, b) => compareCodes(a.code, b.code));
   }
 
-  static Future<List<BusRoute>> routes(String lineId) async => [
-    for (final r in (await Sources.of(lineId).catalog()).routesByLine[lineId] ?? const []) BusRoute(r),
-  ];
+  /// The directions of a line. Only Buscyl has a route for each variant of the way: in the
+  /// other networks each route is a direction.
+  static Future<List<Direction>> directions(String lineId) async {
+    final source = Sources.of(lineId);
+    final c = await source.catalog();
+    final routes = c.routesByLine[lineId] ?? const <Map>[];
+    final groups = source.id == 'buscyl'
+        ? groupRoutes(routes, stopsByRoute: c.stopsByRoute, stopById: c.stopById)
+        : [
+            for (final r in routes) [r],
+          ];
+    final names = directionNames(c.lineById[lineId]?['name'] ?? '', groups);
+    return [
+      for (final (i, group) in groups.indexed)
+        Direction(names[i], [for (final r in group) BusRoute(r, stopCount: c.stopsByRoute[r['id']]?.length)]),
+    ];
+  }
 
   static Future<List<Stop>> routeStops(String routeId) async {
     final c = await Sources.of(routeId).catalog();
@@ -85,7 +107,28 @@ class Api {
 
   static Future<List<Departure>> next(String stopId) => Sources.of(stopId).departures(stopId);
 
+  /// The next departure, on a later day, of each line of a stop that has no more today.
+  static Future<List<LaterDeparture>> laterDepartures(String stopId, Set<String> shown) async =>
+      Sources.of(stopId).laterDepartures(stopId, shown);
+
   static Future<DayTrips> trips(String routeId, DateTime day) => Sources.of(routeId).trips(routeId, day);
+
+  /// Fails if any of its routes does: the timetable would lack trips without saying so.
+  static Future<DirectionTrips> directionTrips(Direction direction, DateTime day) async {
+    final days = await Future.wait([for (final r in direction.routes) trips(r.id, day)]);
+    return (
+      published: days.any((d) => d.published),
+      trips: [
+        for (final (i, d) in days.indexed)
+          for (final trip in d.trips) (direction.routes[i], trip),
+      ]..sort((a, b) => a.$2.departure.compareTo(b.$2.departure)),
+    );
+  }
+
+  /// The first day any route of [direction] runs after [after] and up to [last]; null if none
+  /// of them has a timetable.
+  static Future<NextService?> nextService(Direction direction, DateTime after, DateTime last) =>
+      Sources.of(direction.routes.first.id).nextService([for (final r in direction.routes) r.id], after, last);
 
   static Future<List<(Stop, DateTime)>> stopTimes(String routeId, Trip trip, DateTime day) =>
       Sources.of(routeId).stopTimes(routeId, trip, day);

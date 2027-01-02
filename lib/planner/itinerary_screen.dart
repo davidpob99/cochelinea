@@ -161,6 +161,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                       : MapLibreMap(
                           styleString: snap.data!,
                           initialCameraPosition: const CameraPosition(target: LatLng(41.65, -4.72), zoom: 7),
+                          myLocationEnabled: true,
                           onMapCreated: (c) => _map = c,
                           onStyleLoadedCallback: () => _draw(_map!),
                           attributionButtonPosition: AttributionButtonPosition.bottomLeft,

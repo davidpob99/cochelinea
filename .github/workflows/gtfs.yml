@@ -11,6 +11,8 @@ on:
     branches: [develop]
     paths:
       - tool/build_gtfs.dart
+      - tool/alsa.dart
+      - tool/build_renfe.dart
       - .github/workflows/gtfs.yml
 
 permissions:
@@ -28,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -38,9 +40,11 @@ jobs:
       # If a feed is down, incomplete or expired, its published data is kept and the others go on.
       - name: Convert
         id: convert
+        env:
+          NAP_API_KEY: ${{ secrets.NAP_API_KEY }}
         run: |
-          convert() { # <id> <province id> <feed URL>
-            dart run tool/build_gtfs.dart "$3" "out/$1" "$1" "$2" && return
+          convert() { # <id> <command...>
+            dart run "${@:2}" && return
             echo "::error::Could not convert $1; keeping its published data"
             echo "failed=true" >> "$GITHUB_OUTPUT"
             rm -rf "out/$1" && mkdir -p out
@@ -48,36 +52,67 @@ jobs:
             git fetch -q --depth 1 origin data || exit 1
             if git cat-file -e "FETCH_HEAD:$1" 2>/dev/null; then git archive FETCH_HEAD "$1" | tar -x -C out || exit 1; fi
           }
-          convert auvasa 47 http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile
-          convert burgos 9 https://www.aytoburgos.es/GTFS/Google_transit.zip
-          convert aranda 9 https://github.com/arandadeduero/gtfs-busurbano/releases/latest/download/latest.zip
-          # buscyl.yml publishes it: publishing here must not delete it.
-          # ls-remote tells "no data branch yet" from a failure, which stops here.
-          published=$(git ls-remote origin refs/heads/data)
-          if [ -n "$published" ]; then
-            git fetch -q --depth 1 origin data
-            if git cat-file -e FETCH_HEAD:buscyl 2>/dev/null; then git archive FETCH_HEAD buscyl | tar -x -C out; fi
-          fi
+          gtfs() { # <id> <province id> <feed URL or file> [options]
+            convert "$1" tool/build_gtfs.dart "$3" "out/$1" "$1" "$2" "${@:4}"
+          }
+          gtfs auvasa 47 http://212.170.201.204:50080/GTFSRTapi/api/GTFSFile
+          # Through worker/: www.aytoburgos.es does not answer GitHub's runners.
+          gtfs burgos 9 https://cochelinea.davidpblcrd.workers.dev/burgos/gtfs
+          gtfs aranda 9 https://github.com/arandadeduero/gtfs-busurbano/releases/latest/download/latest.zip
+          # The national access point (NAP) wants a key and answers with a temporary link to the file.
+          # If it fails there is no file, and so the conversion fails.
+          nap() { # <file id> <output>
+            local link
+            link=$(curl -sSf --retry 2 -m 60 -H "ApiKey: $NAP_API_KEY" "https://nap.transportes.gob.es/api/Fichero/downloadLink/$1") &&
+              curl -sSf --retry 2 -m 120 -o "$2" "$link"
+          }
+          nap 1598 "$RUNNER_TEMP/salamanca.zip" || echo "::error::Could not download salamanca from the NAP"
+          gtfs salamanca 37 "$RUNNER_TEMP/salamanca.zip" --merge-days
+          # ALSA's national feed, with the city buses of León and Palencia.
+          nap 1133 "$RUNNER_TEMP/alsa.zip" || echo "::error::Could not download leon and palencia from the NAP"
+          gtfs leon 24 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
+          gtfs palencia 34 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
+          convert renfe tool/build_renfe.dart out/renfe
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -o pipefail
           cat > out/README.md <<'EOF'
           Datos generados por `.github/workflows/gtfs.yml`. No editar a mano.
 
           - `auvasa/`: Fuente: AUVASA (https://www.auvasa.es/empresa/datos-abiertos/), CC BY 3.0 ES. Datos transformados.
           - `burgos/`: Fuente: Ayuntamiento de Burgos (https://movilidad.aytoburgos.es/). Datos transformados.
           - `aranda/`: Fuente: Ayuntamiento de Aranda de Duero (https://arandadeduero.github.io/gtfs-busurbano/), EUPL 1.2 (https://eupl.eu/1.2/es/). Datos transformados.
-          - `buscyl/`: Fuente: Junta de Castilla y León (https://www.buscyl.es/). Datos transformados. Generados por `.github/workflows/buscyl.yml`.
+          - `salamanca/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de Salamanca de Transportes. Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
+          - `leon/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de ALSA (ALESA). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
+          - `palencia/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de ALSA (PALBUS). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
+          - `renfe/`: Fuente: Renfe Operadora (https://data.renfe.com/), CC BY 4.0. Datos transformados.
+          - `buscyl/`: Fuente: Junta de Castilla y León (https://www.buscyl.es/). Datos transformados. Generados por `tool/publish_buscyl.sh`.
           EOF
-          cd out
-          git init -q -b data
-          git config user.name github-actions-bot
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add .
-          git commit -qm "Update GTFS data"
-          # One commit only: the branch keeps no history.
-          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" data
+          printf '\nÚltima ejecución: %s.\n' "$(date -u +'%Y-%m-%d %H:%M UTC')" >> out/README.md
+          remote="https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          git -C out init -q -b data
+          git -C out config user.name github-actions-bot
+          git -C out config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          for attempt in 1 2 3; do
+            # tool/publish_buscyl.sh publishes buscyl/, from another machine and at any time: take
+            # it as it is now, and push only if it has not changed since.
+            # ls-remote tells "no data branch yet" from a failure, which stops here.
+            base=$(git ls-remote origin refs/heads/data | cut -f1)
+            rm -rf out/buscyl
+            if [ -n "$base" ]; then
+              git fetch -q --depth 1 origin "$base"
+              if git cat-file -e "$base:buscyl" 2>/dev/null; then git archive "$base" buscyl | tar -x -C out; fi
+            fi
+            git -C out add -A
+            # One commit only: the branch keeps no history.
+            if git -C out rev-parse -q --verify HEAD >/dev/null; then amend=--amend; else amend=; fi
+            git -C out commit -q $amend -m "Update GTFS data"
+            if git -C out push -q --force-with-lease="data:$base" "$remote" data; then exit 0; fi
+            echo "data changed while publishing; trying again ($attempt)"
+          done
+          exit 1
       - name: Report failed conversions
         if: steps.convert.outputs.failed == 'true'
         run: exit 1

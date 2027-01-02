@@ -47,6 +47,46 @@ class DataSourcesScreen extends StatelessWidget {
           [LinkTile(Icons.directions_bus_outlined, t('Open data'), 'https://arandadeduero.github.io/gtfs-busurbano/')],
         ),
         ..._source(
+          'Salamanca de Transportes',
+          t(
+            'City buses of Salamanca: lines, stops, timetables and live times. Sources: MITRAMS (National Access Point) and Salamanca de Transportes. Data adapted for this app.',
+          ),
+          [
+            LinkTile(Icons.directions_bus_outlined, t('Official website'), 'https://salamancadetransportes.com/'),
+            // The data license asks for this text and link.
+            const LinkTile(Icons.account_balance_outlined, 'Powered by MITRAMS', 'https://www.transportes.gob.es//'),
+          ],
+        ),
+        ..._source(
+          'ALESA',
+          t(
+            'City buses of León: lines, stops and timetables. Sources: MITRAMS (National Access Point) and ALSA. Data adapted for this app.',
+          ),
+          [
+            LinkTile(Icons.directions_bus_outlined, t('Official website'), 'https://www.alsa.es/'),
+            // The data license asks for this text and link.
+            const LinkTile(Icons.account_balance_outlined, 'Powered by MITRAMS', 'https://www.transportes.gob.es//'),
+          ],
+        ),
+        ..._source(
+          'PALBUS',
+          t(
+            'City buses of Palencia: lines, stops and timetables. Sources: MITRAMS (National Access Point) and ALSA. Data adapted for this app.',
+          ),
+          [
+            LinkTile(Icons.directions_bus_outlined, t('Official website'), 'https://www.alsa.es/'),
+            // The data license asks for this text and link.
+            const LinkTile(Icons.account_balance_outlined, 'Powered by MITRAMS', 'https://www.transportes.gob.es//'),
+          ],
+        ),
+        ..._source(
+          'Renfe',
+          t(
+            'Cercanías, Proximidad, Regional and Avant trains that stop in Castilla y León: lines, stations, timetables, live times and alerts. Source: Renfe Operadora, CC BY 4.0. Data adapted for this app.',
+          ),
+          [LinkTile(Icons.train_outlined, t('Open data'), 'https://data.renfe.com/')],
+        ),
+        ..._source(
           'BIKI',
           t(
             'Public bikes of Valladolid: stations, bikes and free docks in real time. Source: BIKI (AUVASA). Data adapted for this app.',
@@ -55,9 +95,7 @@ class DataSourcesScreen extends StatelessWidget {
         ),
         ..._source(
           'CartoCiudad',
-          t(
-            'Search for addresses in Directions: CartoCiudad CC-BY 4.0 scne.es (Instituto Geográfico Nacional).',
-          ),
+          t('Search for addresses in Directions: CartoCiudad CC-BY 4.0 scne.es (Instituto Geográfico Nacional).'),
           [LinkTile(Icons.location_on_outlined, t('Official website'), 'https://www.cartociudad.es/')],
         ),
         ..._source(t('Map'), t('Map by OpenFreeMap, with data © OpenStreetMap contributors.'), [

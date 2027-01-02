@@ -4,6 +4,7 @@ import 'api.dart';
 import 'i18n.dart';
 import 'favorites.dart';
 import 'line_screen.dart';
+import 'line_type.dart';
 import 'sources/source.dart';
 import 'widgets.dart';
 
@@ -19,6 +20,11 @@ class _LinesScreenState extends State<LinesScreen> {
   DataSource? _source; // null = all
   String? _operator; // company name; several operator ids can share one
   String _query = '';
+
+  /// Groups opened or closed by hand; the others are as their type says.
+  final _open = <LineGroup, bool>{};
+  bool _isOpen(LineGroup group) => _open[group] ?? !group.type.collapsed;
+
   final _operators = Api.operators().then((ops) => {for (final o in ops) o.id: o.name});
   late var _data = _load(null);
 
@@ -88,6 +94,9 @@ class _LinesScreenState extends State<LinesScreen> {
         .where((l) => _operator == null || opName(l) == _operator)
         .where((l) => _query.isEmpty || '${l.code} ${l.name}'.toLowerCase().contains(_query))
         .toList();
+    final groups = groupLines(lines);
+    // Nothing to skip, or already looking for something.
+    final allOpen = _province == null || _query.isNotEmpty || groups.length == 1;
     return [
       SliverToBoxAdapter(
         child: SourceFilter(
@@ -125,7 +134,7 @@ class _LinesScreenState extends State<LinesScreen> {
           ),
         ),
       ),
-      SliverToBoxAdapter(child: SectionHeader(_province == null ? t('My favorite lines') : t('Lines'))),
+      if (_province == null) SliverToBoxAdapter(child: SectionHeader(t('My favorite lines'))),
       if (lines.isEmpty)
         SliverToBoxAdapter(
           child: Padding(
@@ -136,26 +145,79 @@ class _LinesScreenState extends State<LinesScreen> {
             ),
           ),
         ),
-      SliverPadding(
-        padding: const EdgeInsets.only(bottom: 120),
-        sliver: SliverList.separated(
-          itemCount: lines.length,
-          separatorBuilder: (_, _) => const Divider(height: 1, indent: 16, endIndent: 16),
-          itemBuilder: (_, i) => Material(
-            color: Colors.white,
-            child: ListTile(
-              contentPadding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
-              leading: LineBadge(lines[i].code, lines[i].color, textColor: lines[i].textColor, size: 52),
-              title: Text(lines[i].name, style: const TextStyle(fontSize: 17)),
-              subtitle: lines[i].suspended
-                  ? const SuspendedLabel()
-                  : Text(opName(lines[i]) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis),
-              trailing: FavoriteLineStar(lines[i]),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LineScreen(lines[i]))),
-            ),
+      for (final (group, lines) in groups) ...[
+        SliverToBoxAdapter(
+          child: _GroupHeader(
+            group.title,
+            lines.length,
+            open: allOpen || _isOpen(group),
+            onTap: allOpen ? null : () => setState(() => _open[group] = !_isOpen(group)),
           ),
         ),
-      ),
+        if (allOpen || _isOpen(group))
+          SliverList.separated(
+            itemCount: lines.length,
+            separatorBuilder: (_, _) => const Divider(height: 1, indent: 16, endIndent: 16),
+            itemBuilder: (_, i) => _tile(lines[i], group.network == null ? opName(lines[i]) : null),
+          ),
+      ],
+      const SliverToBoxAdapter(child: SizedBox(height: 120)),
     ];
   }
+
+  Widget _tile(Line line, String? operator) => Material(
+    color: Colors.white,
+    child: ListTile(
+      contentPadding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
+      leading: LineBadge(line.code, line.color, textColor: line.textColor, size: 52),
+      title: Text(line.name, style: const TextStyle(fontSize: 17)),
+      subtitle: line.suspended
+          ? const SuspendedLabel()
+          : operator == null
+          ? null
+          : Text(operator, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: FavoriteLineStar(line),
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LineScreen(line))),
+    ),
+  );
+}
+
+/// Name of a group of lines and how many it has. Tapping it shows or hides them.
+class _GroupHeader extends StatelessWidget {
+  final String title;
+  final int count;
+  final bool open;
+
+  /// Null if the group cannot be closed.
+  final VoidCallback? onTap;
+  const _GroupHeader(this.title, this.count, {required this.open, this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    expanded: onTap == null ? null : open,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 16, 12),
+        child: Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: Text(
+                title.toUpperCase(),
+                style: const TextStyle(fontWeight: FontWeight.w600, letterSpacing: 0.5, color: Colors.black87),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(color: const Color(0xFFE4E5EA), borderRadius: BorderRadius.circular(10)),
+              child: Text('$count', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            ),
+            if (onTap != null) Icon(open ? Icons.expand_more : Icons.chevron_right, color: Colors.black54),
+          ],
+        ),
+      ),
+    ),
+  );
 }

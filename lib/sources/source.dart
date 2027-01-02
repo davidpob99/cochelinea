@@ -7,6 +7,8 @@ import 'burgos_source.dart';
 import 'buscyl_source.dart';
 import 'gtfs_schedule.dart';
 import 'gtfs_source.dart';
+import 'renfe_source.dart';
+import 'salamanca_source.dart';
 
 /// A provider of places to show on the map.
 abstract interface class DataSource {
@@ -34,7 +36,15 @@ abstract interface class TransitSource implements DataSource {
   /// Next departures at a stop, live ones included.
   Future<List<Departure>> departures(String stopId);
 
+  /// For each line of a stop without more departures today, its next one, by time. Leaves out
+  /// the lines in [shown], and those without any.
+  Future<List<LaterDeparture>> laterDepartures(String stopId, Set<String> shown);
+
   Future<DayTrips> trips(String routeId, DateTime day);
+
+  /// The first day any of the routes runs after [after] and up to [last]; null if none of them
+  /// has a timetable.
+  Future<NextService?> nextService(List<String> routeIds, DateTime after, DateTime last);
 
   /// Passing time at each stop of [trip], in order.
   Future<List<(Stop, DateTime)>> stopTimes(String routeId, Trip trip, DateTime day);
@@ -54,7 +64,17 @@ class Sources {
   static final buscyl = BuscylSource();
 
   /// Replaceable in tests.
-  static List<DataSource> all = [buscyl, GtfsSource(auvasa), BurgosSource(), GtfsSource(aranda), BikiSource()];
+  static List<DataSource> all = [
+    buscyl,
+    GtfsSource(auvasa),
+    BurgosSource(),
+    GtfsSource(aranda),
+    SalamancaSource(),
+    GtfsSource(leon),
+    GtfsSource(palencia),
+    RenfeSource(),
+    BikiSource(),
+  ];
 
   static Iterable<TransitSource> get transit => all.whereType<TransitSource>();
 

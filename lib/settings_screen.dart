@@ -1,4 +1,6 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'data_sources_screen.dart';
 import 'i18n.dart';
@@ -43,6 +45,29 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const _AppInfo(),
+                const SizedBox(height: 20),
+                Text(
+                  t(
+                    'Coche de Línea helps you get around Castilla y León by public transport: check stops, next departures, lines and alerts, and find out how to get to your destination from your phone.',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(t('It includes:')),
+                for (final network in const [
+                  'Intercity and metropolitan transport of Castilla y León',
+                  'City buses of Valladolid, Burgos, Aranda de Duero, Salamanca, León and Palencia',
+                  'Cercanías, Proximidad, Regional and Avant trains (Renfe)',
+                  'Public bikes of Valladolid (BIKI)',
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [const Text('•  '), Expanded(child: Text(t(network)))],
+                    ),
+                  ),
+                const SizedBox(height: 12),
                 Text(
                   t('Unofficial app. It does not represent any public entity.'),
                 ),
@@ -73,6 +98,44 @@ class SettingsScreen extends StatelessWidget {
           ),
         ],
       ),
+    ),
+  );
+}
+
+/// The icon, name and version of the app. A tap on the version copies it, to report problems.
+class _AppInfo extends StatelessWidget {
+  const _AppInfo();
+
+  static final _info = PackageInfo.fromPlatform();
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Column(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Image.asset('web/icons/Icon-192.png', width: 64, height: 64, excludeFromSemantics: true),
+        ),
+        const SizedBox(height: 12),
+        const Text('Coche de Línea', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+        FutureBuilder(
+          future: _info,
+          builder: (context, snapshot) {
+            final version = snapshot.data?.version;
+            return TextButton(
+              onPressed: version == null
+                  ? null
+                  : () async {
+                      await Clipboard.setData(ClipboardData(text: version));
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('Version copied'))));
+                    },
+              style: TextButton.styleFrom(foregroundColor: Colors.black54),
+              child: Text(version == null ? '' : '${t('Version')} $version'),
+            );
+          },
+        ),
+      ],
     ),
   );
 }

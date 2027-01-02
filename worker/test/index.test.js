@@ -18,6 +18,20 @@ test('forwards a feed with CORS', async () => {
   assert.deepEqual([...new Uint8Array(await res.arrayBuffer())], [1, 2, 3]);
 });
 
+test("forwards only Renfe's feeds in use", async () => {
+  const asked = [];
+  globalThis.fetch = async (url) => (asked.push(url), new Response(new Uint8Array([1])));
+  for (const file of ['trip_updates.pb', 'trip_updates_LD.pb', 'alerts.pb']) {
+    assert.equal((await call(`/renfe/${file}`)).status, 200);
+  }
+  assert.deepEqual(asked, [
+    'https://gtfsrt.renfe.com/trip_updates.pb',
+    'https://gtfsrt.renfe.com/trip_updates_LD.pb',
+    'https://gtfsrt.renfe.com/alerts.pb',
+  ]);
+  assert.equal((await call('/renfe/vehicle_positions.pb')).status, 404);
+});
+
 test('anything else is refused without contacting AUVASA', async () => {
   globalThis.fetch = () => assert.fail('must not fetch');
   for (const path of ['/', '/auvasa/GTFSFile', '/constructor', '/?url=http://example.com']) {
@@ -42,6 +56,30 @@ test('an invalid stop is refused without contacting Burgos', async () => {
   for (const query of ['', '?stop=', '?stop=PA00402', '?stop=1,2', '?stop=123456', '?stop=1%0A']) {
     assert.equal((await call(`/burgos/estimations${query}`)).status, 400);
   }
+});
+
+test('asks Salamanca only for the given stop, with a user agent', async () => {
+  let asked, headers;
+  globalThis.fetch = async (url, init) => ((asked = url), (headers = init.headers), new Response('{"data":[]}'));
+  const res = await call('/salamanca/arrivals?stop=45&other=1');
+  assert.equal(res.status, 200);
+  assert.equal(asked, 'https://salamancadetransportes.com/api/siri/arrivals?stop=45');
+  assert.ok(headers['User-Agent']);
+
+  globalThis.fetch = () => assert.fail('must not fetch');
+  for (const query of ['', '?stop=', '?stop=1%262', '?stop=123456']) {
+    assert.equal((await call(`/salamanca/arrivals${query}`)).status, 400);
+  }
+});
+
+test('forwards the Burgos GTFS zip', async () => {
+  let asked;
+  globalThis.fetch = async (url) => ((asked = url), new Response(new Uint8Array([80, 75, 3, 4])));
+  const res = await call('/burgos/gtfs?url=http://example.com');
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'application/zip');
+  assert.equal(asked, 'https://www.aytoburgos.es/GTFS/Google_transit.zip');
+  assert.deepEqual([...new Uint8Array(await res.arrayBuffer())], [80, 75, 3, 4]);
 });
 
 test('upstream errors become an uncached 502', async () => {
