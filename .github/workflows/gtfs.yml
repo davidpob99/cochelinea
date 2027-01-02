@@ -6,12 +6,22 @@ on:
   schedule:
     - cron: '35 4 * * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Do not publish; leave the data as an artifact of the run
+        type: boolean
+        default: false
+      skip_palbus:
+        description: Act as if PALBUS did not answer, to test Palencia's fallback
+        type: boolean
+        default: false
   # Also when the converter changes.
   push:
     branches: [develop]
     paths:
       - tool/build_gtfs.dart
       - tool/alsa.dart
+      - tool/build_palbus.dart
       - tool/build_renfe.dart
       - .github/workflows/gtfs.yml
 
@@ -42,6 +52,7 @@ jobs:
         id: convert
         env:
           NAP_API_KEY: ${{ secrets.NAP_API_KEY }}
+          SKIP_PALBUS: ${{ inputs.skip_palbus }}
         run: |
           convert() { # <id> <command...>
             dart run "${@:2}" && return
@@ -71,10 +82,21 @@ jobs:
           # ALSA's national feed, with the city buses of León and Palencia.
           nap 1133 "$RUNNER_TEMP/alsa.zip" || echo "::error::Could not download leon and palencia from the NAP"
           gtfs leon 24 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
-          # --palbus-siri adds the live SIRI reference of each Palencia stop (for PalenciaSource).
-          gtfs palencia 34 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa --palbus-siri
+          # Palencia comes from PALBUS itself or, if it does not answer, from ALSA's feed.
+          if [ "$SKIP_PALBUS" = true ] || ! dart run tool/build_palbus.dart out/palencia; then
+            echo "::warning::PALBUS failed; using the timetable of ALSA's feed for palencia"
+            gtfs palencia 34 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
+          fi
           convert renfe tool/build_renfe.dart out/renfe
+      - name: Keep the data of a dry run
+        if: inputs.dry_run
+        uses: actions/upload-artifact@v7
+        with:
+          name: data
+          path: out
+          retention-days: 3
       - name: Publish
+        if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -87,7 +109,7 @@ jobs:
           - `aranda/`: Fuente: Ayuntamiento de Aranda de Duero (https://arandadeduero.github.io/gtfs-busurbano/), EUPL 1.2 (https://eupl.eu/1.2/es/). Datos transformados.
           - `salamanca/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de Salamanca de Transportes. Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
           - `leon/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de ALSA (ALESA). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
-          - `palencia/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de ALSA (PALBUS). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
+          - `palencia/`: Fuente: PALBUS (https://www.palbus.es/) o, si falla, MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de ALSA (PALBUS). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
           - `renfe/`: Fuente: Renfe Operadora (https://data.renfe.com/), CC BY 4.0. Datos transformados.
           - `buscyl/`: Fuente: Junta de Castilla y León (https://www.buscyl.es/). Datos transformados. Generados por `tool/publish_buscyl.sh`.
           EOF

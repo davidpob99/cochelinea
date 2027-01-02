@@ -72,8 +72,19 @@ void main() {
       ),
     );
     expect([for (final l in data['lines']) l['code']], ['1', '2', '3', '4', '5']);
+    expect([for (final l in data['lines']) l['color']], ['DE5433', '00632E', '0C3183', 'F8B334', '97BF0D']);
     expect(routesOf(data, 'palencia:1'), [('palencia:1-0', 'Campus'), ('palencia:1-1', 'Av. Asturias')]);
     expect([for (final s in data['stops']) s['name']], ['Av. Asturias', 'El Valle']);
+  });
+
+  test("Palencia's stops have the number their live times are asked for by", () {
+    final gtfs = feed('palencia');
+    for (final table in ['stops', 'stop_times']) {
+      for (final row in gtfs[table]!) {
+        row['stop_id'] = row['stop_id'] == 'a' ? '0006206900000001' : '0006215800000001';
+      }
+    }
+    expect({for (final s in build('palencia', gtfs)['stops']) s['code']}, {'69', '156'});
   });
 
   test('directions the feed mixes are told apart by destination', () {

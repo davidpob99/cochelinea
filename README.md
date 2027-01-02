@@ -110,7 +110,8 @@ flutter test
 - `lib/i18n.dart`: traducciones (el texto en inglés es la clave).
 - `lib/store/`: almacenamiento del catálogo en móvil y web.
 - `tool/build_gtfs.dart`: convierte un GTFS en los archivos que descarga la app. `tool/build_renfe.dart` lo usa para los trenes de Renfe.
-- `tool/alsa.dart`: líneas urbanas de León y Palencia que se sacan del GTFS nacional de ALSA. `tool/palbus_siri.dart` añade a cada parada de Palencia la referencia SIRI con la que PALBUS da su tiempo real.
+- `tool/alsa.dart`: líneas urbanas de León y Palencia que se sacan del GTFS nacional de ALSA; Palencia, solo como respaldo.
+- `tool/build_palbus.dart`: convierte las líneas, paradas, trazados y horarios de Palencia, que se piden al SIRI de PALBUS. Conserva los identificadores de parada de ALSA.
 - `worker/`: proxy de Cloudflare para el tiempo real de AUVASA, Burgos, Salamanca, Palencia y Renfe en la web, y para descargar el GTFS de Burgos desde GitHub Actions.
 
 ### Datos
@@ -123,7 +124,7 @@ flutter test
 | **Aranda de Duero**  | [GTFS del Ayuntamiento](https://arandadeduero.github.io/gtfs-busurbano/) | No | No | No |
 | **Salamanca** (Salamanca de Transportes) | GTFS del [NAP](https://nap.transportes.gob.es/) | [Web del operador](https://salamancadetransportes.com/tiempos-de-llegada) (\*), no sigue todos los buses | No | Sí |
 | **León** (ALESA) | GTFS de ALSA en el [NAP](https://nap.transportes.gob.es/): horarios para unos 30 días, sin trazados | No | No | No |
-| **Palencia** (PALBUS) | GTFS de ALSA en el [NAP](https://nap.transportes.gob.es/): horarios para unos 30 días, sin trazados | [SIRI de PALBUS](https://www.palbus.es/) (\*) | No | Sí |
+| **Palencia** (PALBUS) | [SIRI de PALBUS](https://www.palbus.es/) (\*): horarios para unos 30 días. De respaldo, el GTFS de ALSA en el [NAP](https://nap.transportes.gob.es/), sin trazados | [SIRI de PALBUS](https://www.palbus.es/) (\*) | No | Sí |
 | **Trenes** (Renfe) | Los dos GTFS de [Renfe Data](https://data.renfe.com/), con trazado solo en Cercanías | GTFS-RT | Solo Cercanías | Sí |
 | **Bicis de Valladolid** (BIKI) |  | [GBFS 3.0](https://valladolid.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json) | No | No |
 
@@ -145,9 +146,11 @@ dart run tool/build_gtfs.dart https://github.com/arandadeduero/gtfs-busurbano/re
 # Salamanca: con una clave del NAP. El primer comando devuelve el enlace de descarga del zip.
 curl -H "ApiKey: $NAP_API_KEY" https://nap.transportes.gob.es/api/Fichero/downloadLink/1598
 dart run tool/build_gtfs.dart salamanca.zip web/gtfs/salamanca salamanca 37 --merge-days
-# León y Palencia: igual, con el fichero 1133.
+# León: igual, con el fichero 1133.
 dart run tool/build_gtfs.dart alsa.zip web/gtfs/leon leon 24 --merge-days --alsa
-dart run tool/build_gtfs.dart alsa.zip web/gtfs/palencia palencia 34 --merge-days --alsa
+
+# Palencia, sin clave.
+dart run tool/build_palbus.dart web/gtfs/palencia
 dart run tool/build_renfe.dart web/gtfs/renfe
 flutter run -d web-server --web-port 5050 --dart-define=GTFS_BASE=http://localhost:5050/gtfs
 ```
@@ -167,7 +170,7 @@ La app no tiene cuentas, publicidad ni cookies de seguimiento. La versión web c
 - **Autobuses urbanos de Burgos:** Fuente: [Ayuntamiento de Burgos](https://movilidad.aytoburgos.es/). Datos adaptados.
 - **Autobuses urbanos de Aranda de Duero:** Fuente: [Ayuntamiento de Aranda de Duero](https://arandadeduero.github.io/gtfs-busurbano/). Datos adaptados, con licencia [EUPL 1.2](https://eupl.eu/1.2/es/).
 - **Autobuses urbanos de Salamanca:** Fuentes: MITRAMS ([Punto de Acceso Nacional](https://nap.transportes.gob.es/)), con su [licencia de datos abiertos](https://nap.transportes.gob.es/licencia-datos), y [Salamanca de Transportes](https://salamancadetransportes.com/). Datos adaptados. [Powered by MITRAMS](https://www.transportes.gob.es//).
-- **Autobuses urbanos de León y Palencia:** Fuentes: MITRAMS ([Punto de Acceso Nacional](https://nap.transportes.gob.es/)), con su [licencia de datos abiertos](https://nap.transportes.gob.es/licencia-datos), y [ALSA](https://www.alsa.es/) (ALESA y PALBUS). Datos adaptados. [Powered by MITRAMS](https://www.transportes.gob.es//).
+- **Autobuses urbanos de León y Palencia:** Fuentes: [PALBUS](https://www.palbus.es/) (Palencia), MITRAMS ([Punto de Acceso Nacional](https://nap.transportes.gob.es/)), con su [licencia de datos abiertos](https://nap.transportes.gob.es/licencia-datos), y [ALSA](https://www.alsa.es/) (ALESA y PALBUS). Datos adaptados. [Powered by MITRAMS](https://www.transportes.gob.es//).
 - **Trenes:** Fuente: [Renfe Operadora](https://data.renfe.com/). Datos adaptados, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Bicis públicas de Valladolid:** Fuente: [BIKI](https://www.auvasa.es/biki/) (AUVASA). Datos adaptados, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Direcciones:** CartoCiudad [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) [scne.es](https://www.scne.es), del Instituto Geográfico Nacional.

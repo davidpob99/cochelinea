@@ -15,8 +15,8 @@ void main() {
 
   DateTime at(int hour, int minute) => DateTime.utc(2027, 1, 11, hour, minute);
 
-  Arrival bus(DateTime planned, DateTime expected, {String line = '2', String destination = 'South', String v = '1'}) =>
-      (line: line, destination: destination, vehicle: v, planned: planned, expected: expected);
+  Arrival bus(DateTime planned, DateTime expected, {String line = '2', String direction = '0', String last = '12'}) =>
+      (line: line, direction: direction, lastStop: last, vehicle: '1', planned: planned, expected: expected);
 
   List<(String, bool)> merge(List<Arrival> arrivals, {String stop = 'b', DateTime? when}) => [
     for (final Departure d in PalenciaSource.mergeArrivals(
@@ -33,7 +33,7 @@ void main() {
     final buses = PalenciaSource.parseArrivals(File('test/fixtures/palencia_monitoring.xml').readAsStringSync());
     expect([for (final b in buses) b.line], ['2', '5', '2']);
     expect([for (final b in buses) b.vehicle], ['10458', '3324', '10459']);
-    expect(buses.first.destination, 'Campus (Avda. de Madrid - Hogar S.José)');
+    expect([for (final b in buses) (b.direction, b.lastStop)], [('0', '56'), ('0', '35'), ('0', '56')]);
     // The planned time has no zone: it is the local wall clock. The live one carries an offset.
     expect(buses.first.planned, DateTime(2027, 1, 2, 13, 27));
     expect(buses.first.expected.toUtc(), DateTime.utc(2027, 1, 2, 12, 25, 52));
@@ -65,6 +65,17 @@ void main() {
     final night = DateTime.utc(2027, 1, 12, 0, 10);
     final late = bus(DateTime.utc(2027, 1, 12), DateTime.utc(2027, 1, 12, 0, 15));
     expect(merge([late], when: night).take(2), [('00:15', true), ('07:10', false)]);
+  });
+
+  test('a bus that ends at the stop is not taken for the one that leaves from there', () {
+    // Like the ends of every line: one arrives in direction 1 before it leaves in 0.
+    final arriving = bus(at(7, 58), at(7, 55), direction: '1', last: '11');
+    expect(merge([arriving]), merge([]));
+    expect(merge([bus(at(7, 10), at(7, 11), last: '11')]), merge([]));
+  });
+
+  test('a bus in the other direction does not replace a departure', () {
+    expect(merge([bus(at(7, 12), at(7, 14), direction: '1', last: '10')]), merge([]));
   });
 
   test('buses that end at the stop or have an unknown line are left out', () {

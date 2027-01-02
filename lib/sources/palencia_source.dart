@@ -5,13 +5,21 @@ import '../catalog.dart';
 import '../models.dart';
 import 'gtfs_source.dart';
 
-/// A bus on its way to a stop: when it was [planned] there and when it is [expected].
-typedef Arrival = ({String line, String destination, String vehicle, DateTime planned, DateTime expected});
+/// A bus on its way to a stop: when it was [planned] there and when it is [expected]. It goes in
+/// the [direction] of the GTFS timetable (0 or 1) until the stop with the code [lastStop].
+typedef Arrival = ({
+  String line,
+  String direction,
+  String lastStop,
+  String vehicle,
+  DateTime planned,
+  DateTime expected,
+});
 
-/// City buses of Palencia: GTFS timetable, with the live times of the operator's app (PALBUS).
+/// City buses of Palencia: timetable and live times of the operator's app (PALBUS).
 /// They come by SIRI (GetStopMonitoring, SOAP) from https://www.palbus.es/Siri/SiriWS.asmx, which
-/// is not documented. Each stop is asked for by its SIRI reference, kept as the stop's `code` by
-/// tool/build_gtfs.dart with tool/palbus_siri.dart.
+/// is not documented. Each stop is asked for by its SIRI reference, which is the stop's `code`:
+/// see tool/build_palbus.dart.
 class PalenciaSource extends GtfsSource {
   PalenciaSource() : super(palencia);
 
@@ -102,10 +110,13 @@ class PalenciaSource extends GtfsSource {
       final aimed = DateTime.tryParse(_tag(visit, 'AimedArrivalTime') ?? '');
       final expectedText = _tag(visit, 'ExpectedArrivalTime') ?? _tag(visit, 'AimedArrivalTime');
       final expected = DateTime.tryParse(expectedText ?? '');
-      if (line == null || aimed == null || expected == null) continue;
+      // The variants of a line are 1 and 2, 11 and 12, 21 and 22: outward and return.
+      final direction = int.tryParse(_tag(visit, 'DirectionRef') ?? '');
+      if (line == null || direction == null || aimed == null || expected == null) continue;
       out.add((
         line: line,
-        destination: _tag(visit, 'DestinationName') ?? _tag(visit, 'DestinationShortName') ?? '',
+        direction: direction.isOdd ? '0' : '1',
+        lastStop: _tag(visit, 'DestinationRef') ?? '',
         vehicle: _tag(visit, 'VehicleRef') ?? '',
         planned: aimed.toLocal(),
         expected: expected.toLocal(),
@@ -114,16 +125,17 @@ class PalenciaSource extends GtfsSource {
     return out..sort((a, b) => a.expected.compareTo(b.expected));
   }
 
-  /// How far a live bus can be from a planned one to be taken for it. SIRI's planned time and the
-  /// timetable's can differ by a couple of minutes; buses of the same line are farther apart.
+  /// How far a live bus can be from a planned one to be taken for it. Their planned times are the
+  /// same, except by a few minutes when the timetable comes from ALSA's feed; buses of
+  /// the same line are farther apart.
   static const _tolerance = Duration(minutes: 10);
 
-  static String _place(String? s) => fold(s ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
+  /// Whether the bus goes in the direction of a route: their ids end in it.
+  static bool _follows(Arrival a, String? routeId) => routeId?.endsWith('-${a.direction}') ?? false;
 
   /// Puts the live [arrivals] in place of the [scheduled] departures they stand for, matched by
-  /// line and planned time. A stop is served by each line in one direction, so the line alone
-  /// tells them apart; the destination only helps choose the route of a live-only bus. Departures
-  /// without a live bus stay as planned: SIRI does not follow every bus.
+  /// line, direction and planned time. Departures without a live bus stay as planned: SIRI does
+  /// not follow every bus.
   static List<Departure> mergeArrivals(
     Catalog c,
     String stopId,
@@ -134,16 +146,17 @@ class PalenciaSource extends GtfsSource {
     final pending = [...scheduled];
     final out = <Departure>[];
     for (final a in arrivals) {
+      // Buses ending here are also reported. They leave again later, as another trip.
+      if (a.lastStop == c.stopById[stopId]?['code']) continue;
       Duration off(Departure d) => d.time.difference(a.planned).abs();
       Departure? match;
       for (final d in pending) {
-        if (d.lineCode != a.line || off(d) > _tolerance) continue;
+        if (d.lineCode != a.line || !_follows(a, d.routeId) || off(d) > _tolerance) continue;
         if (match == null || off(d) < off(match)) match = d;
       }
       if (match != null) pending.remove(match);
       final like = match ?? _routeFor(c, stopId, a);
-      // Not a departure (the line ends here, or is unknown), or already gone; one just due may
-      // still be at the stop.
+      // Of an unknown line, or already gone; one just due may still be at the stop.
       if (like == null || a.expected.isBefore(now.subtract(const Duration(minutes: 1)))) continue;
       out.add(
         Departure(
@@ -159,16 +172,14 @@ class PalenciaSource extends GtfsSource {
     return [...out, ...pending.where((d) => !d.time.isBefore(now))]..sort((a, b) => a.time.compareTo(b.time));
   }
 
-  /// A departure of the line's route at the stop, for a live bus with no planned one. Among the
-  /// routes of that line that go on after the stop, the one whose destination matches, else any.
+  /// A departure of the line's route at the stop, for a live bus with no planned one. Null if
+  /// the line is unknown.
   static Departure? _routeFor(Catalog c, String stopId, Arrival a) {
-    Departure? best;
     for (final routeId in c.routesByStop[stopId] ?? const <String>{}) {
-      if (c.stopsByRoute[routeId]?.last == stopId) continue; // Buses ending here are also reported.
+      if (!_follows(a, routeId)) continue;
       final d = Departure.ofRoute(c, routeId, a.expected, live: true);
-      if (d.lineCode != a.line) continue;
-      if (best == null || _place(d.headsign) == _place(a.destination)) best = d;
+      if (d.lineCode == a.line) return d;
     }
-    return best;
+    return null;
   }
 }
