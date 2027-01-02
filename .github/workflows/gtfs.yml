@@ -21,7 +21,8 @@ on:
     paths:
       - tool/build_gtfs.dart
       - tool/alsa.dart
-      - tool/build_palbus.dart
+      - tool/build_siri.dart
+      - lib/sources/siri.dart
       - tool/build_renfe.dart
       - .github/workflows/gtfs.yml
 
@@ -38,7 +39,7 @@ env:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -83,10 +84,22 @@ jobs:
           nap 1133 "$RUNNER_TEMP/alsa.zip" || echo "::error::Could not download leon and palencia from the NAP"
           gtfs leon 24 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
           # Palencia comes from PALBUS itself or, if it does not answer, from ALSA's feed.
-          if [ "$SKIP_PALBUS" = true ] || ! dart run tool/build_palbus.dart out/palencia; then
+          if [ "$SKIP_PALBUS" = true ] || ! dart run tool/build_siri.dart palencia out/palencia; then
             echo "::warning::PALBUS failed; using the timetable of ALSA's feed for palencia"
             gtfs palencia 34 "$RUNNER_TEMP/alsa.zip" --merge-days --alsa
           fi
+          # Avanza's cities come from its own service. Their GTFS, often expired, only gives the names
+          # of the stops: without it they are shortened.
+          avanza() { # <id> <NAP file id>
+            local names=()
+            if nap "$2" "$RUNNER_TEMP/$1.zip"; then names=("$RUNNER_TEMP/$1.zip"); else
+              echo "::warning::Could not download $1 from the NAP; using the operator's stop names"
+            fi
+            convert "$1" tool/build_siri.dart "$1" "out/$1" "${names[@]}"
+          }
+          avanza avila 1170
+          avanza soria 1174
+          avanza segovia 1559
           convert renfe tool/build_renfe.dart out/renfe
       - name: Keep the data of a dry run
         if: inputs.dry_run
@@ -110,6 +123,9 @@ jobs:
           - `salamanca/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de Salamanca de Transportes. Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
           - `leon/`: Fuente: MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de ALSA (ALESA). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
           - `palencia/`: Fuente: PALBUS (https://www.palbus.es/) o, si falla, MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/), con datos de ALSA (PALBUS). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
+          - `avila/`: Fuente: Avanza (https://avila.avanzagrupo.com/) y MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
+          - `soria/`: Fuente: Avanza (https://soria.avanzagrupo.com/) y MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
+          - `segovia/`: Fuente: Avanza (https://segovia.avanzagrupo.com/) y MITRAMS, Punto de Acceso Nacional (https://nap.transportes.gob.es/). Powered by MITRAMS (https://www.transportes.gob.es//). Licencia: https://nap.transportes.gob.es/licencia-datos. Datos transformados.
           - `renfe/`: Fuente: Renfe Operadora (https://data.renfe.com/), CC BY 4.0. Datos transformados.
           - `buscyl/`: Fuente: Junta de Castilla y León (https://www.buscyl.es/). Datos transformados. Generados por `tool/publish_buscyl.sh`.
           EOF

@@ -1,5 +1,5 @@
 import 'build_gtfs.dart';
-import 'build_palbus.dart';
+import 'build_siri.dart';
 
 /// A line of a city in ALSA's national feed, which has every service of the company.
 class AlsaLine {
@@ -22,7 +22,7 @@ class AlsaLine {
   const AlsaLine(this.code, this.name, this.routes, {this.returnTo, this.optional = false, this.color});
 }
 
-/// City networks by id prefix. Palencia's is used only when build_palbus.dart fails.
+/// City networks by id prefix. Palencia's is used only when build_siri.dart fails.
 /// The metropolitan lines (M1, M2...) are not here: Buscyl has them.
 const alsaCities = <String, ({String operator, List<AlsaLine> lines})>{
   'leon': (

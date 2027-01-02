@@ -90,6 +90,24 @@ test('asks PALBUS for the given stop with a SOAP POST and the app user agent', a
   }
 });
 
+test("asks Avanza's service of each city, with its own account", async () => {
+  for (const [city, service, account] of [
+    ['avila', 'Siriv2_Avilabus', 'avilabus'],
+    ['soria', 'Siriv2', 'soria'],
+    ['segovia', 'Siriv2', 'SegoviaGeo'],
+  ]) {
+    let asked, init;
+    globalThis.fetch = async (url, opts) => ((asked = url), (init = opts), new Response('<x/>'));
+    assert.equal((await call(`/${city}/monitoring?stop=1`)).status, 200);
+    assert.equal(asked, `https://sirigmv.avanzagrupo.com/${service}/SiriWS.asmx`);
+    assert.match(init.body, new RegExp(`<s:AccountId>${account}</s:AccountId>`));
+    assert.match(init.body, /<s:MonitoringRef>1<\/s:MonitoringRef>/);
+
+    globalThis.fetch = () => assert.fail('must not fetch');
+    assert.equal((await call(`/${city}/monitoring?stop=1%3C`)).status, 400);
+  }
+});
+
 test('forwards the Burgos GTFS zip', async () => {
   let asked;
   globalThis.fetch = async (url) => ((asked = url), new Response(new Uint8Array([80, 75, 3, 4])));

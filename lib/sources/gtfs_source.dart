@@ -99,7 +99,7 @@ const leon = GtfsFeed(
   staticBase: '$dataBase/leon',
 );
 
-/// City buses of Palencia. Its live times are not GTFS Realtime: see PalenciaSource.
+/// City buses of Palencia. Its live times are not GTFS Realtime: see SiriSource.
 const palencia = GtfsFeed(
   id: 'palencia',
   name: 'PALBUS',
@@ -107,6 +107,36 @@ const palencia = GtfsFeed(
   color: Color(0xFF3FC8EB), // The one of its lines in the feed.
   staticBase: '$dataBase/palencia',
 );
+
+/// City buses of Ávila. Its live times are not GTFS Realtime: see SiriSource.
+const avila = GtfsFeed(
+  id: 'avila',
+  name: 'AvilaBus',
+  mode: TransportMode.bus,
+  color: _avanzaColor,
+  staticBase: '$dataBase/avila',
+);
+
+/// City buses of Soria. Its live times are not GTFS Realtime: see SiriSource.
+const soria = GtfsFeed(
+  id: 'soria',
+  name: 'Avanza Soria',
+  mode: TransportMode.bus,
+  color: _avanzaColor,
+  staticBase: '$dataBase/soria',
+);
+
+/// City buses of Segovia. Its live times are not GTFS Realtime: see SiriSource.
+const segovia = GtfsFeed(
+  id: 'segovia',
+  name: 'Avanza Segovia',
+  mode: TransportMode.bus,
+  color: _avanzaColor,
+  staticBase: '$dataBase/segovia',
+);
+
+/// Light purple of Avanza's brand; the dark one looks black on the map.
+const _avanzaColor = Color(0xFF844794);
 
 const _renfeLive = kIsWeb ? '$liveProxy/renfe' : 'https://gtfsrt.renfe.com';
 

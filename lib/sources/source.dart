@@ -7,9 +7,9 @@ import 'burgos_source.dart';
 import 'buscyl_source.dart';
 import 'gtfs_schedule.dart';
 import 'gtfs_source.dart';
-import 'palencia_source.dart';
 import 'renfe_source.dart';
 import 'salamanca_source.dart';
+import 'siri_source.dart';
 
 /// A provider of places to show on the map.
 abstract interface class DataSource {
@@ -72,7 +72,10 @@ class Sources {
     GtfsSource(aranda),
     SalamancaSource(),
     GtfsSource(leon),
-    PalenciaSource(),
+    SiriSource(palencia),
+    SiriSource(avila),
+    SiriSource(soria),
+    SiriSource(segovia),
     RenfeSource(),
     BikiSource(),
   ];
