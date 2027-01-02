@@ -1,4 +1,5 @@
 import 'build_gtfs.dart';
+import 'build_palbus.dart';
 
 /// A line of a city in ALSA's national feed, which has every service of the company.
 class AlsaLine {
@@ -15,10 +16,14 @@ class AlsaLine {
   /// Whether the feed may come without it.
   final bool optional;
 
-  const AlsaLine(this.code, this.name, this.routes, {this.returnTo, this.optional = false});
+  /// The one the operator gives it, if the feed has another. Its text is white.
+  final String? color;
+
+  const AlsaLine(this.code, this.name, this.routes, {this.returnTo, this.optional = false, this.color});
 }
 
-/// City networks by id prefix. The metropolitan lines (M1, M2...) are not here: Buscyl has them.
+/// City networks by id prefix. Palencia's is used only when build_palbus.dart fails.
+/// The metropolitan lines (M1, M2...) are not here: Buscyl has them.
 const alsaCities = <String, ({String operator, List<AlsaLine> lines})>{
   'leon': (
     operator: 'ALESA',
@@ -53,11 +58,11 @@ const alsaCities = <String, ({String operator, List<AlsaLine> lines})>{
   'palencia': (
     operator: 'PALBUS',
     lines: [
-      AlsaLine('1', 'San Antonio - Campus', ['12661', '12681']),
-      AlsaLine('2', 'Camino de la Miranda - Campus', ['12662', '12682']),
-      AlsaLine('3', 'Hospital Río Carrión - San Telmo', ['12663', '12683']),
-      AlsaLine('4', 'Allende el Río - Polígono - Cementerio - Sector 8', ['12664', '12684']),
-      AlsaLine('5', 'Cristo - Hospital Río Carrión', ['12665', '12685']),
+      AlsaLine('1', 'San Antonio - Campus', ['12661', '12681'], color: 'DE5433'),
+      AlsaLine('2', 'Camino de la Miranda - Campus', ['12662', '12682'], color: '00632E'),
+      AlsaLine('3', 'Hospital Río Carrión - San Telmo', ['12663', '12683'], color: '0C3183'),
+      AlsaLine('4', 'Allende el Río - Polígono - Cementerio - Sector 8', ['12664', '12684'], color: 'F8B334'),
+      AlsaLine('5', 'Cristo - Hospital Río Carrión', ['12665', '12685'], color: '97BF0D'),
     ],
   ),
 };
@@ -100,7 +105,13 @@ Map<String, List<Row>> selectAlsa(Map<String, List<Row>> gtfs, String city) {
   for (final r in gtfs['routes'] ?? const <Row>[]) {
     final line = lineOf[r['route_id']];
     if (line == null) continue;
-    routes[line.code] ??= {...r, 'route_id': line.code, 'route_short_name': line.code, 'route_long_name': line.name};
+    routes[line.code] ??= {
+      ...r,
+      'route_id': line.code,
+      'route_short_name': line.code,
+      'route_long_name': line.name,
+      if (line.color case final color?) ...{'route_color': color, 'route_text_color': 'FFFFFF'},
+    };
   }
 
   final tripIds = {for (final t in trips) t['trip_id']}, services = {for (final t in trips) t['service_id']};
@@ -119,7 +130,13 @@ Map<String, List<Row>> selectAlsa(Map<String, List<Row>> gtfs, String city) {
         if (tripIds.contains(s['trip_id'])) s,
     ],
     'stops': [
-      for (final s in gtfs['stops'] ?? const <Row>[]) {...s, 'stop_name': _name(s['stop_name'] ?? '')},
+      for (final s in gtfs['stops'] ?? const <Row>[])
+        {
+          ...s,
+          'stop_name': _name(s['stop_name'] ?? ''),
+          // Its live times are asked for by this number.
+          if (city == 'palencia') 'stop_code': palbusRef(s['stop_id'] ?? '') ?? '',
+        },
     ],
     'calendar': ofServices('calendar'),
     'calendar_dates': ofServices('calendar_dates'),
